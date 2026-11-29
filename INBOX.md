@@ -1,5 +1,7 @@
 # Inbox
 
+* check all plugins have a suitable entry in the GitHub Pages source
+
 * the energise plugin needs to persist its state - it currently resets between runs. It also appears to mist the first beat in a loop. Think of ways the timbre could be controlled.
 
 * Currently the plugins which use scales have both a Major and Ionian listed, which is redundant. So change the Ionian into one with a #5 note & rename to Ionian #5.
