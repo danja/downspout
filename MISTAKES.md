@@ -6,6 +6,11 @@ Format: what happened, root cause, prevention.
 
 ## Open
 
+## genie: design doc quoted the wrong DDSP-VST gin config (2026-11-30)
+- **What happened:** the first `plugins/genie/docs/design.md` said the DDSP-VST models output 100 harmonics and 98 noise bands at 48 kHz, citing `vst.gin`. The shipped `.tflite` models output 60 and 65 at 16 kHz, which is what `vst.gin` actually says; the 100/98 figures came from `vst_32k.gin`.
+- **Root cause:** I ran `cat` over three gin files at once, did not print their names, and attributed the first block of output to the wrong file.
+- **Prevention:** print the filename with every value (`grep -n` across files, or `head` with names) when comparing configs, and confirm architecture claims against the shipped artefact rather than the training config.
+
 ## release workflow: cross-platform failures published as success (2026-11-30)
 - **What happened:** release `v1.0.3` shipped only the Linux zip and checksum; the macOS and Windows jobs had failed at packaging, but the publish job still created the release and the workflow stayed green.
 - **Root cause:** the cross-platform matrix and DPF build step used `continue-on-error`, artifact upload used `warn` for those jobs, and the publish gate checked only for Linux assets.
