@@ -6,6 +6,25 @@
 #include <cmath>
 
 namespace downspout::energise {
+namespace {
+
+// A target on the loop boundary is the next pass's downbeat, not a hit in the
+// discarded tail. Keep sourceTime untouched so the editor still shows where the
+// hit came from.
+[[nodiscard]] double wrapToLoop(const double time, const double length, const double step) noexcept
+{
+    if (!(length > 0.0))
+        return std::max(0.0, time);
+    double wrapped = std::fmod(std::max(0.0, time), length);
+    if (wrapped < 0.0)
+        wrapped += length;
+    const double snap = std::min(0.002, step * 0.25);
+    if (wrapped < snap || length - wrapped < snap)
+        return 0.0;
+    return std::min(wrapped, length - 1e-6);
+}
+
+}  // namespace
 
 void quantiseEvents(std::vector<DrumEvent>& events,
                     const GrooveMap& groove,
@@ -30,7 +49,7 @@ void quantiseEvents(std::vector<DrumEvent>& events,
         double quantised = event.sourceTime + strength * (target - event.sourceTime);
         if (settings.humanise > 0.0f)
             quantised += static_cast<double>(rng.nextSigned()) * settings.humanise * step * 0.25;
-        event.quantisedTime = std::clamp(quantised, 0.0, std::max(0.0, captureSeconds));
+        event.quantisedTime = wrapToLoop(quantised, captureSeconds, step);
     }
 }
 

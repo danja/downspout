@@ -884,15 +884,21 @@ time and ghost status. Click a marker or row to select an event, then use **Edit
 Class/Time/Velocity/Ghost** plus the **Edit Event** ordinary integer counter (VST3
 suppresses trigger writes); `A`/`D`, `W`/`S`, `G` and `[`/`]` are keyboard equivalents.
 **Render** rebuilds each hit from a transient, tuned body and filtered residual with
-Quantise, Ghosts, Swing, Humanise, voice levels, Saturation, Variation and Output
-controls; the independent tempo/drift fitter is retained only as a swappable offline
-utility and does not drive the processor. **Audio Out** selects Off (default), Pass
+Quantise, Ghosts, Swing, Humanise, voice levels, Saturation, Variation, Output,
+Click Tone, Body Tune and Snap/Body controls; the last three are neutral-default
+timbre controls for the attack colour, tuned partials and click/body balance. The
+independent tempo/drift fitter is retained only as a swappable offline utility and
+does not drive the processor. **Audio Out** selects Off (default), Pass
 (input monitoring) or Render (loop); **A/B** swaps which buffer Render loops, and
 **BBT Loop** locks audio/MIDI loop phase to host bars. Mute/solo masks, switches,
 request counters and settings are ordinary parameters; read-only outputs carry status,
 host/locked tempo, BBT validity, event count, render/A-B flags, waveform peaks and
-the twelve visible event fields to the UI, and the project is versioned text state.
-No CC map or ML runtime; classifier and voice implementations are swappable.
+the twelve visible event fields to the UI. The project is versioned text state that
+also mirrors the persistent controls, so settings survive save/reopen without relying
+on host parameter restoration; request counters are not replayed. Loops start on a
+host bar line, boundary-quantised hits wrap to frame 0 and rendered tails fold back
+into the loop start. No CC map or ML runtime; classifier and voice implementations are
+swappable.
 
 ### loopdelay
 Stereo delay and capture looper. Time is free (20-4000 ms) or follows host BBT from a

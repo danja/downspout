@@ -6,6 +6,51 @@ Format: what happened, root cause, prevention.
 
 ## Open
 
+## energise: click-tone coefficient direction was assumed backwards (2026-11-29)
+- **What happened:** the first click-tone test asserted that a larger one-pole coefficient meant a brighter click; the roughness metric moved the opposite way (`0.115458` dark vs `0.0311546` at the higher coefficient).
+- **Root cause:** the one-pole low-pass tracks the noise more closely as its coefficient rises, removing high-frequency content; the mental model treated the coefficient as a cutoff instead of a smoothing amount.
+- **Prevention:** measure the first 3 ms roughness before naming a timbre control's direction, then invert the mapping so higher UI values brighten the click and pin the observable with a sweep test.
+
+## energise: a zero body level also removed the click (2026-11-29)
+- **What happened:** the click-tone test set `bodyLevel = 0` to isolate the transient, but rendered silence, so zero crossings could not measure the filter.
+- **Root cause:** the click is added to the same voice buffer that the body-level pass scales, so zeroing the body also zeroes the transient.
+- **Prevention:** use a small nonzero body level (`0.01`) when testing the click alone, or separate the layers before the final scale; assert the isolation fixture actually contains energy before asserting a timbre metric.
+
+## energise: restored settings were clobbered by stale params (2026-11-29)
+- **What happened:** a saved project reopened with the old control values even though the custom state contained the right settings.
+- **Root cause:** `deserialize()` assigned `settings_` from the blob, then called `syncSettings()` while `params_` still held defaults. That copied defaults back over the restored settings.
+- **Prevention:** mirror restored settings (and grid/page) into `params_` before `syncSettings()`, and test a round trip into a fresh processor with default params.
+
+## energise: an empty project could not be reopened (2026-11-29)
+- **What happened:** serializing an untouched plugin produced a state blob the core rejected, so an idle session reset instead of reopening empty.
+- **Root cause:** the deserializer required a non-empty capture, treating a valid matching empty L/R pair as corruption.
+- **Prevention:** accept an empty but matching capture pair and normalise the processor to Idle; test an idle round trip explicitly.
+
+## energise: request counters were replayed from state (2026-11-29)
+- **What happened:** embedding all parameters in the state blob would have replayed old Capture/Analyse/Undo button presses on reopen.
+- **Root cause:** request counters are ordinary automatable values but represent actions, not project settings.
+- **Prevention:** stop the persisted parameter block at `kPersistentParameterCount`, exclude request counters, and assert `takeRequests()` is empty after restore.
+
+## energise: capture origin was a whole bar late (2026-11-29)
+- **What happened:** arming capture from inside a bar placed the loop origin one bar past the intended bar line, so the first beat of the loop was misaligned.
+- **Root cause:** `absoluteBeats()` already contains the current beat, and the offset-to-next-bar was added as a full bar instead of `beatsPerBar - beatInBar`.
+- **Prevention:** compute the origin as `barStartBeats + remainingBeatsToNextBar`, and pin the helper values with bar/beat/tick cases.
+
+## energise: onset at sample 0 was skipped (2026-11-29)
+- **What happened:** the first hit of a bar-aligned capture was not detected because candidate frames started at `kLocalWindow` and refinement could not reach sample 0.
+- **Root cause:** the local threshold window assumed symmetric neighbours, and refinement clamped to `coarseTime - 10 ms` around a frame centred 21 ms in.
+- **Prevention:** clamp the window at both buffer edges and allow early frames to refine back to sample 0; assert the first detected onset is near zero.
+
+## energise: boundary-quantised hits landed in the discarded tail (2026-11-29)
+- **What happened:** a hit quantised to exactly `captureSeconds` was clamped to the last frame, inaudible at the loop point.
+- **Root cause:** quantisation clamped to the capture end instead of treating the boundary as the next pass's frame 0.
+- **Prevention:** wrap times within a small snap distance of either boundary to 0 while preserving `sourceTime`; test a hit quantised to the loop length.
+
+## energise: voice tails beyond the loop were unreachable (2026-11-29)
+- **What happened:** the renderer allocated a tail buffer but playback looped only over the capture length, truncating cymbal/kick decay at the downbeat.
+- **Root cause:** the tail region was never played or folded back, so effort spent rendering it was wasted.
+- **Prevention:** fold samples beyond `captureFrames` back into the loop start, and test that a long-tail event produces energy at frame 0 while a short click-only voice does not.
+
 ## energise: BBT helper assertions guessed the wrong bar-phase convention (2026-11-28)
 - **What happened:** three new assertions failed in a row: `secondsToNextBar()` at bar start was asserted as zero, two bars at 60 BPM were expected to fit four bars, and a 45 BPM bar was treated as longer than eight seconds.
 - **Root cause:** the test expectations were written from intuition instead of the formula: a bar-start position is a full bar *away* from the next bar, bar length is `4 * 60/BPM`, and the eight-second cap limits the bar count.

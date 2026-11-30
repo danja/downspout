@@ -92,12 +92,6 @@ core::HostPosition toHostPosition(const TimePosition& position) noexcept
     return host;
 }
 
-double absoluteBeats(const core::HostPosition& host) noexcept
-{
-    return static_cast<double>(host.bar - 1) * static_cast<double>(host.beatsPerBar)
-           + core::beatInBar(host);
-}
-
 double positiveModulo(const double value, const double modulus) noexcept
 {
     if (!(modulus > 0.0))
@@ -106,6 +100,15 @@ double positiveModulo(const double value, const double modulus) noexcept
     if (result < 0.0)
         result += modulus;
     return result;
+}
+
+// A loop's first frame must coincide with a host bar line. If the transport is
+// already inside a bar, anchor to the next line; otherwise use the current one.
+double originBeatsFor(const core::HostPosition& host) noexcept
+{
+    if (!host.valid)
+        return 0.0;
+    return core::beatInBar(host) > 1e-9 ? core::nextBarBeats(host) : core::barStartBeats(host);
 }
 
 struct PlaybackPhase {
@@ -234,9 +237,12 @@ protected:
             return;
         if (value == nullptr || value[0] == '\0')
             return;
-        processor_.deserialize(value);
+        if (!processor_.deserialize(value))
+            return;  // never clear a good patch because a state blob was malformed
         stopRuntime();
         syncLoopFrames();
+        publishDirty_ = true;
+        syncHostParameters_ = true;
     }
 
     float getParameterValue(const uint32_t index) const override
@@ -268,6 +274,18 @@ protected:
     void run(const float** inputs, float** outputs, const uint32_t frames) override
     {
         const core::HostPosition host = toHostPosition(getTimePosition());
+        const double nowBeats = host.valid ? core::absoluteBeats(host) : 0.0;
+        const bool transportStarted = !lastHostPlaying_ && host.playing;
+        const bool timelineWrapped = host.playing && lastAbsoluteBeat_ > nowBeats + 1e-6;
+        if (loopFrames_ > 0 && (transportStarted || timelineWrapped)) {
+            // A Stop/Play or a DAW loop-region jump invalidates the old origin.
+            // Re-anchor so the next downbeat is frame 0 again.
+            loopOriginBeats_ = originBeatsFor(host);
+            loopPhaseFrames_ = 0.0;
+            playhead_ = 0;
+            refreshMidiPattern();
+        }
+        lastAbsoluteBeat_ = nowBeats;
         if (lastHostPlaying_ && !host.playing && bbtLoopEnabled())
             refreshMidiPattern();  // transport stopped: re-arm the one-shot fallback
         lastHostPlaying_ = host.playing;
@@ -313,8 +331,10 @@ private:
     bool lastMidiOut_ = true;
     bool lastBbtLoop_ = true;
     bool lastHostPlaying_ = false;
+    double lastAbsoluteBeat_ = 0.0;
     uint32_t publishCounter_ = 0;
     bool publishDirty_ = true;
+    bool syncHostParameters_ = false;
 
     DISTRHO_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(EnergisePlugin)
 
@@ -344,6 +364,7 @@ private:
         loopBars_ = core::kDefaultCaptureBars;
         loopOriginBeats_ = 0.0;
         loopPhaseFrames_ = 0.0;
+        lastAbsoluteBeat_ = 0.0;
         clearMidiRuntime();
         publishDirty_ = true;
     }
@@ -430,8 +451,15 @@ private:
             recording_ = false;
             captureArmed_ = false;
             processor_.makeDemo(static_cast<int>(std::lround(getSampleRate())), seed);
-            loopOriginBeats_ = host.valid ? absoluteBeats(host) : 0.0;
-            loopBars_ = core::kDefaultCaptureBars;
+            loopOriginBeats_ = originBeatsFor(host);
+            // The demo fixture is six seconds at 120 BPM. Size the loop in
+            // host bars so it plays at speed instead of being stretched.
+            const core::HostPosition gridHost = host.valid ? host : core::HostPosition {};
+            const double demoSeconds = static_cast<double>(processor_.captureBuffer().left.size())
+                                       / std::max(1, processor_.captureBuffer().sampleRate);
+            const double bar = core::barSeconds(gridHost);
+            loopBars_ = bar > 0.0 ? std::max(1, static_cast<int>(std::lround(demoSeconds / bar)))
+                                  : core::kDefaultCaptureBars;
             playhead_ = 0;
             loopPhaseFrames_ = 0.0;
             syncLoopFrames();
@@ -520,8 +548,12 @@ private:
             return;
 
         loopBars_ = core::effectiveCaptureBars(host, requestedBars);
-        loopOriginBeats_ = absoluteBeats(host)
-                           + (offset > 0 ? static_cast<double>(host.beatsPerBar) : 0.0);
+        // `absoluteBeats` already includes the current beat. Add only the
+        // distance to the upcoming bar line, not a whole extra bar.
+        loopOriginBeats_ = core::barStartBeats(host)
+                           + (offset > 0 ? std::max(0.0, static_cast<double>(host.beatsPerBar)
+                                                          - core::beatInBar(host))
+                                         : 0.0);
         loopFrames_ = captureTargetFrames_;
         loopPhaseFrames_ = 0.0;
         captureStartOffset_ = offset;
@@ -544,7 +576,7 @@ private:
             return PlaybackPhase {loopPhaseFrames_, 1.0};
         if (!host.playing)
             return PlaybackPhase {loopPhaseFrames_, 0.0};
-        const double elapsedBeats = absoluteBeats(host) - loopOriginBeats_;
+        const double elapsedBeats = core::absoluteBeats(host) - loopOriginBeats_;
         const double phaseBeats = positiveModulo(elapsedBeats, loopBeats);
         const double start = phaseBeats / loopBeats * static_cast<double>(loopFrames_);
         const double advance = static_cast<double>(loopFrames_) / (loopBeats * framesPerBeat);
@@ -713,6 +745,13 @@ private:
     void publishParameters()
     {
 #if DISTRHO_PLUGIN_WANT_PARAMETER_VALUE_CHANGE_REQUEST
+        if (syncHostParameters_) {
+            // A state-only restore must still make the UI show the saved
+            // controls. DPF/params-restored hosts simply overwrite these echoes.
+            for (uint32_t i = 0; i < static_cast<uint32_t>(core::kPersistentParameterCount); ++i)
+                requestParameterValueChange(i, processor_.parameter(i));
+            syncHostParameters_ = false;
+        }
         ++publishCounter_;
         if (!publishDirty_ && (publishCounter_ % 8u) != 0u)
             return;

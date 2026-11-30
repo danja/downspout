@@ -49,6 +49,11 @@ enum class ParamId : std::uint32_t {
     editVelocity,
     editGhost,
 
+    // Neutral-default timbre controls for the rebuilt voices.
+    clickTone,
+    bodyTune,
+    snapBalance,
+
     captureRequest,
     analyseRequest,
     renderRequest,
@@ -70,18 +75,23 @@ enum class ParamId : std::uint32_t {
     bbtValid,
 
     waveStart,
-    eventStart = 93,
-    count = 165,
+    eventStart = 96,
+    count = 168,
 };
 
 inline constexpr std::size_t kWaveformPoints = 48;
 inline constexpr std::size_t kVisibleEvents = 12;
 inline constexpr std::size_t kEventFields = 6;
-inline constexpr std::size_t kInputParameterCount = 36;
+inline constexpr std::size_t kInputParameterCount = 39;
+// Request counters are actions, not project settings: they are excluded from
+// the custom state blob so restoring a project cannot replay old button presses.
+inline constexpr std::size_t kPersistentParameterCount = static_cast<std::size_t>(ParamId::captureRequest);
 inline constexpr std::size_t kRequestCount = 9;
 inline constexpr std::size_t kStatusParameterCount = 9;
 inline constexpr std::size_t kParameterCount = static_cast<std::size_t>(ParamId::count);
 inline constexpr float kMaxRequestCount = 1048576.0f;
+
+static_assert(kPersistentParameterCount == 30, "Persistent parameter block must stop before request counters");
 
 enum class AudioOutMode : std::uint8_t {
     Off = 0,
@@ -106,7 +116,7 @@ constexpr AudioOutMode audioOutMode(const float value) noexcept
 constexpr bool midiOutEnabled(const float value) noexcept { return value >= 0.5f; }
 constexpr bool bbtLoopEnabled(const float value) noexcept { return value >= 0.5f; }
 
-static_assert(kParameterCount == 165, "Processor::params_ storage must match this table");
+static_assert(kParameterCount == 168, "Processor::params_ storage must match this table");
 static_assert(static_cast<std::size_t>(ParamId::waveStart) + kWaveformPoints == static_cast<std::size_t>(ParamId::eventStart));
 static_assert(static_cast<std::size_t>(ParamId::eventStart) + kVisibleEvents * kEventFields == kParameterCount);
 
@@ -131,6 +141,15 @@ inline constexpr std::array<int, 4> kGridDivisions = {{2, 4, 8, 6}};
 {
     const int clamped = index < 0 ? 0 : (index >= static_cast<int>(kGridDivisions.size()) ? 3 : index);
     return kGridDivisions[static_cast<std::size_t>(clamped)];
+}
+
+[[nodiscard]] inline int gridIndexFromDivisions(const int divisions) noexcept
+{
+    for (std::size_t i = 0; i < kGridDivisions.size(); ++i) {
+        if (kGridDivisions[i] == divisions)
+            return static_cast<int>(i);
+    }
+    return 1;  // 1/16 fallback
 }
 
 [[nodiscard]] inline std::uint16_t classBit(const DrumClass cls) noexcept
@@ -184,6 +203,9 @@ inline const std::array<ParamSpec, kParameterCount>& makeParameterSpecs()
     specs[static_cast<std::size_t>(ParamId::editTime)] = {"edit_time", "Edit Time", "s", 0.0f, 8.0f, 0.0f, false, false};
     specs[static_cast<std::size_t>(ParamId::editVelocity)] = {"edit_velocity", "Edit Velocity", "%", 0.0f, 1.0f, 0.0f, false, false};
     specs[static_cast<std::size_t>(ParamId::editGhost)] = {"edit_ghost", "Edit Ghost", "", 0.0f, 1.0f, 0.0f, true, false};
+    specs[static_cast<std::size_t>(ParamId::clickTone)] = {"click_tone", "Click Tone", "%", 0.0f, 1.0f, 0.5f, false, false};
+    specs[static_cast<std::size_t>(ParamId::bodyTune)] = {"body_tune", "Body Tune", "st", -12.0f, 12.0f, 0.0f, false, false};
+    specs[static_cast<std::size_t>(ParamId::snapBalance)] = {"snap_balance", "Snap/Body", "%", 0.0f, 1.0f, 0.5f, false, false};
 
     specs[static_cast<std::size_t>(ParamId::captureRequest)] = {"capture_request", "Capture", "", 0.0f, kMaxRequestCount, 0.0f, true, false};
     specs[static_cast<std::size_t>(ParamId::analyseRequest)] = {"analyse_request", "Analyse", "", 0.0f, kMaxRequestCount, 0.0f, true, false};

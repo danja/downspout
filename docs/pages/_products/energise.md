@@ -30,8 +30,11 @@ the **Edit Event** counter so VST3 hosts forward them.
 
 **Render** rebuilds the break from transient, tuned body and filtered residual
 layers. Quantise, Ghosts, Swing, Humanise, voice levels, Saturation, Variation
-and Output shape the result; the independent tempo/drift fitter is not used by
-the processor. **Audio Out** selects Off (default), Pass (monitor inputs) or
+and Output shape the result; **Click Tone** colours the 3 ms attack, **Body
+Tune** transposes tuned partials by semitones and **Snap/Body** sets an
+equal-power balance between the click and the rest of the voice. All three are
+neutral by default. The independent tempo/drift fitter is not used by the
+processor. **Audio Out** selects Off (default), Pass (monitor inputs) or
 Render (loop the buffer). **A/B** swaps which buffer Render loops. **MIDI Out**
 gates channel-10 note-on/note-off pairs and **BBT Loop** locks both audio and
 MIDI loop phase to host bars; with it off the loop free-runs. Mute/solo masks apply to the render
@@ -39,14 +42,21 @@ and MIDI export. This is not a host-replacement insert.
 
 This first pass is portable and deterministic: no ML runtime, model, training
 data or WAV import. Classifier and voice implementations remain swappable. The
-project is saved as versioned text state; live status, waveform peaks and the
-visible event shadow are output parameters.
+project is saved as versioned text state, including the control settings so they
+survive a save/reopen even when the host does not restore ordinary parameters;
+request counters are not replayed. Loops start on a host bar line, hits quantised
+onto the boundary sound on the next pass, and voice tails fold back into the loop
+start. Live status, waveform peaks and the visible event shadow are output
+parameters.
 
 ### Status
 
-Core tests cover the demo fixture, onset recall/precision, classification
-accuracy, host-locked analysis, BBT capture math, output-switch semantics,
-quantisation, renderer tails and stability, event edits, undo/redo, MIDI
-note-on/note-off export and serialization. The VST3 target builds. A fresh
-1120x840 capture exists after the output-switch/UI revision; human visual
-acceptance, live host transport/listening and save/reopen validation remain.
+Core tests cover the demo fixture, onset recall/precision (including a hit at
+sample 0), classification accuracy, host-locked analysis, BBT capture math,
+output-switch semantics, quantisation boundary wrap, downbeat rendering and
+tail fold, the click-tone/body-tune/snap-balance effects, renderer stability,
+event edits, undo/redo, MIDI note-on/note-off export, control persistence and
+idle-project serialization. The VST3 target builds. The UI is still 1120x840; the
+rebuilt-voices and workflow panels moved for the new sliders, and the refreshed
+capture has been accepted into the catalog. Live host transport/listening and
+save/reopen validation remain.

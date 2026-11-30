@@ -182,6 +182,11 @@ struct Reader {
         putF32(out, offset);
     for (const float gain : settings.classGains)
         putF32(out, gain);
+    // Appended after the fixed blocks so blobs from before these controls
+    // remain readable. The reserved base slot is left in place.
+    putF32(out, settings.clickTone);
+    putF32(out, settings.bodyTune);
+    putF32(out, settings.snapBalance);
     return out;
 }
 
@@ -200,6 +205,35 @@ struct Reader {
         offset = reader.f32();
     for (float& gain : settings.classGains)
         gain = reader.f32();
+    if (reader.has(3 * sizeof(float))) {
+        settings.clickTone = reader.f32();
+        settings.bodyTune = reader.f32();
+        settings.snapBalance = reader.f32();
+    }
+    return reader.position == bytes.size();
+}
+
+[[nodiscard]] std::vector<std::uint8_t> paramsBytes(
+    const std::array<float, kPersistentParameterCount>& params)
+{
+    std::vector<std::uint8_t> out {};
+    out.reserve(params.size() * sizeof(float));
+    for (const float value : params)
+        putF32(out, value);
+    return out;
+}
+
+[[nodiscard]] bool readParams(const std::vector<std::uint8_t>& bytes,
+                              std::array<float, kPersistentParameterCount>& params)
+{
+    if (bytes.size() != params.size() * sizeof(float))
+        return false;
+    Reader reader {bytes, 0};
+    for (float& value : params) {
+        value = reader.f32();
+        if (!std::isfinite(value))
+            return false;
+    }
     return reader.position == bytes.size();
 }
 
@@ -323,6 +357,10 @@ std::string serializeState(const StateData& data)
         out += "event=" + base64Encode(eventBytes(event).data(), eventBytes(event).size()) + "\n";
     out += "groove=" + base64Encode(grooveBytes(data.groove).data(), grooveBytes(data.groove).size()) + "\n";
     out += "settings=" + base64Encode(settingsBytes(data.settings).data(), settingsBytes(data.settings).size()) + "\n";
+    if (data.paramsPresent) {
+        const auto blob = paramsBytes(data.params);
+        out += "params=" + base64Encode(blob.data(), blob.size()) + "\n";
+    }
     return out;
 }
 
@@ -333,7 +371,7 @@ std::optional<StateData> deserializeState(const std::string& text)
     std::size_t declaredEvents = 0;
     std::vector<std::vector<std::uint8_t>> eventBlobs {};
     std::vector<std::string> captureL {}, captureR {}, renderL {}, renderR {};
-    std::vector<std::uint8_t> grooveBytesIn {}, settingsBytesIn {};
+    std::vector<std::uint8_t> grooveBytesIn {}, settingsBytesIn {}, paramsBytesIn {};
 
     std::size_t begin = 0;
     while (begin <= text.size()) {
@@ -383,6 +421,10 @@ std::optional<StateData> deserializeState(const std::string& text)
             } else if (key == "settings") {
                 if (!base64Decode(std::string(value), settingsBytesIn))
                     return std::nullopt;
+            } else if (key == "params") {
+                if (!base64Decode(std::string(value), paramsBytesIn))
+                    return std::nullopt;
+                data.paramsPresent = true;
             }
             // Unknown keys are ignored so a newer host can open this project.
         }
@@ -395,7 +437,9 @@ std::optional<StateData> deserializeState(const std::string& text)
         return std::nullopt;
     if (!readFloatChunks(captureL, data.capture.left) || !readFloatChunks(captureR, data.capture.right))
         return std::nullopt;
-    if (data.capture.left.size() != data.capture.right.size() || data.capture.left.empty())
+    // An empty, matching pair is a valid idle project. Older states that had
+    // no capture at all must still reopen instead of silently resetting.
+    if (data.capture.left.size() != data.capture.right.size())
         return std::nullopt;
     if (!readFloatChunks(renderL, data.rendered.left) || !readFloatChunks(renderR, data.rendered.right))
         return std::nullopt;
@@ -406,6 +450,8 @@ std::optional<StateData> deserializeState(const std::string& text)
     if (!grooveBytesIn.empty() && !readGroove(grooveBytesIn, data.groove))
         return std::nullopt;
     if (!settingsBytesIn.empty() && !readSettings(settingsBytesIn, data.settings))
+        return std::nullopt;
+    if (data.paramsPresent && !readParams(paramsBytesIn, data.params))
         return std::nullopt;
     for (const auto& blob : eventBlobs) {
         DrumEvent event {};

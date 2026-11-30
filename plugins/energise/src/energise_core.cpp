@@ -17,6 +17,12 @@ namespace {
 
 constexpr std::size_t index(const ParamId id) noexcept { return static_cast<std::size_t>(id); }
 
+constexpr std::array<ParamId, kRequestCount> kRequestParameters = {{
+    ParamId::captureRequest, ParamId::analyseRequest, ParamId::renderRequest,
+    ParamId::abSwap, ParamId::undoRequest, ParamId::redoRequest,
+    ParamId::exportMidiRequest, ParamId::demoRequest, ParamId::eventEditRequest,
+}};
+
 constexpr std::array<std::uint8_t, kClassCount> kMidiNotes = {{
     36, 38, 39, 37, 42, 46, 51, 49, 45, 47, 50, 56, 36,
 }};
@@ -92,6 +98,25 @@ double beatInBar(const HostPosition& position) noexcept
     return std::min(static_cast<double>(beatsPerBar), beat + tick / std::max(1.0, ticksPerBeat));
 }
 
+double absoluteBeats(const HostPosition& position) noexcept
+{
+    const float beatsPerBar = std::isfinite(position.beatsPerBar) ? position.beatsPerBar : 4.0f;
+    return static_cast<double>(position.bar - 1) * static_cast<double>(beatsPerBar)
+           + beatInBar(position);
+}
+
+double barStartBeats(const HostPosition& position) noexcept
+{
+    const float beatsPerBar = std::isfinite(position.beatsPerBar) ? position.beatsPerBar : 4.0f;
+    return static_cast<double>(position.bar - 1) * static_cast<double>(beatsPerBar);
+}
+
+double nextBarBeats(const HostPosition& position) noexcept
+{
+    const float beatsPerBar = std::isfinite(position.beatsPerBar) ? position.beatsPerBar : 4.0f;
+    return barStartBeats(position) + static_cast<double>(beatsPerBar);
+}
+
 double secondsToNextBar(const HostPosition& position) noexcept
 {
     const float beatsPerBar = std::isfinite(position.beatsPerBar) ? position.beatsPerBar : 4.0f;
@@ -136,13 +161,8 @@ Processor::Processor()
     for (std::size_t i = 0; i < kParameterCount; ++i)
         params_[i] = kParameterSpecs[i].defaultValue;
 
-    const std::array<ParamId, kRequestCount> requests = {{
-        ParamId::captureRequest, ParamId::analyseRequest, ParamId::renderRequest,
-        ParamId::abSwap, ParamId::undoRequest, ParamId::redoRequest,
-        ParamId::exportMidiRequest, ParamId::demoRequest, ParamId::eventEditRequest,
-    }};
     for (std::size_t i = 0; i < lastRequests_.size(); ++i)
-        lastRequests_[i] = static_cast<std::uint32_t>(std::lround(params_[index(requests[i])]));
+        lastRequests_[i] = static_cast<std::uint32_t>(std::lround(params_[index(kRequestParameters[i])]));
 
     groove_.gridDivisionsPerBeat = gridDivisions(static_cast<int>(params_[index(ParamId::grid)]));
     hostGroove_ = grooveFromHost(HostPosition {}, groove_.gridDivisionsPerBeat, params_[index(ParamId::swing)]);
@@ -196,6 +216,9 @@ void Processor::syncSettings()
     settings_.saturation = params_[index(ParamId::saturation)];
     settings_.variation = params_[index(ParamId::variation)];
     settings_.outputTrim = params_[index(ParamId::outputTrim)];
+    settings_.clickTone = params_[index(ParamId::clickTone)];
+    settings_.bodyTune = params_[index(ParamId::bodyTune)];
+    settings_.snapBalance = params_[index(ParamId::snapBalance)];
     groove_.swing = settings_.swing;
     groove_.gridDivisionsPerBeat = gridDivisions(static_cast<int>(params_[index(ParamId::grid)]));
     hostGroove_.gridDivisionsPerBeat = groove_.gridDivisionsPerBeat;
@@ -694,6 +717,9 @@ std::string Processor::serialize() const
     data.events = events_;
     data.groove = groove_;
     data.settings = settings_;
+    for (std::size_t i = 0; i < kPersistentParameterCount; ++i)
+        data.params[i] = params_[i];
+    data.paramsPresent = true;
     data.selected = selected_;
     data.eventPage = static_cast<int>(std::lround(params_[index(ParamId::eventPage)]));
     data.showingRender = showingRender_;
@@ -708,6 +734,18 @@ bool Processor::deserialize(const std::string& text)
     const StateData& data = *loaded;
     if (data.capture.sampleRate <= 0 || data.capture.left.size() != data.capture.right.size())
         return false;
+
+    // Restore controls first. DPF restores ordinary parameters after this call,
+    // but a host that only restores custom state still gets the saved settings.
+    if (data.paramsPresent) {
+        for (std::size_t i = 0; i < kPersistentParameterCount; ++i) {
+            const ParamSpec& spec = kParameterSpecs[i];
+            const float value = std::clamp(finiteOr(data.params[i], spec.defaultValue),
+                                           spec.minimum, spec.maximum);
+            params_[i] = spec.integer ? std::round(value) : value;
+        }
+    }
+
     capture_ = data.capture;
     rendered_ = data.rendered;
     events_ = data.events;
@@ -716,20 +754,9 @@ bool Processor::deserialize(const std::string& text)
     groove_ = data.groove;
     hostGroove_ = data.groove;
     settings_ = data.settings;
-    state_ = data.state;
-    if (state_ == ProcessorState::Rendered && rendered_.left.empty())
-        state_ = ProcessorState::Quantised;
-    if (rendered_.left.empty())
-        renderReady_ = false;
-    else if (state_ == ProcessorState::Rendered)
-        renderReady_ = true;
-    showingRender_ = renderReady_ && data.showingRender;
-    selected_ = data.selected >= 0 && data.selected < static_cast<int>(events_.size()) ? data.selected : -1;
-    params_[index(ParamId::eventPage)] = static_cast<float>(data.eventPage);
-    sampleRate_ = capture_.sampleRate;
-    playhead_ = 0.0;
-    progress_ = 1.0f;
-    syncSettings();
+
+    // Mirror restored settings back into the parameter table before calling
+    // syncSettings(); otherwise the old params overwrite the saved settings.
     params_[index(ParamId::quantiseStrength)] = settings_.quantiseStrength;
     params_[index(ParamId::ghostStrength)] = settings_.ghostStrength;
     params_[index(ParamId::swing)] = settings_.swing;
@@ -741,6 +768,36 @@ bool Processor::deserialize(const std::string& text)
     params_[index(ParamId::saturation)] = settings_.saturation;
     params_[index(ParamId::variation)] = settings_.variation;
     params_[index(ParamId::outputTrim)] = settings_.outputTrim;
+    params_[index(ParamId::clickTone)] = settings_.clickTone;
+    params_[index(ParamId::bodyTune)] = settings_.bodyTune;
+    params_[index(ParamId::snapBalance)] = settings_.snapBalance;
+    params_[index(ParamId::grid)] = static_cast<float>(gridIndexFromDivisions(groove_.gridDivisionsPerBeat));
+    params_[index(ParamId::eventPage)] = static_cast<float>(
+        std::clamp(data.eventPage, 0, static_cast<int>((kMaxEvents - 1) / kVisibleEvents)));
+    syncSettings();
+
+    state_ = data.state;
+    if (capture_.left.empty()) {
+        state_ = ProcessorState::Idle;
+        events_.clear();
+        rendered_ = RenderedBuffer {};
+        if (capture_.sampleRate <= 0)
+            capture_.sampleRate = sampleRate_ > 0 ? sampleRate_ : 48000;
+    }
+    if (state_ == ProcessorState::Rendered && rendered_.left.empty())
+        state_ = ProcessorState::Quantised;
+    renderReady_ = !rendered_.left.empty() && state_ == ProcessorState::Rendered;
+    showingRender_ = renderReady_ && data.showingRender;
+    selected_ = data.selected >= 0 && data.selected < static_cast<int>(events_.size()) ? data.selected : -1;
+    sampleRate_ = capture_.sampleRate;
+    playhead_ = 0.0;
+    progress_ = 1.0f;
+    undoStack_.clear();
+    redoStack_.clear();
+    for (std::size_t i = 0; i < kRequestCount; ++i) {
+        const ParamId id = kRequestParameters[i];
+        lastRequests_[i] = static_cast<std::uint32_t>(std::lround(params_[index(id)]));
+    }
     loadClassParamsFromSettings();
     updateWaveform();
     return true;

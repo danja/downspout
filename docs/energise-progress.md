@@ -22,6 +22,19 @@ when a whole phase passes its exit criteria.
 - **Audio output:** Off (default), Pass (monitor inputs) or Render (loop the
   captured/rendered buffer); A/B swaps the Render buffer. BBT Loop locks audio and
   MIDI loop phase to host bars.
+- **Project state:** the versioned state blob also mirrors the 30 persistent
+  control values, so a host that restores custom state but not ordinary parameters
+  still reopens the same settings. Request counters are actions and are excluded;
+  an empty/idle project is a valid save. A malformed blob is ignored rather than
+  clearing a good patch.
+- **Downbeat handling:** the capture/loop origin is a host bar line (never a
+  whole bar late), onsets at sample 0 are detectable, hits quantised onto the loop
+  boundary wrap to frame 0, and voice tails beyond the loop length fold back into
+  the next pass. Re-anchoring happens on transport start and timeline wrap.
+- **Timbre controls:** click tone, body tune and snap/body balance are wired as
+  neutral-default parameters. The first batch changes only the transient noise
+  filter, tuned partial frequencies and the snap/body gain split; residual tone,
+  texture length, stereo width and per-event tone remain a future shortlist.
 
 ## Implementation checklist
 
@@ -32,8 +45,13 @@ when a whole phase passes its exit criteria.
 - [ ] Phase 5 — versioned state, DPF wrapper, waveform/event UI and screenshot review
 - [ ] Phase 6 — release wiring, docs/catalog and full validation
 
-Phase 5 code and state are built and tested. The BBT/output-switch revision
-changed the UI to 1120x840 and invalidated the copied catalog screenshot; a fresh
-capture exists at `/tmp/opencode/energise-shots/energise.png`, but human visual
-acceptance is still pending. Phase 6 wiring and docs are in place, leaving host
-transport/listening and save/reopen validation before either phase is ticked.
+Phase 5 code and state are built and tested. The state round-trip now covers
+control values, idle projects and restore order; the first-beat path is covered
+by onset-at-zero, boundary-wrap and tail-fold tests. The three new timbre sliders
+have deterministic effect tests and persistence assertions. The UI remains
+1120x840; the rebuilt-voices panel is taller and the workflow panel moved for the
+new sliders. The refreshed capture was accepted and copied into
+`docs/pages/assets/plugins/energise.png`. Phase 6 wiring and docs are in place,
+leaving host transport/listening and save/reopen validation (now including
+settings persistence, the new timbre controls and the downbeat on every repeat)
+before either phase is ticked.

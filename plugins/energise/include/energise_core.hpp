@@ -109,6 +109,9 @@ struct RenderSettings {
     float saturation = 0.25f;
     float variation = 0.20f;
     float outputTrim = 0.70f;
+    float clickTone = 0.5f;   // neighbourhood of the transient noise filter
+    float bodyTune = 0.0f;    // semitones applied to tuned partials
+    float snapBalance = 0.5f; // equal-power snap/body mix; 0.5 is neutral
 };
 
 struct CaptureBuffer {
@@ -166,6 +169,9 @@ struct RequestActions {
 [[nodiscard]] double beatSeconds(const HostPosition& position) noexcept;
 [[nodiscard]] double barSeconds(const HostPosition& position) noexcept;
 [[nodiscard]] double beatInBar(const HostPosition& position) noexcept;
+[[nodiscard]] double absoluteBeats(const HostPosition& position) noexcept;
+[[nodiscard]] double barStartBeats(const HostPosition& position) noexcept;
+[[nodiscard]] double nextBarBeats(const HostPosition& position) noexcept;
 [[nodiscard]] double secondsToNextBar(const HostPosition& position) noexcept;
 [[nodiscard]] int effectiveCaptureBars(const HostPosition& position, const int requestedBars) noexcept;
 [[nodiscard]] std::size_t captureFramesForBars(const int sampleRate,
@@ -250,7 +256,7 @@ private:
 
     // Parameter table is defined in energise_params.hpp; keep the storage size
     // in sync with ParamId::count via the static_assert in that header.
-    std::array<float, 165> params_ {};
+    std::array<float, 168> params_ {};
     std::array<std::uint32_t, 9> lastRequests_ {};
     ProcessorState state_ = ProcessorState::Idle;
     float progress_ = 0.0f;

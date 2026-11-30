@@ -110,6 +110,9 @@ void testDefaultsAndParameterClamping()
     assert(processor.parameter(static_cast<std::uint32_t>(ParamId::midiOut)) == 1.0f);
     assert(processor.parameter(static_cast<std::uint32_t>(ParamId::bbtLoop)) == 1.0f);
     assert(processor.parameter(static_cast<std::uint32_t>(ParamId::bbtValid)) == 0.0f);
+    assert(processor.parameter(static_cast<std::uint32_t>(ParamId::clickTone)) == 0.5f);
+    assert(processor.parameter(static_cast<std::uint32_t>(ParamId::bodyTune)) == 0.0f);
+    assert(processor.parameter(static_cast<std::uint32_t>(ParamId::snapBalance)) == 0.5f);
     processor.setParameter(static_cast<std::uint32_t>(ParamId::quantiseStrength), 4.0f);
     assert(std::fabs(processor.parameter(static_cast<std::uint32_t>(ParamId::quantiseStrength)) - 1.0f) < 1e-6f);
     processor.setParameter(static_cast<std::uint32_t>(ParamId::quantiseStrength), -4.0f);
@@ -167,6 +170,15 @@ void testBbtCaptureMath()
     position.tick = 960.0;
     assert(std::fabs(beatInBar(position) - 2.5) < 1e-12);
     assert(std::fabs(secondsToNextBar(position) - 0.75) < 1e-12);
+    assert(std::fabs(absoluteBeats(position) - 2.5) < 1e-12);
+    assert(std::fabs(barStartBeats(position) - 0.0) < 1e-12);
+    assert(std::fabs(nextBarBeats(position) - 4.0) < 1e-12);
+
+    position.bar = 6;
+    assert(std::fabs(absoluteBeats(position) - 22.5) < 1e-12);
+    assert(std::fabs(barStartBeats(position) - 20.0) < 1e-12);
+    assert(std::fabs(nextBarBeats(position) - 24.0) < 1e-12);
+    position.bar = 1;
 
     position.beat = 1;
     position.tick = 0.0;
@@ -235,8 +247,15 @@ void testOnsetsMatchSyntheticBreak()
     }
     const double precision = onsets.empty() ? 0.0 : static_cast<double>(useful) / static_cast<double>(onsets.size());
     std::cout << "onsets=" << onsets.size() << " recall=" << recall << " precision=" << precision << '\n';
+    assert(!onsets.empty());
+    assert(onsets.front().timeSec <= 0.008);  // the downbeat hit must survive
     assert(recall >= 0.85);
     assert(precision >= 0.85);
+
+    Processor processor = analysedProcessor();
+    assert(!processor.events().empty());
+    assert(processor.events().front().sourceTime <= 0.008);
+    assert(processor.events().front().primary == DrumClass::Kick);
 }
 
 void testSimultaneousHitStaysOneMultiLabelEvent()
@@ -337,6 +356,13 @@ void testQuantisationStrengthAndGhostStrength()
     assert(std::fabs(events[0].quantisedTime - 0.012) < 1e-6);
     assert(std::fabs(events[1].quantisedTime - 0.045) < 1e-6);
     assert(std::fabs(events[0].sourceTime - 0.060) < 1e-9);
+
+    // A hit quantised to 4.0 s in a 4 s loop belongs at frame 0 of the next pass.
+    settings.quantiseStrength = 1.0f;
+    events = {makeEvent(4, 3.99, DrumClass::Kick)};
+    quantiseEvents(events, groove, settings, 1u, 4.0);
+    assert(std::fabs(events[0].quantisedTime) < 1e-9);
+    assert(std::fabs(events[0].sourceTime - 3.99) < 1e-9);
 }
 
 void testSwingOffsetsAndPerClassOffsets()
@@ -484,6 +510,115 @@ void testRenderBreakDeterminismAndMute()
     assert(peak(muted.renderBuffer().left) < 1e-6);
 }
 
+void testTimbreControls()
+{
+    const RenderSettings defaults {};
+    assert(std::fabs(defaults.clickTone - 0.5f) < 1e-6f);
+    assert(std::fabs(defaults.bodyTune) < 1e-6f);
+    assert(std::fabs(defaults.snapBalance - 0.5f) < 1e-6f);
+
+    const auto crossings = [](const std::vector<float>& signal, const std::size_t count) {
+        int result = 0;
+        for (std::size_t i = 1; i < count && i < signal.size(); ++i)
+            if ((signal[i - 1] < 0.0f) != (signal[i] < 0.0f))
+                ++result;
+        return result;
+    };
+    const auto roughness = [](const std::vector<float>& signal, const std::size_t count) {
+        double difference = 0.0;
+        double total = 0.0;
+        for (std::size_t i = 1; i < count && i < signal.size(); ++i) {
+            const double delta = static_cast<double>(signal[i]) - signal[i - 1];
+            difference += delta * delta;
+            total += static_cast<double>(signal[i]) * signal[i];
+        }
+        return total > 0.0 ? difference / total : 0.0;
+    };
+    const std::size_t clickFrames = static_cast<std::size_t>(0.003 * kSr);
+    DrumEvent kick = makeEvent(1, 0.0, DrumClass::Kick);
+    kick.velocity = 1.0f;
+
+    RenderSettings clickSettings {};
+    clickSettings.transientLevel = 1.0f;
+    clickSettings.bodyLevel = 0.01f;  // small but nonzero: the click shares this scale
+    clickSettings.residualLevel = 0.0f;
+    clickSettings.saturation = 0.0f;
+    clickSettings.variation = 0.0f;
+    clickSettings.clickTone = 0.0f;
+    const RenderedBuffer dark = renderVoice(kick, clickSettings, 7u, kSr);
+    clickSettings.clickTone = 1.0f;
+    const RenderedBuffer bright = renderVoice(kick, clickSettings, 7u, kSr);
+    assert(finite(dark) && finite(bright));
+    assert(roughness(bright.left, clickFrames) > roughness(dark.left, clickFrames));
+
+    RenderSettings tuneSettings {};
+    tuneSettings.transientLevel = 0.0f;
+    tuneSettings.bodyLevel = 1.0f;
+    tuneSettings.residualLevel = 0.0f;
+    tuneSettings.saturation = 0.0f;
+    tuneSettings.variation = 0.0f;
+    const RenderedBuffer base = renderVoice(kick, tuneSettings, 7u, kSr);
+    tuneSettings.bodyTune = 12.0f;
+    const RenderedBuffer up = renderVoice(kick, tuneSettings, 7u, kSr);
+    assert(finite(base) && finite(up));
+    const std::size_t tuneWindow = static_cast<std::size_t>(0.10 * kSr);
+    const double ratio = static_cast<double>(crossings(up.left, tuneWindow))
+                       / std::max(1, crossings(base.left, tuneWindow));
+    assert(ratio > 1.6 && ratio < 2.4);
+
+    RenderSettings balanceSettings {};
+    balanceSettings.transientLevel = 1.0f;
+    balanceSettings.bodyLevel = 1.0f;
+    balanceSettings.residualLevel = 0.0f;
+    balanceSettings.saturation = 0.0f;
+    balanceSettings.variation = 0.0f;
+    DrumEvent snare = makeEvent(2, 0.0, DrumClass::Snare);
+    snare.velocity = 1.0f;
+    balanceSettings.snapBalance = 0.25f;
+    const RenderedBuffer snapHeavy = renderVoice(snare, balanceSettings, 7u, kSr);
+    balanceSettings.snapBalance = 0.75f;
+    const RenderedBuffer bodyHeavy = renderVoice(snare, balanceSettings, 7u, kSr);
+    assert(finite(snapHeavy) && finite(bodyHeavy));
+    const std::size_t bodyFrom = static_cast<std::size_t>(0.02 * kSr);
+    const std::size_t bodyTo = static_cast<std::size_t>(0.05 * kSr);
+    assert(energy(snapHeavy.left, 0, clickFrames) > energy(bodyHeavy.left, 0, clickFrames));
+    assert(energy(snapHeavy.left, bodyFrom, bodyTo) < energy(bodyHeavy.left, bodyFrom, bodyTo));
+}
+
+void testRenderDownbeatAndTailFold()
+{
+    const std::size_t loopFrames = static_cast<std::size_t>(0.08 * kSr);
+    CaptureBuffer capture {};
+    capture.sampleRate = kSr;
+    capture.left.assign(loopFrames, 0.0f);
+    capture.right.assign(loopFrames, 0.0f);
+
+    RenderSettings settings {};
+    settings.transientLevel = 1.0f;
+    settings.bodyLevel = 1.0f;
+    settings.residualLevel = 0.0f;  // no source fragment can pollute the loop start
+    settings.saturation = 0.0f;
+    const std::size_t first = static_cast<std::size_t>(0.005 * kSr);
+
+    // A hit quantised to frame zero must sound at the start of every pass.
+    const std::vector<DrumEvent> downbeat = {makeEvent(1, 0.0, DrumClass::Kick)};
+    const RenderedBuffer atStart = renderBreak(capture, downbeat, settings, 7u, 0u, 0u, 1.0f);
+    assert(energy(atStart.left, 0, first) > 0.0);
+
+    // A hit near the end of a short loop has a body tail that crosses the
+    // boundary. That tail must be folded back, not truncated.
+    const std::vector<DrumEvent> late = {makeEvent(2, 0.075, DrumClass::Ride)};
+    const RenderedBuffer folded = renderBreak(capture, late, settings, 7u, 0u, 0u, 1.0f);
+    assert(energy(folded.left, 0, first) > 0.0);
+
+    // With only the 3 ms click there is no tail to wrap, so the loop start
+    // stays silent. This proves the energy above comes from the fold itself.
+    RenderSettings clickOnly = settings;
+    clickOnly.bodyLevel = 0.0f;
+    const RenderedBuffer noTail = renderBreak(capture, late, clickOnly, 7u, 0u, 0u, 1.0f);
+    assert(energy(noTail.left, 0, first) < 1e-9);
+}
+
 void testSerializationAndHostLifecycle()
 {
     Processor processor = analysedProcessor();
@@ -580,6 +715,42 @@ void testOutputSwitchSemantics()
     assert(std::fabs(processor.parameter(static_cast<std::uint32_t>(ParamId::tempoBpm)) - 120.0f) < 1e-6f);
 }
 
+void testSerializationRestoresControlsAndIdleProjects()
+{
+    Processor processor = analysedProcessor();
+    processor.setParameter(static_cast<std::uint32_t>(ParamId::grid), 2.0f);
+    processor.setParameter(static_cast<std::uint32_t>(ParamId::quantiseStrength), 0.11f);
+    processor.setParameter(static_cast<std::uint32_t>(ParamId::residualLevel), 0.91f);
+    processor.setParameter(static_cast<std::uint32_t>(ParamId::audioOut), 2.0f);
+    processor.setParameter(static_cast<std::uint32_t>(ParamId::muteMask), 9.0f);
+    processor.setParameter(static_cast<std::uint32_t>(ParamId::clickTone), 0.9f);
+    processor.setParameter(static_cast<std::uint32_t>(ParamId::bodyTune), 3.0f);
+    processor.setParameter(static_cast<std::uint32_t>(ParamId::snapBalance), 0.2f);
+    processor.setParameter(static_cast<std::uint32_t>(ParamId::captureRequest), 1.0f);
+    assert(processor.render());
+
+    // Reopening into a fresh processor proves the custom state does not depend
+    // on default parameters surviving the host's restore order.
+    Processor reopened {};
+    assert(reopened.deserialize(processor.serialize()));
+    assert(reopened.parameter(static_cast<std::uint32_t>(ParamId::grid)) == 2.0f);
+    assert(std::fabs(reopened.parameter(static_cast<std::uint32_t>(ParamId::quantiseStrength)) - 0.11f) < 1e-6f);
+    assert(std::fabs(reopened.parameter(static_cast<std::uint32_t>(ParamId::residualLevel)) - 0.91f) < 1e-6f);
+    assert(reopened.parameter(static_cast<std::uint32_t>(ParamId::audioOut)) == 2.0f);
+    assert(reopened.parameter(static_cast<std::uint32_t>(ParamId::muteMask)) == 9.0f);
+    assert(std::fabs(reopened.parameter(static_cast<std::uint32_t>(ParamId::clickTone)) - 0.9f) < 1e-6f);
+    assert(reopened.parameter(static_cast<std::uint32_t>(ParamId::bodyTune)) == 3.0f);
+    assert(std::fabs(reopened.parameter(static_cast<std::uint32_t>(ParamId::snapBalance)) - 0.2f) < 1e-6f);
+    assert(reopened.state() == ProcessorState::Rendered);
+    assert(!reopened.takeRequests().capture);  // request counters are not project actions
+
+    Processor idle {};
+    Processor idleReopened {};
+    assert(idleReopened.deserialize(idle.serialize()));
+    assert(idleReopened.state() == ProcessorState::Idle);
+    assert(idleReopened.events().empty());
+}
+
 }  // namespace
 
 int main()
@@ -602,7 +773,10 @@ int main()
     testRendererIsFiniteDeterministicAndVelocitySensitive();
     testResidualAndSaturation();
     testRenderBreakDeterminismAndMute();
+    testTimbreControls();
+    testRenderDownbeatAndTailFold();
     testSerializationAndHostLifecycle();
+    testSerializationRestoresControlsAndIdleProjects();
     testUndoRedoAndABSwap();
     testEventEditsThroughRequestParameters();
     std::cout << "energise core tests passed\n";

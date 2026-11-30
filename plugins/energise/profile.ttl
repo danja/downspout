@@ -70,6 +70,12 @@ dsp:energise a trn:PluginProfile ;
                     rdfs:comment "Velocity written to the selected event." ] ;
     trn:parameter [ rdfs:label "Edit Ghost" ; trn:symbol "edit_ghost" ; trn:minimum 0.0 ; trn:maximum 1.0 ; trn:default 0.0 ;
                     rdfs:comment "Ghost flag written to the selected event." ] ;
+    trn:parameter [ rdfs:label "Click Tone" ; trn:symbol "click_tone" ; trn:minimum 0.0 ; trn:maximum 1.0 ; trn:default 0.5 ; trn:unit "%" ;
+                    rdfs:comment "One-pole colour of the 3 ms transient click; 0.5 keeps the original neutral filter." ] ;
+    trn:parameter [ rdfs:label "Body Tune" ; trn:symbol "body_tune" ; trn:minimum -12.0 ; trn:maximum 12.0 ; trn:default 0.0 ; trn:unit "st" ;
+                    rdfs:comment "Semitone transpose of every tuned body and metallic partial; 0 leaves the original tuning." ] ;
+    trn:parameter [ rdfs:label "Snap/Body" ; trn:symbol "snap_balance" ; trn:minimum 0.0 ; trn:maximum 1.0 ; trn:default 0.5 ; trn:unit "%" ;
+                    rdfs:comment "Equal-power balance between the transient snap and the rest of the voice; 0.5 is neutral." ] ;
 
     trn:parameter [ rdfs:label "Capture" ; trn:symbol "capture_request" ; trn:minimum 0.0 ; trn:maximum 1048576.0 ; trn:default 0.0 ;
                     rdfs:comment "Integer request counter that arms capture of inputs 1/2 from the next host bar line." ] ;
@@ -124,5 +130,6 @@ dsp:energise a trn:PluginProfile ;
     trn:parameter [ rdfs:label "Event Ghost Shadow" ; trn:symbol "ev0_ghost..ev11_ghost" ; trn:minimum 0.0 ; trn:maximum 1.0 ; trn:default 0.0 ;
                     rdfs:comment "Read-only ghost flag for each visible event row." ] ;
 
-    trn:state [ rdfs:label "Project" ; trn:key "energise_project" ] ;
+    trn:state [ rdfs:label "Project" ; trn:key "energise_project" ;
+                rdfs:comment "Versioned text state. Mirrors the 30 persistent control values in a params= block as well as PCM, events, groove, selections and A/B side; request counters are excluded and an idle project is valid." ] ;
     pu:supportedPlatform pu:Windows , pu:MacOS , pu:Linux .

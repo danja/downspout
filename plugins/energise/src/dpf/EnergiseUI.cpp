@@ -621,27 +621,40 @@ private:
     {
         const float x = kPad;
         const float y = 492.0f;
-        drawPanel(x, y, kLeftW, 190.0f, "REBUILT VOICES");
+        drawPanel(x, y, kLeftW, 224.0f, "REBUILT VOICES");
 
-        drawSlider(core::ParamId::transientLevel, x + 18.0f, y + 34.0f, kLeftW - 36.0f, "Transient", nullptr);
-        drawSlider(core::ParamId::bodyLevel, x + 18.0f, y + 62.0f, kLeftW - 36.0f, "Body", nullptr);
-        drawSlider(core::ParamId::residualLevel, x + 18.0f, y + 90.0f, kLeftW - 36.0f, "Residual", nullptr);
-        drawSlider(core::ParamId::saturation, x + 18.0f, y + 118.0f, kLeftW - 36.0f, "Saturation", nullptr);
-        drawSlider(core::ParamId::variation, x + 18.0f, y + 146.0f, kLeftW - 36.0f, "Variation", nullptr);
-        drawSlider(core::ParamId::outputTrim, x + 18.0f, y + 174.0f, kLeftW - 36.0f, "Output", nullptr);
+        const float w = kLeftW - 36.0f;
+        float row = y + 28.0f;
+        drawSlider(core::ParamId::transientLevel, x + 18.0f, row, w, "Transient", nullptr);
+        row += 21.0f;
+        drawSlider(core::ParamId::bodyLevel, x + 18.0f, row, w, "Body", nullptr);
+        row += 21.0f;
+        drawSlider(core::ParamId::residualLevel, x + 18.0f, row, w, "Residual", nullptr);
+        row += 21.0f;
+        drawSlider(core::ParamId::saturation, x + 18.0f, row, w, "Saturation", nullptr);
+        row += 21.0f;
+        drawSlider(core::ParamId::variation, x + 18.0f, row, w, "Variation", nullptr);
+        row += 21.0f;
+        drawSlider(core::ParamId::outputTrim, x + 18.0f, row, w, "Output", nullptr);
+        row += 21.0f;
+        drawSlider(core::ParamId::clickTone, x + 18.0f, row, w, "Click Tone", nullptr);
+        row += 21.0f;
+        drawSlider(core::ParamId::bodyTune, x + 18.0f, row, w, "Body Tune", nullptr);
+        row += 21.0f;
+        drawSlider(core::ParamId::snapBalance, x + 18.0f, row, w, "Snap/Body", nullptr);
     }
 
     void drawHelp()
     {
         const float x = kPad;
-        const float y = 694.0f;
-        drawPanel(x, y, kLeftW, 74.0f, "WORKFLOW");
+        const float y = 726.0f;
+        drawPanel(x, y, kLeftW, 56.0f, "WORKFLOW");
 
         fontSize(10.0f);
         textAlign(ALIGN_LEFT | ALIGN_MIDDLE);
         fc(t_.textDim);
-        text(x + 14.0f, y + 44.0f, "1 Demo/Capture at bar  2 Analyse  3 Edit  4 Render", nullptr);
-        text(x + 14.0f, y + 62.0f, "Audio Off/Pass/Render  MIDI  BBT loop  A/D W/S G", nullptr);
+        text(x + 14.0f, y + 24.0f, "1 Demo/Capture at bar  2 Analyse  3 Edit  4 Render", nullptr);
+        text(x + 14.0f, y + 44.0f, "Audio Off/Pass/Render  MIDI  BBT loop  A/D W/S G", nullptr);
     }
 
     void drawWaveform()

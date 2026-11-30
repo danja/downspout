@@ -49,13 +49,14 @@ void saturate(std::vector<float>& left, std::vector<float>& right, const float a
 
 void addNoiseBurst(std::vector<float>& left, std::vector<float>& right, const int sr,
                    const std::size_t start, const std::size_t length, const float level,
-                   const float decay, Rng& rng)
+                   const float decay, Rng& rng, const float tone = 0.35f)
 {
     float low = 0.0f;
+    const float coefficient = std::clamp(tone, 0.01f, 0.95f);
     for (std::size_t i = 0; i < length && start + i < left.size(); ++i) {
         const double t = static_cast<double>(i) / sr;
         const float noise = rng.nextSigned();
-        low += 0.35f * (noise - low);
+        low += coefficient * (noise - low);
         const float bright = noise - low;
         const float value = bright * level * static_cast<float>(std::exp(-t / std::max(0.001, static_cast<double>(decay))));
         left[start + i] += value;
@@ -105,9 +106,23 @@ RenderedBuffer renderVoice(const DrumEvent& event, const RenderSettings& setting
     const float detune = 1.0f + rng.nextSigned() * variation * 0.06f;
     const std::size_t frames = voice.left.size();
 
-    // Transient layer: a 1-3 ms class-filtered click.
-    addNoiseBurst(voice.left, voice.right, sr, 0, static_cast<std::size_t>(0.003 * sr),
-                  settings.transientLevel * velocity * 0.55f, 0.0012f, rng);
+    // Timbre controls. The click coefficient, tuning and balance are neutral at
+    // their published defaults, so a restored old render is unchanged.
+    const float clickTone = std::clamp(settings.clickTone, 0.0f, 1.0f);
+    // A larger coefficient makes the one-pole track the noise more closely,
+    // removing more of it, so invert the control: higher = brighter click.
+    const float clickCoefficient = 0.65f - 0.6f * clickTone;  // 0.35 at default
+    const double tune = std::pow(2.0, std::clamp(settings.bodyTune, -12.0f, 12.0f) / 12.0);
+    const float balance = std::clamp(settings.snapBalance, 0.0f, 1.0f);
+    const float snapGain = std::sqrt(2.0f * (1.0f - balance));
+    const float bodyGain = std::sqrt(2.0f * balance);
+
+    // Transient layer: a 1-3 ms class-filtered click. Keep its length so the
+    // body-gain pass below can leave the snap alone.
+    const std::size_t clickFrames = static_cast<std::size_t>(0.003 * sr);
+    addNoiseBurst(voice.left, voice.right, sr, 0, clickFrames,
+                  settings.transientLevel * velocity * 0.55f * snapGain, 0.0012f, rng,
+                  clickCoefficient);
 
     double phase = rng.nextFloat() * kPi * 2.0;
     switch (cls) {
@@ -115,7 +130,7 @@ RenderedBuffer renderVoice(const DrumEvent& event, const RenderSettings& setting
         double frequency = 52.0f * detune;
         for (std::size_t i = 0; i < frames; ++i) {
             const double t = static_cast<double>(i) / sr;
-            frequency = 48.0 * detune + 140.0 * detune * std::exp(-t * 24.0);
+            frequency = (48.0 * detune + 140.0 * detune * std::exp(-t * 24.0)) * tune;
             phase += kPi * 2.0 * frequency / sr;
             const float body = static_cast<float>(std::sin(phase) * std::exp(-t * 8.0));
             voice.left[i] += body * velocity * 0.85f;
@@ -127,7 +142,7 @@ RenderedBuffer renderVoice(const DrumEvent& event, const RenderSettings& setting
         double frequency = 200.0 * detune;
         for (std::size_t i = 0; i < frames; ++i) {
             const double t = static_cast<double>(i) / sr;
-            phase += kPi * 2.0 * frequency / sr;
+            phase += kPi * 2.0 * frequency * tune / sr;
             const float body = static_cast<float>(std::sin(phase) * std::exp(-t * 28.0));
             voice.left[i] += body * velocity * 0.35f;
             voice.right[i] += body * velocity * 0.35f;
@@ -146,7 +161,7 @@ RenderedBuffer renderVoice(const DrumEvent& event, const RenderSettings& setting
         addNoiseBurst(voice.left, voice.right, sr, 0, frames, velocity * 0.8f, 0.018f, rng);
         for (std::size_t i = 0; i < frames; ++i) {
             const double t = static_cast<double>(i) / sr;
-            phase += kPi * 2.0 * 740.0 * detune / sr;
+            phase += kPi * 2.0 * 740.0 * detune * tune / sr;
             const float tone = static_cast<float>(std::sin(phase) * std::exp(-t * 65.0));
             voice.left[i] += tone * velocity * 0.2f;
             voice.right[i] += tone * velocity * 0.2f;
@@ -161,7 +176,7 @@ RenderedBuffer renderVoice(const DrumEvent& event, const RenderSettings& setting
             const double t = static_cast<double>(i) / sr;
             float metal = 0.0f;
             for (const double partial : kPartials) {
-                metal += static_cast<float>(std::sin(phase + kPi * 2.0 * partial / sr * static_cast<double>(i)));
+                metal += static_cast<float>(std::sin(phase + kPi * 2.0 * partial * tune / sr * static_cast<double>(i)));
             }
             voice.left[i] += metal * velocity * 0.025f * static_cast<float>(std::exp(-t / decay));
             voice.right[i] += metal * velocity * 0.025f * static_cast<float>(std::exp(-t / decay));
@@ -178,7 +193,7 @@ RenderedBuffer renderVoice(const DrumEvent& event, const RenderSettings& setting
             const double t = static_cast<double>(i) / sr;
             float metal = 0.0f;
             for (std::size_t p = 0; p < kPartials.size(); ++p) {
-                metal += static_cast<float>(std::sin(phase + kPi * 2.0 * kPartials[p] * detune / sr * static_cast<double>(i)))
+                metal += static_cast<float>(std::sin(phase + kPi * 2.0 * kPartials[p] * detune * tune / sr * static_cast<double>(i)))
                        / static_cast<float>(kPartials.size());
             }
             const float envelope = static_cast<float>(std::exp(-t / decay));
@@ -195,7 +210,7 @@ RenderedBuffer renderVoice(const DrumEvent& event, const RenderSettings& setting
         double frequency = base * detune;
         for (std::size_t i = 0; i < frames; ++i) {
             const double t = static_cast<double>(i) / sr;
-            frequency = base * detune * (1.0 + 0.7 * std::exp(-t * 16.0));
+            frequency = base * detune * tune * (1.0 + 0.7 * std::exp(-t * 16.0));
             phase += kPi * 2.0 * frequency / sr;
             const float body = static_cast<float>(std::sin(phase) * std::exp(-t * 9.0));
             voice.left[i] += body * velocity * 0.8f;
@@ -208,7 +223,7 @@ RenderedBuffer renderVoice(const DrumEvent& event, const RenderSettings& setting
         addNoiseBurst(voice.left, voice.right, sr, 0, frames, velocity * 0.6f, 0.045f, rng);
         for (std::size_t i = 0; i < frames; ++i) {
             const double t = static_cast<double>(i) / sr;
-            phase += kPi * 2.0 * 310.0 * detune / sr;
+            phase += kPi * 2.0 * 310.0 * detune * tune / sr;
             const float tone = static_cast<float>(std::sin(phase) * std::exp(-t * 22.0));
             voice.left[i] += tone * velocity * 0.2f;
             voice.right[i] += tone * velocity * 0.2f;
@@ -220,9 +235,11 @@ RenderedBuffer renderVoice(const DrumEvent& event, const RenderSettings& setting
         break;
     }
 
+    // The click keeps its own snap gain; the remaining voice is the body.
     for (std::size_t i = 0; i < frames; ++i) {
-        voice.left[i] *= settings.bodyLevel;
-        voice.right[i] *= settings.bodyLevel;
+        const float layer = i < clickFrames ? settings.bodyLevel : settings.bodyLevel * bodyGain;
+        voice.left[i] *= layer;
+        voice.right[i] *= layer;
     }
     saturate(voice.left, voice.right, settings.saturation);
     for (std::size_t i = 0; i < frames; ++i) {
@@ -277,6 +294,17 @@ RenderedBuffer renderBreak(const CaptureBuffer& capture, const std::vector<DrumE
                 out.left[start + i] += capture.left[sourceStart + i] * level;
                 out.right[start + i] += capture.right[sourceStart + i] * level;
             }
+        }
+    }
+
+    // Playback loops over `captureFrames`, so any voice tail beyond that point
+    // would be inaudible. Fold it back into the start of the next pass instead
+    // of truncating the downbeat's decay.
+    if (captureFrames > 0 && out.left.size() > captureFrames) {
+        for (std::size_t i = captureFrames; i < out.left.size(); ++i) {
+            const std::size_t target = i - captureFrames;
+            out.left[target] += out.left[i];
+            out.right[target] += out.right[i];
         }
     }
 

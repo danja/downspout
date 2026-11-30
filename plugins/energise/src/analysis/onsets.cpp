@@ -154,15 +154,18 @@ std::vector<DetectedOnset> detectOnsets(const CaptureBuffer& capture)
     constexpr int kLocalWindow = 12;   // about 32 ms at 48 kHz with a 128-sample hop
     constexpr int kMinSeparation = 4;  // about 11 ms
     std::vector<std::size_t> candidates {};
-    for (std::size_t f = kLocalWindow; f + kLocalWindow < frameCount; ++f) {
+    for (std::size_t f = 0; f + 1 < frameCount; ++f) {
+        const int first = std::max(0, static_cast<int>(f) - kLocalWindow);
+        const int last = std::min(static_cast<int>(frameCount) - 1,
+                                  static_cast<int>(f) + kLocalWindow);
         double sum = 0.0;
         double square = 0.0;
-        for (int k = -kLocalWindow; k <= kLocalWindow; ++k) {
-            const float v = novelty[static_cast<std::size_t>(static_cast<int>(f) + k)].total;
+        for (int k = first; k <= last; ++k) {
+            const float v = novelty[static_cast<std::size_t>(k)].total;
             sum += v;
             square += static_cast<double>(v) * v;
         }
-        const double count = 2.0 * kLocalWindow + 1.0;
+        const double count = static_cast<double>(last - first + 1);
         const double mean = sum / count;
         const double deviation = std::sqrt(std::max(0.0, square / count - mean * mean));
         const float value = novelty[f].total;
@@ -170,7 +173,7 @@ std::vector<DetectedOnset> detectOnsets(const CaptureBuffer& capture)
             continue;
         if (value < globalPeak * 0.07f)
             continue;
-        if (value < novelty[f - 1].total || value < novelty[f + 1].total)
+        if ((f > 0 && value < novelty[f - 1].total) || value < novelty[f + 1].total)
             continue;
         if (!candidates.empty() && f - candidates.back() < static_cast<std::size_t>(kMinSeparation)) {
             if (value > novelty[candidates.back()].total)
@@ -186,9 +189,14 @@ std::vector<DetectedOnset> detectOnsets(const CaptureBuffer& capture)
         const double coarseTime = static_cast<double>(f * static_cast<std::size_t>(kHop) + kLarge / 2) / static_cast<double>(sr);
         const int searchHalf = static_cast<int>(0.010 * sr);
         const std::size_t centre = static_cast<std::size_t>(std::clamp(coarseTime * sr, 0.0, static_cast<double>(frames - 1)));
-        const std::size_t begin = centre > static_cast<std::size_t>(searchHalf) ? centre - static_cast<std::size_t>(searchHalf) : 0;
+        // The first FFT frame is centred 21 ms in. A hit exactly on the capture
+        // downbeat must be allowed to refine back to sample zero.
+        const bool early = f < static_cast<std::size_t>(kLocalWindow);
+        const std::size_t begin = early ? 0
+                                        : (centre > static_cast<std::size_t>(searchHalf)
+                                               ? centre - static_cast<std::size_t>(searchHalf) : 0);
         const std::size_t end = std::min(frames - 1, centre + static_cast<std::size_t>(searchHalf));
-        std::size_t best = centre;
+        std::size_t best = early ? 0 : centre;
         float bestDerivative = -1.0f;
         for (std::size_t i = begin + 1; i <= end; ++i) {
             const float derivative = std::fabs(mono[i] - mono[i - 1]);
@@ -198,7 +206,7 @@ std::vector<DetectedOnset> detectOnsets(const CaptureBuffer& capture)
             }
         }
         double refined = static_cast<double>(best) / static_cast<double>(sr);
-        refined = std::clamp(refined, coarseTime - 0.010, coarseTime + 0.010);
+        refined = std::clamp(refined, early ? 0.0 : coarseTime - 0.010, coarseTime + 0.010);
 
         DetectedOnset onset {};
         onset.timeSec = refined;

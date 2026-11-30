@@ -236,7 +236,9 @@ labels before any resynthesis exists.
 6. Never quantise the marker's `id`, class or confidence. Keep
    `sourceTime` untouched so the UI can draw the original → quantised arrow.
 7. Clamp all times to the capture bounds while allowing cymbal tails to extend
-   into the render tail.
+   into the render tail. A hit that quantises onto the loop boundary is wrapped
+   to frame 0 so it sounds on the next pass, not silently in the discarded tail.
+   `sourceTime` stays untouched so the editor still shows the original position.
 
 Suggested defaults: 1/16 grid, 70 % strength, 0 swing, ghost strength 35 %,
 humanise 0, all class offsets 0 ms.
@@ -249,6 +251,7 @@ humanise 0, all class offsets 0 ms.
 - swing shifts offbeat 16ths without moving downbeats;
 - per-class offset moves only that class;
 - humanise stays inside its published range across a full sweep;
+- a hit quantised to `captureSeconds` wraps to time 0 and keeps its source time;
 - render determinism with the same seed and state.
 
 ### Exit criteria
@@ -279,7 +282,9 @@ original timing evidence.
    original hit, time-snapped to the quantised position and crossfaded. This
    keeps kit character while the transient/body layers add detail.
 6. Add per-class gain, pan, width and tail length. Render into a fresh
-   `RenderedBuffer`; do not mutate the capture.
+   `RenderedBuffer`; do not mutate the capture. Because playback loops over the
+   capture length, fold any voice tail beyond that length back into the start of
+   the buffer; otherwise the downbeat's decay is truncated and inaudible.
 7. Provide seeded per-hit variation in level, tuning and noise phase. Keep the
    range small enough that repeated hits stay recognisably the same kit.
 8. Trim output to the published ceiling; assert no clipping across a sweep of
@@ -302,6 +307,28 @@ original timing evidence.
 
 The render sounds cleaner than the low-quality input while still recognisable,
 and the renderer is deterministic and stable.
+
+### Timbre controls
+
+The writable parameter IDs 0–35 were full, so the first timbre batch was inserted
+before the request counters, shifting status/wave/event shadow IDs by three. Each
+new control has a neutral default so an old render is unchanged. All three are
+persisted in the custom state's `params=` block and mirrored into `RenderSettings`.
+
+| Control | DSP hook | Range / default | Deterministic test |
+| --- | --- | --- | --- |
+| Click tone (done) | transient noise one-pole coefficient; higher = brighter | 0–1 / 0.5 → 0.35 | first-3 ms roughness rises with the value |
+| Body tune (done) | transpose every tuned body and metallic partial | −12–+12 st / 0 | octave shift doubles kick zero crossings |
+| Snap/body balance (done) | equal-power split: transient vs remaining voice | 0–1 / 0.5 | snap-region energy up while body energy down |
+| Body tightness | body decay exponent/envelope | 0–1 / 0.5 | −60 dB time shortens monotonically |
+| Residual tone | low-pass on the residual fragment (currently unfiltered) | 0–1 / 1 (open) | high-band energy falls with lower values |
+| Texture length | residual fragment length (35 ms today) | 5–80 ms / 35 ms | measured fragment duration changes |
+| Stereo width | widen/narrow per-class pan and side gain | 0–1 / 0.5 | mid/side ratio changes, mono-compatible at 0 |
+| Per-event tone | extend existing seeded `variation` to tune/noise phase | 0–1 / 0.2 (existing) | repeated hits stay deterministic but differ |
+
+Any further control must be added together with `profile.ttl`, docs and a fresh
+screenshot, with a sweep test that measures the audible effect rather than an
+intermediate coefficient.
 
 ---
 
@@ -363,9 +390,17 @@ events, render and compare are all visible.
    - PCM payload in base64 chunks;
    - events as binary structs in base64;
    - groove and render settings;
-   - selected event and A/B side.
-3. Keep global settings in parameters so the host saves them normally; state is
-   only for the captured buffer, event list and editor selections.
+   - `params=` with the 30 persistent control floats (request counters excluded);
+   - selected event and A/B side. An empty, matching capture pair is a valid
+     idle project. The timbre fields are appended after the existing settings
+     block so an older blob still deserialises with neutral defaults.
+3. Keep global settings in parameters so the host saves them normally, but mirror
+   them into the custom state as well: a host that restores state without
+   parameters must reopen the same controls. Mirror restored settings back into
+   the parameter table before `syncSettings()` so stale params cannot overwrite
+   them. DPF restores ordinary parameters after `setState()`, so the wrapper
+   echoes saved values once for the UI while allowing host-saved values to win.
+   Ignore a malformed blob instead of clearing an existing patch.
 4. Emit output parameters for `state`, `progress`, `event_count`,
    `selected_class`, `selected_confidence`, `render_ready`, `ab_side`, `tempo_bpm`
    and `bbt_valid`. DPF's VST3 bridge
@@ -376,8 +411,9 @@ events, render and compare are all visible.
 
 ### Tests
 
-- state round-trip preserves sample rate, PCM, event IDs, edits, groove and
-  settings;
+- state round-trip preserves sample rate, PCM, event IDs, edits, groove,
+  settings and persistent controls from a fresh processor with default params;
+- request counters do not replay on restore, and an idle project round-trips;
 - missing or older version keys fall back to Idle without crashing;
 - activation and sample-rate changes clear runtime playback state but not the
   captured patch;
@@ -483,3 +519,8 @@ claiming it ran.
   loop; no real-time playable event mode.
 - **Audio output:** Off/Pass/Render with BBT loop sync; automatic DAW media-item
   replacement is not planned.
+- **Project state:** controls are mirrored into the custom state blob so settings
+  survive a host that restores state but not parameters; request counters do not.
+- **Loop downbeat:** origins are bar lines, boundary-quantised hits wrap to frame 0
+  and voice tails fold back into the loop start. Transport start/wrap re-anchors
+  the phase.
