@@ -177,9 +177,12 @@ plugin's `DistrhoPluginInfo.h`:
 
 Energise's BBT/output-switch revision changed the panel to 1120x840, and the
 timbre batch added three sliders plus a taller REBUILT VOICES panel and a lower
-WORKFLOW panel. The refreshed demo-preloaded capture was accepted and copied into
-`docs/pages/assets/plugins/energise.png`; `identify` confirms 1120x840, and the
-source remains at `/tmp/opencode/energise-shots/energise.png`.
+WORKFLOW panel. That capture was accepted, but the subsequent slider input fix
+made the timbre sliders hit-testable, added drag support and gave the edit-strip
+Velocity slider a real track instead of a zero-width one. The catalog
+`energise.png` therefore predates that fix; a fresh 1120x840 capture is at
+`/tmp/opencode/energise-slider-shots/energise.png`, with human visual acceptance
+pending. An Xvfb click/drag probe confirmed the expected pixels move.
 
 PadSeq's LED Feedback default changed to On, gained an **LED Out** selector and
 then defaulted that selector to `SysEx` after its catalog capture, so the catalog

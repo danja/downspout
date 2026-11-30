@@ -6,6 +6,11 @@ Format: what happened, root cause, prevention.
 
 ## Open
 
+## energise: new sliders were drawn but not hit-tested (2026-11-30)
+- **What happened:** the three timbre sliders rendered but clicks and drags did nothing; other sliders only reacted to a click, and the edit-strip Velocity slider had a zero-width visible track.
+- **Root cause:** `kSliderParams` was not extended when the timbre controls were added; input mapped `x` across the whole row while drawing reserved label/value gutters, and `onMotion()` only handled waveform-marker drags.
+- **Prevention:** keep the hit-test list in sync with every `drawSlider()` call, derive both hit rect and value mapping from the exact track geometry used for drawing, support press-drag-release, and run an Xvfb click/drag probe after any UI edit.
+
 ## energise: click-tone coefficient direction was assumed backwards (2026-11-29)
 - **What happened:** the first click-tone test asserted that a larger one-pole coefficient meant a brighter click; the roughness metric moved the opposite way (`0.115458` dark vs `0.0311546` at the higher coefficient).
 - **Root cause:** the one-pole low-pass tracks the noise more closely as its coefficient rises, removing high-frequency content; the mental model treated the coefficient as a cutoff instead of a smoothing amount.

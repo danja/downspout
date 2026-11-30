@@ -50,8 +50,11 @@ control values, idle projects and restore order; the first-beat path is covered
 by onset-at-zero, boundary-wrap and tail-fold tests. The three new timbre sliders
 have deterministic effect tests and persistence assertions. The UI remains
 1120x840; the rebuilt-voices panel is taller and the workflow panel moved for the
-new sliders. The refreshed capture was accepted and copied into
-`docs/pages/assets/plugins/energise.png`. Phase 6 wiring and docs are in place,
+new sliders. A follow-up fix made those sliders hit-testable, added drag support
+and gave the edit-strip Velocity slider a real track; an Xvfb click/drag probe
+moved the expected pixels. The catalog `energise.png` predates that fix, and a
+fresh capture at `/tmp/opencode/energise-slider-shots/energise.png` awaits visual
+acceptance. Phase 6 wiring and docs are in place,
 leaving host transport/listening and save/reopen validation (now including
 settings persistence, the new timbre controls and the downbeat on every repeat)
 before either phase is ticked.

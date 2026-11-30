@@ -57,6 +57,7 @@ output-switch semantics, quantisation boundary wrap, downbeat rendering and
 tail fold, the click-tone/body-tune/snap-balance effects, renderer stability,
 event edits, undo/redo, MIDI note-on/note-off export, control persistence and
 idle-project serialization. The VST3 target builds. The UI is still 1120x840; the
-rebuilt-voices and workflow panels moved for the new sliders, and the refreshed
-capture has been accepted into the catalog. Live host transport/listening and
-save/reopen validation remain.
+rebuilt-voices and workflow panels moved for the new sliders. A follow-up fix made
+those sliders clickable/draggable and gave the edit-strip Velocity slider a real
+track, so the catalog image is stale and a fresh capture awaits visual
+acceptance. Live host transport/listening and save/reopen validation remain.

@@ -92,6 +92,10 @@ protected:
         const float y = static_cast<float>(ev.pos.getY());
 
         if (!ev.press) {
+            if (draggingSlider_ >= 0) {
+                draggingSlider_ = -1;
+                return true;
+            }
             if (draggingEvent_ >= 0) {
                 commitEdit(core::ParamId::editTime, values_[idx(core::ParamId::editTime)]);
                 draggingEvent_ = -1;
@@ -153,17 +157,15 @@ protected:
             return true;
         }
         for (const core::ParamId id : kSliderParams) {
-            if (paramRects_[idx(id)].contains(x, y)) {
-                const auto& spec = core::kParameterSpecs[idx(id)];
-                const Rect r = paramRects_[idx(id)];
-                const float fraction = std::clamp((x - r.x) / std::max(1.0f, r.w), 0.0f, 1.0f);
-                const float next = spec.minimum + fraction * (spec.maximum - spec.minimum);
-                if (id == core::ParamId::editTime || id == core::ParamId::editVelocity)
-                    commitEdit(id, next);
-                else
-                    commit(id, next);
-                return true;
-            }
+            if (!sliderHitRects_[idx(id)].contains(x, y))
+                continue;
+            const float next = sliderValueAt(id, x);
+            draggingSlider_ = static_cast<int>(id);
+            if (id == core::ParamId::editTime || id == core::ParamId::editVelocity)
+                commitEdit(id, next);
+            else
+                commit(id, next);
+            return true;
         }
         for (std::size_t slot = 0; slot < markerRects_.size(); ++slot) {
             if (markerRects_[slot].contains(x, y)) {
@@ -187,6 +189,13 @@ protected:
 
     bool onMotion(const MotionEvent& ev) override
     {
+        if (draggingSlider_ >= 0) {
+            // Motion only changes the ordinary value; the edit request counter
+            // was already bumped on press, so a drag stays one undoable action.
+            const auto id = static_cast<core::ParamId>(draggingSlider_);
+            commit(id, sliderValueAt(id, static_cast<float>(ev.pos.getX())));
+            return true;
+        }
         if (draggingEvent_ < 0 || waveRect_.w <= 0.0f)
             return false;
         const float x = static_cast<float>(ev.pos.getX());
@@ -255,17 +264,20 @@ private:
         core::ParamId::undoRequest, core::ParamId::redoRequest,
     }};
 
-    static constexpr std::array<core::ParamId, 13> kSliderParams = {{
+    static constexpr std::array<core::ParamId, 16> kSliderParams = {{
         core::ParamId::quantiseStrength, core::ParamId::ghostStrength,
         core::ParamId::swing, core::ParamId::humanise, core::ParamId::driftAllowance,
         core::ParamId::transientLevel, core::ParamId::bodyLevel,
         core::ParamId::residualLevel, core::ParamId::saturation,
         core::ParamId::variation, core::ParamId::outputTrim,
+        core::ParamId::clickTone, core::ParamId::bodyTune, core::ParamId::snapBalance,
         core::ParamId::editTime, core::ParamId::editVelocity,
     }};
 
     std::array<float, core::kParameterCount> values_ {};
     std::array<Rect, core::kParameterCount> paramRects_ {};
+    std::array<Rect, core::kParameterCount> sliderTrackRects_ {};
+    std::array<Rect, core::kParameterCount> sliderHitRects_ {};
     std::array<Rect, 4> gridRects_ {};
     std::array<Rect, core::kAudioOutNames.size()> audioOutRects_ {};
     Rect midiOutRect_ {};
@@ -280,11 +292,23 @@ private:
     Rect classNext_ {};
     Rect waveRect_ {};
     int draggingEvent_ = -1;
+    int draggingSlider_ = -1;
 
     void fc(const laf::Colour& c) { fillColor(c.r, c.g, c.b, c.a); }
     void sc(const laf::Colour& c) { strokeColor(c.r, c.g, c.b, c.a); }
 
     [[nodiscard]] float value(const core::ParamId id) const noexcept { return values_[idx(id)]; }
+
+    // The drawn track, not the whole row, is the usable slider range. Keeping
+    // this mapping shared between drawing and input stops clicks at the label
+    // from jumping the value and makes drag track the visible knob.
+    [[nodiscard]] float sliderValueAt(const core::ParamId id, const float x) const noexcept
+    {
+        const Rect& track = sliderTrackRects_[idx(id)];
+        const auto& spec = core::kParameterSpecs[idx(id)];
+        const float fraction = std::clamp((x - track.x) / std::max(1.0f, track.w), 0.0f, 1.0f);
+        return spec.minimum + fraction * (spec.maximum - spec.minimum);
+    }
 
     [[nodiscard]] int selectedIndex() const noexcept
     {
@@ -499,6 +523,15 @@ private:
         const float fraction = std::clamp((v - spec.minimum) / std::max(0.0001f, spec.maximum - spec.minimum),
                                           0.0f, 1.0f);
 
+        // The edit-strip sliders print their labels above the track, so they
+        // need no 88 px label gutter. The hardcoded gutter left the velocity
+        // track with zero width and made every click land at the far end.
+        const float labelW = label[0] != '\0' ? 88.0f : 8.0f;
+        const float valueW = 62.0f;
+        const Rect track {r.x + labelW, r.y + 6.0f, std::max(12.0f, r.w - labelW - valueW), 5.0f};
+        sliderTrackRects_[idx(id)] = track;
+        sliderHitRects_[idx(id)] = {track.x - 4.0f, r.y - 3.0f, track.w + 8.0f, r.h + 6.0f};
+
         fontSize(11.0f);
         textAlign(ALIGN_LEFT | ALIGN_MIDDLE);
         fc(t_.textDim);
@@ -506,19 +539,19 @@ private:
 
         beginPath();
         fc(t_.controlTrack);
-        roundedRect(r.x + 88.0f, r.y + 6.0f, r.w - 88.0f - 62.0f, 5.0f, 2.0f);
+        roundedRect(track.x, track.y, track.w, track.h, 2.0f);
         fill();
         closePath();
 
         beginPath();
         fc(t_.controlFill);
-        roundedRect(r.x + 88.0f, r.y + 6.0f, (r.w - 88.0f - 62.0f) * fraction, 5.0f, 2.0f);
+        roundedRect(track.x, track.y, track.w * fraction, track.h, 2.0f);
         fill();
         closePath();
 
         beginPath();
         fc(t_.controlKnob);
-        circle(r.x + 88.0f + (r.w - 88.0f - 62.0f) * fraction, r.y + 8.5f, 5.0f);
+        circle(track.x + track.w * fraction, r.y + 8.5f, 5.0f);
         fill();
         closePath();
 

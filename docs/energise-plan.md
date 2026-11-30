@@ -360,6 +360,9 @@ intermediate coefficient.
    real capture.
 7. Add `energise` to `scripts/capture-plugin-screenshots.sh` and inspect the
    capture from a first-time-user perspective before accepting it.
+8. Map slider input from the drawn track, not the whole row, and keep the
+   hit-test list in sync with every `drawSlider()` call. Support drag as well as
+   click; probe an actual press-drag-release under Xvfb after UI edits.
 
 ### Tests
 
