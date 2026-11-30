@@ -295,6 +295,10 @@ protected:
             processor_.setHostGrid(host.bpm, 0.0);
 
         handleRequests(host);
+        // A voice/level edit marks the Render buffer dirty; rebuild it here so
+        // a UI drag re-renders once per block instead of once per motion event.
+        if (processor_.renderIfDirty())
+            publishDirty_ = true;
         maybeStartCapture(host, frames);
         const PlaybackPhase phase = computePlaybackPhase(host);
         flushMidi(frames, host, phase);

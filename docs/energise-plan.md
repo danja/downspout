@@ -252,7 +252,9 @@ humanise 0, all class offsets 0 ms.
 - per-class offset moves only that class;
 - humanise stays inside its published range across a full sweep;
 - a hit quantised to `captureSeconds` wraps to time 0 and keeps its source time;
-- render determinism with the same seed and state.
+- render determinism with the same seed and state;
+- a voice-control change after Render updates the buffer via `renderIfDirty()`,
+  exactly once, while routing changes and an empty patch do not rebuild.
 
 ### Exit criteria
 
@@ -521,7 +523,10 @@ claiming it ran.
 - **MIDI output:** channel-10 export gated by MIDI Out and repeated with the BBT
   loop; no real-time playable event mode.
 - **Audio output:** Off/Pass/Render with BBT loop sync; automatic DAW media-item
-  replacement is not planned.
+  replacement is not planned. Voice/level/mute controls mark an existing Render
+  dirty and rebuild it once on the next host block. Groove and quantise controls
+  still need an explicit Analyse/Quantise, and nothing is rebuilt before the
+  first Render. Off/Pass intentionally do not play the render.
 - **Project state:** controls are mirrored into the custom state blob so settings
   survive a host that restores state but not parameters; request counters do not.
 - **Loop downbeat:** origins are bar lines, boundary-quantised hits wrap to frame 0

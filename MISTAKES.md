@@ -6,6 +6,11 @@ Format: what happened, root cause, prevention.
 
 ## Open
 
+## energise: voice controls only changed settings, not the rendered loop (2026-11-30)
+- **What happened:** the REBUILT VOICES sliders moved and updated their parameters, but the loop sounded unchanged until the Render button was pressed again.
+- **Root cause:** `setParameter()` called `syncSettings()` but never rebuilt `rendered_`; the wrapper only rendered on an explicit request, so audio output kept looping the old buffer.
+- **Prevention:** mark the Render dirty when a control consumed by `renderBreak()` changes, consume the flag once per host block, and assert in a core test that the buffer changes without another Render request. Groove/quantise controls stay explicit, and Off/Pass modes do not play the render.
+
 ## energise: new sliders were drawn but not hit-tested (2026-11-30)
 - **What happened:** the three timbre sliders rendered but clicks and drags did nothing; other sliders only reacted to a click, and the edit-strip Velocity slider had a zero-width visible track.
 - **Root cause:** `kSliderParams` was not extended when the timbre controls were added; input mapped `x` across the whole row while drawing reserved label/value gutters, and `onMotion()` only handled waveform-marker drags.

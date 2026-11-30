@@ -33,9 +33,11 @@ layers. Quantise, Ghosts, Swing, Humanise, voice levels, Saturation, Variation
 and Output shape the result; **Click Tone** colours the 3 ms attack, **Body
 Tune** transposes tuned partials by semitones and **Snap/Body** sets an
 equal-power balance between the click and the rest of the voice. All three are
-neutral by default. The independent tempo/drift fitter is not used by the
-processor. **Audio Out** selects Off (default), Pass (monitor inputs) or
-Render (loop the buffer). **A/B** swaps which buffer Render loops. **MIDI Out**
+neutral by default. Once a Render buffer exists, changes to any voice level or
+timbre control rebuild it on the next audio block; press **Render** once first,
+and select **Audio Out = Render** to hear it (Off and Pass do not play the render).
+The independent tempo/drift fitter is not used by the processor. **Audio Out**
+selects Off (default), Pass (monitor inputs) or Render (loop the buffer). **A/B** swaps which buffer Render loops. **MIDI Out**
 gates channel-10 note-on/note-off pairs and **BBT Loop** locks both audio and
 MIDI loop phase to host bars; with it off the loop free-runs. Mute/solo masks apply to the render
 and MIDI export. This is not a host-replacement insert.
@@ -54,8 +56,9 @@ parameters.
 Core tests cover the demo fixture, onset recall/precision (including a hit at
 sample 0), classification accuracy, host-locked analysis, BBT capture math,
 output-switch semantics, quantisation boundary wrap, downbeat rendering and
-tail fold, the click-tone/body-tune/snap-balance effects, renderer stability,
-event edits, undo/redo, MIDI note-on/note-off export, control persistence and
+tail fold, the click-tone/body-tune/snap-balance effects, automatic one-per-block
+re-render after a voice-control change, renderer stability, event edits,
+undo/redo, MIDI note-on/note-off export, control persistence and
 idle-project serialization. The VST3 target builds. The UI is still 1120x840; the
 rebuilt-voices and workflow panels moved for the new sliders. A follow-up fix made
 those sliders clickable/draggable and gave the edit-strip Velocity slider a real

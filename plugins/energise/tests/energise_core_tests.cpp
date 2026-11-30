@@ -585,6 +585,32 @@ void testTimbreControls()
     assert(energy(snapHeavy.left, bodyFrom, bodyTo) < energy(bodyHeavy.left, bodyFrom, bodyTo));
 }
 
+void testVoiceControlsRebuildRender()
+{
+    Processor processor = analysedProcessor();
+    assert(processor.render());
+    const std::vector<float> before = processor.renderBuffer().left;
+    assert(!processor.renderIfDirty());  // an explicit render leaves nothing pending
+
+    processor.setParameter(static_cast<std::uint32_t>(ParamId::bodyTune), 12.0f);
+    assert(processor.renderIfDirty());
+    assert(!processor.renderIfDirty());  // one rebuild per change
+
+    const std::vector<float>& after = processor.renderBuffer().left;
+    assert(after.size() == before.size());
+    double difference = 0.0;
+    for (std::size_t i = 0; i < before.size(); ++i)
+        difference += std::fabs(static_cast<double>(after[i]) - before[i]);
+    assert(difference > 0.0);
+
+    processor.setParameter(static_cast<std::uint32_t>(ParamId::audioOut), 1.0f);
+    assert(!processor.renderIfDirty());  // routing is not a voice change
+
+    Processor empty {};
+    empty.setParameter(static_cast<std::uint32_t>(ParamId::clickTone), 0.9f);
+    assert(!empty.renderIfDirty());  // no patch, nothing to rebuild
+}
+
 void testRenderDownbeatAndTailFold()
 {
     const std::size_t loopFrames = static_cast<std::size_t>(0.08 * kSr);
@@ -774,6 +800,7 @@ int main()
     testResidualAndSaturation();
     testRenderBreakDeterminismAndMute();
     testTimbreControls();
+    testVoiceControlsRebuildRender();
     testRenderDownbeatAndTailFold();
     testSerializationAndHostLifecycle();
     testSerializationRestoresControlsAndIdleProjects();

@@ -27,6 +27,29 @@ constexpr std::array<std::uint8_t, kClassCount> kMidiNotes = {{
     36, 38, 39, 37, 42, 46, 51, 49, 45, 47, 50, 56, 36,
 }};
 
+// Controls consumed by renderBreak(). Groove/quantise controls are deliberately
+// excluded: changing them needs a fresh Analyse/Quantise, not just a re-render.
+[[nodiscard]] constexpr bool affectsRender(const ParamId id) noexcept
+{
+    switch (id) {
+    case ParamId::transientLevel:
+    case ParamId::bodyLevel:
+    case ParamId::residualLevel:
+    case ParamId::saturation:
+    case ParamId::variation:
+    case ParamId::outputTrim:
+    case ParamId::clickTone:
+    case ParamId::bodyTune:
+    case ParamId::snapBalance:
+    case ParamId::muteMask:
+    case ParamId::soloMask:
+    case ParamId::seed:
+        return true;
+    default:
+        return false;
+    }
+}
+
 [[nodiscard]] float finiteOr(const float value, const float fallback) noexcept
 {
     return std::isfinite(value) ? value : fallback;
@@ -186,6 +209,7 @@ void Processor::reset()
     state_ = ProcessorState::Idle;
     progress_ = 0.0f;
     renderReady_ = false;
+    renderDirty_ = false;
     showingRender_ = false;
     selected_ = -1;
     playhead_ = 0.0;
@@ -280,6 +304,8 @@ void Processor::setParameter(const std::uint32_t id, const float raw)
         loadClassParamsFromSettings();
     }
     syncSettings();
+    if (renderReady_ && affectsRender(static_cast<ParamId>(id)))
+        renderDirty_ = true;
 }
 
 float Processor::parameter(const std::uint32_t id) const
@@ -427,6 +453,7 @@ void Processor::invalidateRender()
 {
     rendered_ = RenderedBuffer {};
     renderReady_ = false;
+    renderDirty_ = false;
     if (state_ == ProcessorState::Rendered)
         state_ = ProcessorState::Quantised;
     showingRender_ = false;
@@ -457,6 +484,7 @@ bool Processor::capture(const CaptureBuffer& buffer)
     syncSettings();
     rendered_ = RenderedBuffer {};
     renderReady_ = false;
+    renderDirty_ = false;
     showingRender_ = false;
     selected_ = -1;
     playhead_ = 0.0;
@@ -493,6 +521,7 @@ bool Processor::analyse()
     state_ = ProcessorState::Analysed;
     progress_ = 1.0f;
     renderReady_ = false;
+    renderDirty_ = false;
     showingRender_ = false;
     selected_ = events_.empty() ? -1 : 0;
     params_[index(ParamId::selectedEvent)] = selected_ < 0 ? 0.0f : static_cast<float>(selected_);
@@ -539,6 +568,16 @@ bool Processor::render()
     progress_ = 1.0f;
     updateWaveform();
     return true;
+}
+
+bool Processor::renderIfDirty()
+{
+    if (!renderDirty_)
+        return false;
+    renderDirty_ = false;
+    if (!renderReady_)
+        return false;
+    return render();
 }
 
 bool Processor::setEvent(const std::uint32_t id, const DrumEvent& event)
@@ -787,6 +826,7 @@ bool Processor::deserialize(const std::string& text)
     if (state_ == ProcessorState::Rendered && rendered_.left.empty())
         state_ = ProcessorState::Quantised;
     renderReady_ = !rendered_.left.empty() && state_ == ProcessorState::Rendered;
+    renderDirty_ = false;
     showingRender_ = renderReady_ && data.showingRender;
     selected_ = data.selected >= 0 && data.selected < static_cast<int>(events_.size()) ? data.selected : -1;
     sampleRate_ = capture_.sampleRate;

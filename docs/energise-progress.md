@@ -35,6 +35,10 @@ when a whole phase passes its exit criteria.
   neutral-default parameters. The first batch changes only the transient noise
   filter, tuned partial frequencies and the snap/body gain split; residual tone,
   texture length, stereo width and per-event tone remain a future shortlist.
+- **Live voice edits:** once a Render buffer exists, voice/level/mute changes mark
+  it dirty and the wrapper rebuilds it once per host block, so a drag is heard
+  without pressing Render again. Audio Out must be Render to monitor it; the
+  first Render is still explicit.
 
 ## Implementation checklist
 

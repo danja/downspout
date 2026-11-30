@@ -209,6 +209,10 @@ public:
     bool quantise();
     bool render();
 
+    // Rebuilds a dirty Render buffer once. Voice/level changes mark it dirty;
+    // the host block calls this so a drag does not render on every motion event.
+    bool renderIfDirty();
+
     bool setEvent(const std::uint32_t id, const DrumEvent& event);
     bool selectEvent(const int index);
     void setAbSide(const bool rendered);
@@ -261,6 +265,7 @@ private:
     ProcessorState state_ = ProcessorState::Idle;
     float progress_ = 0.0f;
     bool renderReady_ = false;
+    bool renderDirty_ = false;
     bool showingRender_ = false;
     int selected_ = -1;
     double playhead_ = 0.0;
