@@ -379,6 +379,12 @@ void testStateRoundTrips()
     assert(restoredParams->program == 34.0f);
     assert(restoredParams->sliceBaseNote == 48.0f);
     assert(restoredParams->pan == -0.4f);
+    // The portable strtof parser must accept scientific notation but reject
+    // trailing junk, just as the old from_chars-based parser did.
+    const auto scientific = deserializeSettings("version=1\npan=-1.25e-1\n");
+    assert(scientific.has_value());
+    assert(std::fabs(scientific->pan + 0.125f) < 1e-6f);
+    assert(!deserializeSettings("version=1\npan=0.5junk\n").has_value());
     // Older saved settings have no pan field; the default must stay inert.
     const auto legacy = deserializeSettings("version=1\nmasterVolume=0.800000\n");
     assert(legacy.has_value());

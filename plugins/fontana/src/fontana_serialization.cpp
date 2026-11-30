@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <charconv>
 #include <cstdio>
+#include <cstdlib>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -26,10 +27,13 @@ namespace {
 {
     if (text.empty())
         return false;
-    const char* first = text.data();
-    const char* last = first + text.size();
-    const auto result = std::from_chars(first, last, out);
-    return result.ec == std::errc() && result.ptr == last;
+    // Floating-point std::from_chars needs libstdc++ 11 (Windows CI uses GCC 10)
+    // and macOS 13.3 (release builds target 10.15). Use the same strtof-based
+    // helper as the other plugins so the cross-builds stay portable.
+    const std::string local(text);
+    char* end = nullptr;
+    out = std::strtof(local.c_str(), &end);
+    return end == local.c_str() + local.size() && end != local.c_str();
 }
 
 [[nodiscard]] std::vector<std::string_view> splitLines(const std::string& text)

@@ -1,8 +1,9 @@
 # Cross-platform release builds
 
-Linux remains the baseline release build. macOS and Windows are now configured
-as best-effort release package builds while their host validation is still
-being proven.
+Linux remains the baseline release build. macOS and Windows are required
+release package builds: their host validation is still being proven, but a
+failed macOS or Windows build now blocks publication instead of silently
+producing a Linux-only release.
 
 ## Current status
 
@@ -22,8 +23,9 @@ being proven.
   `/tmp/downspout-win-package-dist/downspout-ci-local-windows-x86_64-vst3.zip`.
   The archive contained the expected `Contents/x86_64-win/*.vst3` layout for
   the release plugin set.
-- `release.yml` marks macOS and Windows as `continue-on-error`. Linux remains
-  the required release asset; non-Linux packages are included when they build.
+- `release.yml` requires every matrix job to upload a zip and checksum. A failed
+  cross-build fails its job, and the publish step refuses to run unless
+  `linux-x86_64`, `macos-universal`, and `windows-x86_64` assets are all present.
 
 ## Local Windows build requirements
 
@@ -65,11 +67,12 @@ Relevant observations from those references:
 
 ## Next actions
 
-1. Run the updated CI workflow on GitHub and inspect the `macos-universal` and
-   `windows-x86_64` artifacts.
-2. If the Windows GitHub runner succeeds, keep the MinGW path and consider
-   making Windows non-experimental after at least one tagged release produces a
-   usable package.
+1. Cut a new tag after the cross-build compatibility fixes and confirm the
+   GitHub Release contains `linux-x86_64`, `macos-universal`, and
+   `windows-x86_64` zips plus their `.sha256` files.
+2. Keep the MinGW and DPF action paths only while tagged releases consistently
+   publish all three required platform assets. If a cross-build fails, fix the
+   build rather than relaxing the publish gate.
 3. Validate the Windows VST3 package in a Windows DAW or plugin scanner. The
    build artifact exists locally, but runtime host loading has not been proven.
 4. Validate the macOS universal package on both Apple Silicon and Intel hosts,

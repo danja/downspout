@@ -2093,7 +2093,7 @@ std::optional<Session> deserializeSession(const std::string_view text)
                 Entry entry;
                 entry.genome = std::move(genome);
                 int voted = 0, carried = 0, shown = 0;
-                if (!parseNumber(parts[4], entry.rating)
+                if (!parseDouble(parts[4], entry.rating)
                     || !parseNumber(parts[5], voted)
                     || !parseNumber(parts[6], carried)
                     || !parseNumber(parts[7], shown)
@@ -2110,7 +2110,7 @@ std::optional<Session> deserializeSession(const std::string_view text)
                 if (parts.size() < 7) return std::nullopt;
                 ArchiveEntry entry;
                 entry.genome = std::move(genome);
-                if (!parseNumber(parts[4], entry.rating) || !parseNumber(parts[5], entry.generation))
+                if (!parseDouble(parts[4], entry.rating) || !parseNumber(parts[5], entry.generation))
                     return std::nullopt;
                 entry.genome.origin = std::string(parts[6]);
                 archive.push_back(std::move(entry));

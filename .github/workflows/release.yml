@@ -17,7 +17,6 @@ jobs:
     name: ${{ matrix.name }}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 30
-    continue-on-error: ${{ matrix.experimental }}
     strategy:
       fail-fast: false
       matrix:
@@ -25,20 +24,17 @@ jobs:
           - name: Linux x86_64 VST3 Release
             runner: ubuntu-24.04
             platform: linux-x86_64
-            experimental: false
             run_tests: "1"
             strip: "1"
           - name: macOS Universal VST3 Release
             runner: macos-15
             platform: macos-universal
             dpf_target: macos-10.15
-            experimental: true
             build_driver: dpf-action
           - name: Windows x86_64 VST3 Release
             runner: ubuntu-22.04
             platform: windows-x86_64
             dpf_target: win64
-            experimental: true
             build_driver: dpf-action
 
     steps:
@@ -106,10 +102,9 @@ jobs:
 
       - name: Build with DPF CMake action
         if: matrix.build_driver == 'dpf-action'
-        # Best effort: a plugin that fails to cross-compile must not sink the
-        # whole platform. Packaging below ships whatever bundles did build and
-        # annotates the run with what is missing.
-        continue-on-error: true
+        # A failed cross-build must fail the job: continue-on-error here used to
+        # leave empty bundle skeletons, which packaging dropped and the release
+        # then published as Linux-only without any red check.
         uses: distrho/dpf-cmake-action@v1
         with:
           target: ${{ matrix.dpf_target }}
@@ -136,7 +131,7 @@ jobs:
         with:
           name: downspout-${{ steps.version.outputs.version }}-${{ matrix.platform }}-vst3
           path: ${{ runner.temp }}/downspout-dist/*
-          if-no-files-found: ${{ matrix.build_driver == 'dpf-action' && 'warn' || 'error' }}
+          if-no-files-found: error
           retention-days: 30
 
   publish:
@@ -144,7 +139,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     needs: build-vst3
-    if: ${{ always() }}
+    if: ${{ success() }}
 
     steps:
       - name: Check out release tag
@@ -167,11 +162,6 @@ jobs:
           ASSET_DIR: ${{ runner.temp }}/release-assets
         run: |
           mapfile -t assets < <(find "$ASSET_DIR" -type f \( -name '*.zip' -o -name '*.sha256' \) | sort)
-          if [ "${#assets[@]}" -lt 2 ]; then
-            echo "Expected at least the Linux release zip and checksum, found ${#assets[@]}:" >&2
-            printf '%s\n' "${assets[@]}" >&2
-            exit 1
-          fi
 
           version="${GITHUB_REF_NAME#v}"
           if [ -z "$version" ]; then
@@ -179,8 +169,22 @@ jobs:
             exit 1
           fi
 
-          if [[ ! -f "$ASSET_DIR/downspout-${version}-linux-x86_64-vst3.zip" || ! -f "$ASSET_DIR/downspout-${version}-linux-x86_64-vst3.zip.sha256" ]]; then
-            echo "Linux release assets are missing; refusing to publish an incomplete release." >&2
+          # Every matrix job must deliver a zip and its checksum. A missing
+          # cross-platform artifact used to publish a Linux-only release while
+          # the workflow stayed green; fail loudly instead.
+          platforms=(linux-x86_64 macos-universal windows-x86_64)
+          missing=()
+          for platform in "${platforms[@]}"; do
+            for suffix in ".zip" ".zip.sha256"; do
+              expected="downspout-${version}-${platform}-vst3${suffix}"
+              [[ -f "$ASSET_DIR/$expected" ]] || missing+=("$expected")
+            done
+          done
+          if [ ${#missing[@]} -gt 0 ]; then
+            echo "Refusing to publish an incomplete release; missing assets:" >&2
+            printf '  %s\n' "${missing[@]}" >&2
+            echo "Found:" >&2
+            printf '  %s\n' "${assets[@]}" >&2
             exit 1
           fi
 
@@ -305,7 +309,7 @@ jobs:
             echo "- energise.vst3"
             echo
             echo "Sidecar is currently Linux-only and is omitted from macOS and Windows release assets."
-            echo "macOS and Windows release builds are best-effort and do not block Linux publication."
+            echo "All release platforms are required; a failed macOS or Windows build blocks publication."
             echo
             echo "Each .sha256 asset contains the checksum for the matching zip."
           } > "$notes_file"

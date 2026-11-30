@@ -7,8 +7,7 @@ There are screenshots, notes and a plugin finder on the [project site](https://d
 
 1. Download the zip for your platform from GitHub Releases:
    - `downspout-<version>-linux-x86_64-vst3.zip`
-   - `downspout-<version>-macos-arm64-vst3.zip` (Apple Silicon)
-   - `downspout-<version>-macos-x86_64-vst3.zip` (Intel Mac)
+   - `downspout-<version>-macos-universal-vst3.zip` (Apple Silicon and Intel Mac)
    - `downspout-<version>-windows-x86_64-vst3.zip`
 2. Unzip it. It contains one `.vst3` bundle per plugin.
 3. Copy **all** the `.vst3` bundles into your VST3 folder:

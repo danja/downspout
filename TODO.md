@@ -17,6 +17,7 @@ Open work only. Completed builds are recorded in plugin docs; resolved lessons g
 - [ ] Sam: decide whether the unlicensed vendored engine may ship; validate both modes with a real transport and save/reopen; listen to upper-keyboard tuning, aliasing and Keys-mode speaking.
 - [ ] Ear checks where only tests/builds exist: melgen and counterpointer Inertia, Silken, Skream Morph LP-HP, Damiano Linked/Split, voxmod, Sinevox, Beards, Pratt, Mouth, Bassops delay, Syrinx presets, NAM captures/IRs, Treatment bank/sweep.
 - [ ] Investigate the inbox report that many Downspout VST3 plugins fail to load in cracked Ableton 12 on Windows 10/Ryzen 7. Ask for the exact scan errors and compare with a clean licensed host before changing shared VST3 metadata.
+- [ ] Cut a new `v*` tag after the release-workflow and portable float-parser fixes, then verify the GitHub Release includes all six assets (`linux-x86_64`, `macos-universal`, `windows-x86_64`, each zip plus `.sha256`). Also confirm that a deliberately failed cross-build job would block publication rather than producing another Linux-only release.
 
 ## Plugin work
 

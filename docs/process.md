@@ -182,9 +182,11 @@ jammy's mingw-w64 (GCC 10.3, posix threads) and pins `cmake/jammy` (3.22.1).
 That toolchain — not the local distro's MinGW — is the effective C++ library
 minimum for plugin code, so library features newer than libstdc++ 10 (for
 example `std::bit_cast`, GCC 11) fail only on CI while local cross-builds stay
-green. The action's build step also runs under step-level `continue-on-error`,
-so its failure surfaces downstream as empty bundle skeletons in
-`scripts/package-built-bundles.sh`, not as a red step. To reproduce a Windows
+green. In the branch CI probes, the action's build step also runs under
+step-level `continue-on-error`, so its failure surfaces downstream as empty
+bundle skeletons in `scripts/package-built-bundles.sh`, not as a red step. The
+tagged release workflow deliberately does not use that escape hatch: a failed
+cross-build blocks publication. To reproduce a Windows
 CI failure locally with the exact toolchain, extract jammy's mingw debs under
 `build/toolchains/mingw12/` and run `repro-win64.sh` from that directory
 (`configure`, then `build`); it mirrors the action's win64 cmake invocation

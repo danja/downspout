@@ -10,8 +10,7 @@ platform:
 
 ```text
 downspout-<version>-linux-x86_64-vst3.zip
-downspout-<version>-macos-arm64-vst3.zip
-downspout-<version>-macos-x86_64-vst3.zip
+downspout-<version>-macos-universal-vst3.zip
 downspout-<version>-windows-x86_64-vst3.zip
 ```
 
@@ -173,17 +172,16 @@ Two workflows are defined:
   experimental package probes so cross-platform issues are visible before those
   artifacts are promoted to public releases.
 - `.github/workflows/release.yml`
-  Runs for tags matching `v*`, builds Linux x86_64, macOS arm64, macOS x86_64,
-  and Windows x86_64 packages, then creates one GitHub Release from whatever
-  assets were produced. Linux publication is required; macOS and Windows are
-  best-effort.
+  Runs for tags matching `v*`, builds Linux x86_64, macOS universal, and Windows
+  x86_64 packages, then creates one GitHub Release. All three platforms are
+  required: if any build fails or its zip/checksum asset is missing, publishing
+  is skipped and the workflow fails.
 
 The release workflow derives the artifact version from the tag by removing the
 leading `v`. For example, tag `v0.1.0` produces
 `downspout-0.1.0-linux-x86_64-vst3.zip`,
-`downspout-0.1.0-macos-arm64-vst3.zip`,
-`downspout-0.1.0-macos-x86_64-vst3.zip`, and
-`downspout-0.1.0-windows-x86_64-vst3.zip`.
+`downspout-0.1.0-macos-universal-vst3.zip`, and
+`downspout-0.1.0-windows-x86_64-vst3.zip`, each with a matching `.sha256` file.
 
 ## Publishing From Main
 
@@ -225,7 +223,8 @@ Notes:
   runtime libraries used by the DPF UI path, including X11/OpenGL-related
   libraries.
 - macOS and Windows artifacts are built by CI but still need real-host
-  validation before treating them as public-quality releases, and their
-  failures do not block the Linux release.
+  validation before treating them as public-quality releases. Their build
+  failures do block publication, so a tag cannot silently produce a Linux-only
+  release.
 - Host validation remains required before treating a tag as a public-quality
   release.
