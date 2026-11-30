@@ -1,6 +1,8 @@
 # Genie design notes
 
-Status: design, with phase 0 (model verification) done. No plugin code or build wiring yet.
+Status: phases 0–3 done. The models are verified and committed. The portable DSP core, the
+decoder and the polyphonic instrument engine are tested and built from the root
+`CMakeLists.txt` (`DOWNSPOUT_BUILD_GENIE`). There is no genome, DPF wrapper or UI yet.
 
 ## Purpose
 
@@ -33,13 +35,13 @@ Harmonic(amps, dist, f0) + FilteredNoise(noise) ─► [Genie reverb / effect st
 | `preprocessing.scale_f0_hz` / `scale_db` | `genie::features` | `hz_to_midi(f0)/127`; `db/80 + 1`. |
 | `spectral_ops.compute_power` | `genie::features` | RMS power in dB, 1024-sample frames at 16 kHz. Effect mode only; also done inside the shipped pitch model. |
 | `nn.FcStack` (1 layer per stack) | `genie::nn::Fc` | As above. |
-| `nn.StatelessRnn('gru')` | `genie::nn::Gru` | Keras GRU, `reset_after=True`, gate order z, r, h, separate input and recurrent biases. One step per frame, state per voice. |
-| `decoders.RnnFcDecoder` | `genie::nn::Decoder` | Exactly the graph above. |
-| `core.exp_sigmoid` | `genie::dsp` | `2·sigmoid(x)^ln(10) + 1e-7` on amps and harmonics; noise gets `x − 5` first (`initial_bias`). |
-| `core.normalize_harmonics`, `remove_above_nyquist` | `genie::dsp::HarmonicBank` | Partials at or above Nyquist are zeroed, then the distribution is normalised (sum 0 → divide by 1e-7). The model hard-codes 8000 Hz; Genie uses the host Nyquist. |
-| `core.harmonic_synthesis` (`angular_cumsum`) | `genie::dsp::HarmonicBank` | Per-harmonic phase accumulators in double; controls linearly interpolated between frames. |
-| `synths.FilteredNoise` / `core.frequency_filter` | `genie::dsp::NoiseFilter` | 65 linear bands 0–8 kHz (a 128-point FFT at 16 kHz). Per-frame zero-phase IR, windowed, applied with overlap-add. Bands are mapped by Hz. |
-| `effects.FilteredNoiseReverb`, `ModDelay`, `FIRFilter` | `genie::dsp` effect stage | The shipped models contain **no** reverb, so these are Genie's own, driven by genes. |
+| `nn.StatelessRnn('gru')` | `genie::Model::step` | Keras GRU, `reset_after=True`, gate order z, r, h, separate input and recurrent biases. One step per frame; the state lives in a per-voice `genie::DecoderState`. |
+| `decoders.RnnFcDecoder` | `genie::Model` (`genie_model.hpp`) | Exactly the graph above, using Eigen. Outputs are exp_sigmoid'd but **not** normalised. |
+| `core.exp_sigmoid` | `genie::expSigmoid` (`genie_dsp.hpp`) | `2·sigmoid(x)^ln(10) + 1e-7` on amps and harmonics; noise gets `x − 5` first (`initial_bias`). |
+| `core.normalize_harmonics` | `genie::normalizeHarmonics` | Harmonics at or above a cutoff are zeroed, then the distribution is normalised (a sum of exactly 0 divides by 1e-7, as in the graph). The cutoff defaults to the **model** Nyquist (8 kHz): partials above it were never trained, so their outputs are arbitrary. The air gene will decide what goes there. |
+| `core.harmonic_synthesis`, `oscillator_bank` (`angular_cumsum`, `remove_above_nyquist`) | `genie::HarmonicBank` | Per-partial phase accumulators in double; f0 and partial amplitudes ramp linearly over each frame; partials at or above the **host** Nyquist are silent per sample (anti-aliasing). Partial ratios default to k and are settable (inharmonicity gene). |
+| `synths.FilteredNoise` / `core.frequency_filter` | `genie::NoiseFilter` | Per-frame filter design as DDSP at any host rate: M = next power of two ≥ 128·rate/16000 taps, bands mapped by Hz, noise × √(rate/16000). Identical to DDSP at 16 kHz (tested against the closed form). Latency M/2 (256 samples, 5.3 ms, at 48 kHz), which the voice must align the harmonic path to. |
+| `effects.FilteredNoiseReverb`, `ModDelay`, `FIRFilter` | effect stage (phase 4) | The shipped models contain **no** reverb, so these are Genie's own, driven by genes. |
 
 The shipped graph also bakes in the postprocessing (the `f0_scaled` → Hz conversion, the
 `exp_sigmoid` calls, the 8 kHz cut and normalisation). The converter keeps only the weights. Genie
@@ -48,13 +50,22 @@ applies that maths itself, at the host rate. This is also where the adapter gene
 Because the decoder outputs controls at frame rate, the synthesiser runs natively at the host
 sample rate, and instrument mode needs no audio resampling. **Bandwidth:** the models were trained
 at 16 kHz, so harmonics and noise above 8 kHz were never learned. At a 48 kHz host the network still
-gives up to 60 partials, but Genie decides what happens above 8 kHz: an "air" adapter gene
-extrapolates the harmonic and noise tilt, and its default value reproduces DDSP-VST's sound.
+gives up to 60 partials, but Genie decides what happens above 8 kHz. By default the harmonics are
+cut and normalised at 8 kHz and the noise bands stop there, as in DDSP-VST. An "air" adapter gene
+(phase 4) will extrapolate the harmonic and noise tilt above it.
 
 **Cost.** One decoder step is about 1.87 M multiply-adds (GRU 1.57 M, output stack 0.26 M,
-final Dense 0.03 M), counted from the weight shapes. At 50 frames/s that is about 94 M MAC/s per
-voice, plus up to 60 partials of synthesis. Eight voices should fit on one core with Eigen
-(already vendored for NAM); this is still to be measured. Blended genomes double the decoder cost.
+final Dense 0.03 M), counted from the weight shapes. **Measured (2026-11-30)** with a Release
+`-O3` build, portable SSE2 only (no `-march`), load average 1.0–1.6, so these are upper bounds.
+- **Per component, one voice:** the first oscillator bank (per-partial double phase and a
+  polynomial sine) took 3.2 % of a core. Rewritten as rotating phasors (a per-sample complex
+  rotation, chirped during glides, in Eigen double lanes over only the active partials), it takes
+  **0.65 %**. The decoder is ~2 % (~0.4 ms per frame) and the noise filter 0.6 %.
+- **Full instrument engine** (`Instrument::process`, 256-sample blocks, notes held 30 s):
+  1 voice **3.7 %**, 4 voices **14 %**, 8 voices **27 %** of a core.
+- The decoder now dominates. The next optimisation, if needed, is to batch voices that share a
+  model into one matrix-matrix product (the 3 MB of GRU weights are currently streamed once per
+  voice per frame). Blended genomes double the decoder share.
 
 ## Runtime and model format
 
@@ -244,15 +255,66 @@ models directory, so new instruments can be added without a rebuild.
      `genie_build_models.sh`. All eleven pass (0.04–0.17 dB), and the check was confirmed to fail
      at a 0.01 dB limit.
    - Committed: `plugins/genie/models/` (11 × 3.76 MB, `LICENSE`, `MANIFEST`, `README.md` with
-     provenance and the Apache-2.0 modification notice). Next is phase 1.
-1. **DSP core**: harmonic bank, noise filter, scaling, effect stage. Tests against golden output
-   produced by the local `ddsp` Python (a repo script, not `/tmp`).
-2. **Decoder runtime + converter**: `.gmodel` reader, Fc/GRU/Dense, positional weight mapping,
-   and the golden-vector match (1e-4) for all eleven models.
-3. **Instrument engine**: MIDI → f0 (tune, glide, vibrato) and power (ADSR in dB, velocity),
-   polyphonic voices each with their own GRU state. Tests: stopped transport, note
-   stealing, block-size invariance, every performance parameter audible.
-4. **Genome, operators, screening, presets**: determinism across runs, preset round-trip,
+     provenance and the Apache-2.0 modification notice).
+1. ~~**DSP core**~~ (done 2026-11-30, except the effect stage, which moves to phase 4 with
+   the genes that drive it). The local `ddsp` package cannot run here (no TensorFlow), so the
+   tests check analytic properties instead of ddsp output. All of them live in
+   `tests/genie_core_tests.cpp`:
+   - partial levels exact to 1e-5 (bin-centred DFT);
+   - no aliasing above the host Nyquist;
+   - linear ramps that end exactly at their targets (and silent);
+   - glide phase continuity and inharmonic ratios;
+   - bit-identical output at any host block size;
+   - the noise FIR equal to DDSP's closed form at 16 kHz;
+   - noise variance within 1 % of 16 kHz DDSP at 16/44.1/48/96 kHz;
+   - a designed 40 dB band step measured at 39.9 dB, with nothing above 8 kHz (−116 dB);
+   - noise latency, block-size invariance and seed determinism.
+   Mutations confirmed the Nyquist, ramp-snap and GRU-gate tests fail when the code is broken.
+2. ~~**Decoder runtime + converter**~~ (done 2026-11-30):
+   - `genie::Model` loads any `.gmodel` (f16 or f32 per tensor, shapes validated, readable
+     errors) and all eleven models load.
+   - The C++ decoder matches the golden vectors within 6.3e-7 (Violin) and 3.2e-7 (Sitar),
+     against a tolerance of 1e-4.
+   - The golden's recorded SHA-256 is checked against the model file first.
+   - Core library and tests are in `plugins/genie/CMakeLists.txt`. They were verified through a
+     scratch wrapper project (Release, `-UNDEBUG`, ctest); the root hook has since been added.
+3. ~~**Instrument engine**~~ (done 2026-11-30): `genie::Instrument` (`genie_instrument.hpp`).
+   - **Per-voice frame clocks** give sample-accurate onsets. Each voice pushes its noise frame
+     immediately and schedules the matching oscillator target `latencySamples()` later, so the
+     two stay aligned with no audio delay line.
+   - **Dynamics and pitch:** an ADSR in linear amplitude is converted to network power in dB
+     (velocity spans up to 30 dB). Pitch bend, tune and glide are supported.
+   - **Voices:** poly with stealing (quietest released voice first, else the oldest), or
+     mono legato (voices = 1) with a note stack. Sustain pedal, CC 123 (release) and CC 120
+     (hard stop) are handled.
+   - **Release:** −80 dB over the release time, then two zero frames, then the voice frees
+     itself (exact silence).
+   - **Conditioning hook** (network f0 shift, power offset) is identity by default.
+   - **Defaults:** 6 voices, attack 40 ms, decay 200 ms, sustain 0.8, release 250 ms,
+     loudness −10 dB, velocity sensitivity 0.6, output −6 dB. Measured: the networks track
+     input power roughly dB for dB from −50 to −10 dB and saturate near full scale above that.
+   - **Tests** (16 cases, also clean under ASan+UBSan):
+     - silence without notes;
+     - A4 measured at 440.00 Hz, freeing to exact silence;
+     - nothing before the note-on sample, and noise-FIR pre-ring before the group delay
+       −33 dB;
+     - bit-identical output for block sizes 1/37/512/4096, and at 11025 Hz (fractional hops);
+     - velocity (+7.2 dB from 40 to 127, none with sensitivity 0) and loudness;
+     - every parameter changes the render (relative change 0.22–1.56), with exact checks for
+       output gain, tune +100 cents and pitch bend;
+     - stealing; mono legato (pitches, and the clarinet's worst dip is −2.1 dB versus
+       −48.4 dB for a retrigger); sustain pedal; CC 123/120; `reset()` keeping the patch;
+     - conditioning: an octave f0 shift keeps the pitch but changes the timbre, and a power
+       offset changes the level.
+   - **Finding:** the violin and flute networks articulate abrupt f0 steps. On a +7 semitone
+     step the violin's amplitude drops to −64 dB (the flute's to −30 dB) for one frame;
+     clarinet and Vowels hardly react. Spreading the step over 4 frames (80 ms) reduces the
+     violin to −11.5 dB, but an upward octave still dips −29 dB over 6 frames. This is learned
+     articulation (the training f0 came from a pitch tracker and never jumps), not an engine
+     fault, so legato leaps on these models have audible "bow changes". Exposing a
+     network-f0 slew as a gene or performance control is a phase 4/5 decision after listening.
+4. **Genome, operators, screening, presets, effect stage** (reverb, mod delay, tone, air):
+   determinism across runs, preset round-trip,
    every gene audibly changes the render, screening rejects silence/clipping/non-finite output,
    and four variants are mutually distinct.
 5. **DPF wrapper + Magneto-style UI**: target switch, five slot cards (name, harmonic-

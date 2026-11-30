@@ -6,6 +6,11 @@ Format: what happened, root cause, prevention.
 
 ## Open
 
+## genie: tests assumed a linear-phase FIR is silent until its group delay, and legato judged by level (2026-11-30)
+- **What happened:** the onset test asserted exact silence until note-on + `latencySamples()`, but the windowed linear-phase noise FIR pre-rings from the first tap (measured −33 dB). The first legato test asserted "no dip" on the violin, whose network itself drops 64 dB for one frame on an abrupt f0 step.
+- **Root cause:** I treated group delay as onset delay, and asserted an engine property (no envelope retrigger) through an output that the model also shapes.
+- **Prevention:** for FIR latency, assert silence before the event and bound the pre-ring energy, not exact zeros up to the group delay. When the network sits between the engine and the measurement, first probe the network alone, then pick a model (or a contrast case such as a retrigger) that isolates the engine behaviour, and assert both sides so the measure is shown to discriminate.
+
 ## genie: design doc quoted the wrong DDSP-VST gin config (2026-11-30)
 - **What happened:** the first `plugins/genie/docs/design.md` said the DDSP-VST models output 100 harmonics and 98 noise bands at 48 kHz, citing `vst.gin`. The shipped `.tflite` models output 60 and 65 at 16 kHz, which is what `vst.gin` actually says; the 100/98 figures came from `vst_32k.gin`.
 - **Root cause:** I ran `cat` over three gin files at once, did not print their names, and attributed the first block of output to the wrong file.
