@@ -6,6 +6,8 @@
 #include "genie_breeder.hpp"
 #include "genie_dsp.hpp"
 #include "genie_effects.hpp"
+#include "genie_engine.hpp"
+#include "genie_params.hpp"
 #include "genie_fft.hpp"
 #include "genie_genome.hpp"
 #include "genie_harmonic_bank.hpp"
@@ -14,6 +16,7 @@
 #include "genie_model.hpp"
 #include "genie_noise_filter.hpp"
 #include "genie_random.hpp"
+#include "genie_session.hpp"
 
 #include "json.hpp"
 
@@ -1831,6 +1834,289 @@ void testBreedDistanceAndScreening()
     assert(!r.ok && r.error == "cancelled" && r.candidates.empty());
 }
 
+void testPresetFiles()
+{
+    const auto dir = std::filesystem::temp_directory_path() / "genie_preset_test";
+    std::filesystem::remove_all(dir);
+    std::filesystem::create_directories(dir);
+    const std::string path = (dir / "glass.genie").string();
+    const genie::Genome g = randomGenome(4);
+    std::string err;
+    assert(genie::saveGenomeFile(path, g, &err));
+    assert(!std::filesystem::exists(path + ".tmp"));
+    genie::Genome back;
+    assert(genie::loadGenomeFile(path, back, &err) && back == g);
+    // Overwrite in place.
+    const genie::Genome h = randomGenome(5);
+    assert(genie::saveGenomeFile(path, h, &err) && genie::loadGenomeFile(path, back, &err) && back == h);
+    // Failures leave out untouched.
+    genie::Genome keep = back;
+    assert(!genie::loadGenomeFile((dir / "missing.genie").string(), back, &err) && back == keep);
+    { std::ofstream f(dir / "bad.genie"); assert(f.good()); f << "{\"format\": \"downspout.genie\", \"version\": 9}"; }
+    assert(!genie::loadGenomeFile((dir / "bad.genie").string(), back, &err) && back == keep);
+    assert(!genie::saveGenomeFile((dir / "no" / "such" / "dir.genie").string(), g, &err));
+    std::filesystem::remove_all(dir);
+
+    // The starter lists name every installed model exactly once.
+    std::vector<std::string> all = genie::starterModels();
+    all.insert(all.end(), genie::moreStarterModels().begin(), genie::moreStarterModels().end());
+    std::sort(all.begin(), all.end());
+    std::vector<std::string> installed;
+    for (const auto& e : library().entries()) installed.push_back(e.ref.model);
+    assert(genie::starterModels().size() == 5 && all == installed);
+}
+
+Stereo runEngine(genie::Engine& eng, std::size_t total, std::vector<TimedEvent> events, std::size_t block = 512,
+                 std::function<void(std::size_t)> before = nullptr)
+{
+    std::stable_sort(events.begin(), events.end(), [](const TimedEvent& x, const TimedEvent& y) { return x.at < y.at; });
+    Stereo out{std::vector<float>(total), std::vector<float>(total)};
+    std::vector<genie::MidiEvent> blockEvents;
+    std::size_t e = 0;
+    for (std::size_t pos = 0; pos < total; pos += block) {
+        const std::size_t n = std::min(block, total - pos);
+        if (before) before(pos);
+        blockEvents.clear();
+        while (e < events.size() && events[e].at < pos + n) {
+            genie::MidiEvent m;
+            m.offset = static_cast<std::uint32_t>(events[e].at - pos);
+            m.data[0] = events[e].a; m.data[1] = events[e].b; m.data[2] = events[e].c;
+            blockEvents.push_back(m);
+            ++e;
+        }
+        eng.process(out.l.data() + pos, out.r.data() + pos, n, blockEvents.data(), blockEvents.size());
+    }
+    return out;
+}
+
+void testEngineMatchesDirectRender()
+{
+    genie::Genome g = genie::starterGenome(library().ref("violin"));
+    g.reverbMix = 0.3f;
+    std::string err;
+    auto rig = genie::buildRig(g, library(), 48000.0, &err);
+    assert(rig);
+    genie::Engine eng;
+    eng.prepare(48000.0, 256);
+    {
+        // Nothing to play yet: silence.
+        const auto s = runEngine(eng, 4800, {on(0, 60)});
+        for (float v : s.l) assert(v == 0.0f);
+        assert(eng.activeVoices() == 0);
+    }
+    eng.setPerformance(g.performance);
+    eng.setRig(rig);
+    // Host blocks of 1000 are split into 256-sample chunks with rebased events; the result is
+    // the same as rendering the rig directly in small blocks.
+    const std::vector<TimedEvent> seq = {on(10, 64), on(700, 67), off(20000, 64), off(30000, 67)};
+    const auto viaEngine = runEngine(eng, 48000, seq, 1000);
+    auto ref = genie::buildRig(g, library(), 48000.0, &err);
+    ref->instrument.setParams(g.performance);
+    auto mono = play(ref->instrument, 48000, seq, 128);
+    Stereo direct{std::vector<float>(48000), std::vector<float>(48000)};
+    for (std::size_t pos = 0; pos < 48000; pos += 128)
+        ref->effects.process(mono.data() + pos, direct.l.data() + pos, direct.r.data() + pos, std::min<std::size_t>(128, 48000 - pos));
+    assert(viaEngine.l == direct.l && viaEngine.r == direct.r);
+    assert(eng.peakDb() < 0.0f);
+}
+
+void testEngineRigSwitchFades()
+{
+    std::string err;
+    auto violin = genie::buildRig(genie::starterGenome(library().ref("violin")), library(), 48000.0, &err);
+    auto flute = genie::buildRig(genie::starterGenome(library().ref("flute")), library(), 48000.0, &err);
+    genie::Engine eng;
+    eng.prepare(48000.0, 512);
+    eng.setRig(violin);
+    const std::size_t switchAt = 24064;   // a block boundary while the note sounds
+    const auto out = runEngine(eng, 48000, {on(0, 62)}, 128, [&](std::size_t pos) {
+        if (pos == switchAt) eng.setRig(flute);
+    });
+    // The violin note fades over 15 ms (720 samples); the flute has no note, so after the fade:
+    // silence. Before the switch the violin plays; the fade is gradual (no step to zero).
+    assert(rms(out.l, 19200, switchAt) > 0.01);
+    for (std::size_t i = switchAt + 720; i < out.l.size(); ++i) assert(out.l[i] == 0.0f);
+    const double first = rms(out.l, switchAt, switchAt + 180), last = rms(out.l, switchAt + 540, switchAt + 720);
+    std::printf("  fade: first quarter %.1f dB, last quarter %.1f dB re the note\n",
+                dbRatio(first, rms(out.l, 19200, switchAt)), dbRatio(last, rms(out.l, 19200, switchAt)));
+    assert(first > 2.0 * last);
+    assert(eng.fadingRig() == nullptr && eng.currentRig() == flute.get());
+    // The new rig takes the engine's performance settings.
+    genie::InstrumentParams p;
+    p.voices = 2;
+    eng.setPerformance(p);
+    eng.setRig(violin);
+    assert(violin->instrument.params().voices == 2);
+}
+
+void testEnginePreviewPlaysOnce()
+{
+    std::string err;
+    const genie::Genome g = genie::starterGenome(library().ref("trumpet"));
+    auto clip = genie::buildPreview(g, library(), 48000.0, &err);
+    assert(clip && clip->left.size() == static_cast<std::size_t>(genie::kProbeSeconds * 48000.0));
+    genie::Engine eng;
+    eng.prepare(48000.0, 512);
+    eng.setPreview(clip);
+    assert(eng.previewPlaying());
+    const std::size_t total = clip->left.size() + 9600;
+    const auto out = runEngine(eng, total, {});
+    for (std::size_t i = 0; i < clip->left.size(); ++i) assert(out.l[i] == std::clamp(clip->left[i], -4.0f, 4.0f) && out.r[i] == clip->right[i]);
+    for (std::size_t i = clip->left.size(); i < total; ++i) assert(out.l[i] == 0.0f);
+    assert(!eng.previewPlaying());
+    // A preview mixes over live playing and reset() stops it.
+    auto rig = genie::buildRig(g, library(), 48000.0, &err);
+    eng.setRig(rig);
+    eng.setPreview(clip);
+    runEngine(eng, 4800, {on(0, 60)});
+    assert(eng.previewPlaying() && eng.activeVoices() == 1);
+    eng.reset();
+    assert(!eng.previewPlaying() && eng.activeVoices() == 0);
+}
+
+void testParamSpecsMatchDefaults()
+{
+    // The performance parameters' defaults are InstrumentParams' defaults, and round-trip.
+    float v[genie::kParamCount];
+    for (std::uint32_t i = 0; i < genie::kParamCount; ++i) {
+        const auto& s = genie::kParamSpecs[i];
+        assert(s.minimum < s.maximum && s.defaultValue >= s.minimum && s.defaultValue <= s.maximum);
+        assert(!s.logarithmic || s.minimum > 0.0f);
+        v[i] = s.defaultValue;
+    }
+    assert(genie::performanceFromParams(v) == genie::InstrumentParams{});
+    genie::InstrumentParams p;
+    p.attackMs = 12.0f; p.voices = 3; p.glideMs = 90.0f; p.outputDb = -3.0f;
+    genie::paramsFromPerformance(p, v);
+    assert(genie::performanceFromParams(v) == p);
+    // Every performance parameter's range covers what a preset may hold, except the 1 ms log
+    // floor of attack/decay (InstrumentParams allows 0).
+    assert(genie::kParamSpecs[genie::kParamVoices].maximum == genie::kMaxVoices);
+}
+
+std::vector<genie::Genome> fakeVariants(const genie::Genome& parent, int n, const char* tag)
+{
+    std::vector<genie::Genome> v;
+    for (int i = 0; i < n; ++i) {
+        genie::Genome g = parent;
+        g.name = std::string(tag) + std::to_string(i);
+        g.tiltDbOct = static_cast<float>(i + 1);
+        v.push_back(g);
+    }
+    return v;
+}
+
+void testSessionFlow()
+{
+    genie::Session s;
+    s.setCatalog(catalog());
+    assert(s.view() == genie::Session::View::Starters && !s.hasParent());
+    const char* first[] = {"violin", "flute", "trumpet", "saxophone", "vowels"};
+    for (int i = 0; i < 5; ++i) assert(s.slot(i) && s.slot(i)->base.model == first[i]);
+    assert(!s.slot(5) && !s.slot(-1));
+    assert(s.live().base.model == "violin");
+    assert(!s.pendingBreed());
+
+    // More: the next five, then wrapping round the eleven.
+    s.more();
+    const char* second[] = {"bassoon", "clarinet", "trombone", "tuba", "melodica"};
+    for (int i = 0; i < 5; ++i) assert(s.slot(i)->base.model == second[i]);
+    s.more();
+    assert(s.slot(0)->base.model == "sitar" && s.slot(1)->base.model == "violin" && s.slot(4)->base.model == "saxophone");
+    {
+        genie::Session w;   // the window keeps moving by five round the eleven: offset 15 mod 11 = 4
+        w.setCatalog(catalog());
+        w.more(); w.more(); w.more();
+        assert(w.slot(0)->base.model == "vowels" && w.slot(1)->base.model == "bassoon");
+    }
+
+    // Choose a starter: it becomes the parent and a breed is requested.
+    s.choose(4);   // saxophone in this window
+    assert(s.view() == genie::Session::View::Breeding && s.hasParent());
+    assert(s.live().base.model == "saxophone" && s.slot(0)->base.model == "saxophone");
+    for (int i = 1; i < 5; ++i) assert(!s.slot(i));
+    auto req = s.pendingBreed();
+    assert(req && req->parent == s.live());
+    const auto firstReq = *req;
+
+    // Regenerate before the result arrives: the first result is stale and ignored.
+    s.regenerate();
+    req = s.pendingBreed();
+    assert(req && req->id != firstReq.id && req->seed != firstReq.seed);
+    assert(!s.applyBreed(firstReq.id, fakeVariants(firstReq.parent, 4, "old")));
+    assert(s.applyBreed(req->id, fakeVariants(req->parent, 4, "a")));
+    assert(!s.pendingBreed() && !s.applyBreed(req->id, fakeVariants(req->parent, 4, "again")));
+    assert(s.slot(1)->name == "a0" && s.slot(4)->name == "a3");
+
+    // Choose variant 2: it becomes the parent; the old generation goes on the history.
+    s.choose(2);
+    assert(s.live().name == "a1" && s.historyDepth() == 1 && !s.slot(1));
+    req = s.pendingBreed();
+    assert(s.applyBreed(req->id, fakeVariants(req->parent, 3, "b")));   // screening let three through
+    assert(s.slot(3) && !s.slot(4));
+    s.choose(0);   // the parent: nothing happens
+    assert(s.historyDepth() == 1 && !s.pendingBreed());
+
+    // Back restores the previous generation exactly (no new breed); then back to the starters
+    // with the parent still the live sound.
+    s.back();
+    assert(s.live().base.model == "saxophone" && s.slot(2)->name == "a1" && !s.pendingBreed() && s.historyDepth() == 0);
+    s.back();
+    assert(s.view() == genie::Session::View::Starters && s.live().base.model == "saxophone");
+    s.regenerate();   // no effect in the starters view
+    assert(!s.pendingBreed());
+
+    // Back while a breed runs makes its result stale.
+    s.choose(0);
+    req = s.pendingBreed();
+    s.back();
+    assert(!s.applyBreed(req->id, fakeVariants(req->parent, 4, "late")));
+
+    // Loading a preset makes it the parent (pushing the current generation when breeding).
+    genie::Genome preset = randomGenome(8);
+    preset.base = library().ref("tuba");
+    s.load(preset);
+    assert(s.view() == genie::Session::View::Breeding && s.live() == preset && s.pendingBreed());
+    s.load(randomGenome(9));
+    assert(s.historyDepth() == 1);
+}
+
+void testSessionJsonRoundTrip()
+{
+    genie::Session s;
+    s.setCatalog(catalog());
+    s.more();
+    s.choose(1);
+    auto req = s.pendingBreed();
+    s.applyBreed(req->id, fakeVariants(req->parent, 4, "x"));
+    s.choose(4);
+    req = s.pendingBreed();   // left pending: a reopened session asks again with the same seed
+
+    genie::Session t;
+    t.setCatalog(catalog());
+    assert(t.fromJson(s.toJson()));
+    assert(t.view() == s.view() && t.live() == s.live() && t.historyDepth() == 1);
+    for (int i = 0; i < 5; ++i) assert((t.slot(i) == nullptr) == (s.slot(i) == nullptr) && (!t.slot(i) || *t.slot(i) == *s.slot(i)));
+    auto again = t.pendingBreed();
+    assert(again && again->seed == req->seed && again->parent == req->parent);
+    assert(t.toJson() == s.toJson());
+    t.back();
+    assert(t.slot(4)->name == "x3" && t.live().base.model == "clarinet");
+
+    // Malformed input changes nothing.
+    const std::string before = t.toJson();
+    assert(!t.fromJson("nope") && !t.fromJson("{\"format\":\"other\"}")
+           && !t.fromJson("{\"format\":\"downspout.genie.session\",\"version\":2}"));
+    assert(t.toJson() == before);
+    // A starters-view session without a parent.
+    genie::Session u;
+    u.setCatalog(catalog());
+    u.more();
+    genie::Session v;
+    v.setCatalog(catalog());
+    assert(v.fromJson(u.toJson()) && v.slot(0)->base.model == "bassoon" && !v.hasParent() && !v.pendingBreed());
+}
+
 struct Case { const char* name; void (*fn)(); };
 
 } // namespace
@@ -1900,6 +2186,13 @@ int main()
         {"mutationScalesWithDistance", testMutationScalesWithDistance},
         {"breedPicksFourDistinctVariants", testBreedPicksFourDistinctVariants},
         {"breedDistanceAndScreening", testBreedDistanceAndScreening},
+        {"presetFiles", testPresetFiles},
+        {"paramSpecsMatchDefaults", testParamSpecsMatchDefaults},
+        {"engineMatchesDirectRender", testEngineMatchesDirectRender},
+        {"engineRigSwitchFades", testEngineRigSwitchFades},
+        {"enginePreviewPlaysOnce", testEnginePreviewPlaysOnce},
+        {"sessionFlow", testSessionFlow},
+        {"sessionJsonRoundTrip", testSessionJsonRoundTrip},
     };
     for (const Case& c : cases) {
         std::printf("%s\n", c.name);

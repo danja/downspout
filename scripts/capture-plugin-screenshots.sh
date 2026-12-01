@@ -86,6 +86,7 @@ plugins=(
   "quartet:quartet"
   "monochord:monochord"
   "nam:nam"
+  "genie:genie"
   "tuney-vst:tuney_vst"
   "harmonic-atlas:harmonic_atlas"
   "conductor:conductor"

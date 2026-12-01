@@ -6,6 +6,9 @@
 #include <cctype>
 #include <cmath>
 #include <cstdio>
+#include <filesystem>
+#include <fstream>
+#include <iterator>
 
 namespace genie {
 
@@ -322,6 +325,65 @@ bool genomeFromJson(const std::string& text, Genome& out, std::string* error)
     clampGenome(g);
     out = std::move(g);
     return true;
+}
+
+bool saveGenomeFile(const std::string& path, const Genome& g, std::string* error)
+{
+    const std::string tmp = path + ".tmp";
+    {
+        std::ofstream out(tmp, std::ios::binary | std::ios::trunc);
+        if (!out) {
+            if (error)
+                *error = "cannot write " + tmp;
+            return false;
+        }
+        out << genomeToJson(g);
+        out.flush();
+        if (!out) {
+            if (error)
+                *error = "write failed for " + tmp;
+            std::remove(tmp.c_str());
+            return false;
+        }
+    }
+    std::error_code ec;
+    std::filesystem::rename(tmp, path, ec);
+    if (ec) {
+        if (error)
+            *error = "cannot replace " + path + ": " + ec.message();
+        std::remove(tmp.c_str());
+        return false;
+    }
+    return true;
+}
+
+bool loadGenomeFile(const std::string& path, Genome& out, std::string* error)
+{
+    std::ifstream in(path, std::ios::binary);
+    if (!in) {
+        if (error)
+            *error = "cannot open " + path;
+        return false;
+    }
+    std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    if (text.size() > (1u << 20)) {
+        if (error)
+            *error = path + " is too large for a preset";
+        return false;
+    }
+    return genomeFromJson(text, out, error);
+}
+
+const std::vector<std::string>& starterModels()
+{
+    static const std::vector<std::string> m = {"violin", "flute", "trumpet", "saxophone", "vowels"};
+    return m;
+}
+
+const std::vector<std::string>& moreStarterModels()
+{
+    static const std::vector<std::string> m = {"bassoon", "clarinet", "trombone", "tuba", "melodica", "sitar"};
+    return m;
 }
 
 } // namespace genie

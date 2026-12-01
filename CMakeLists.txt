@@ -127,7 +127,7 @@ option(DOWNSPOUT_BUILD_STRATA "Configure the Strata wavetable synthesizer target
 option(DOWNSPOUT_BUILD_QUARTET "Configure the Quartet four-operator FM synthesizer target" ON)
 option(DOWNSPOUT_BUILD_MONOCHORD "Configure the Monochord waveguide string target" ON)
 option(DOWNSPOUT_BUILD_NAM "Configure the NAM Neural Amp Modeler player target" ON)
-option(DOWNSPOUT_BUILD_GENIE "Configure the Genie DDSP instrument/effect breeder (portable core only for now)" ON)
+option(DOWNSPOUT_BUILD_GENIE "Configure the Genie DDSP instrument breeder target" ON)
 option(DOWNSPOUT_BUILD_BORE "Configure the Bore lip-reed instrument target" ON)
 option(DOWNSPOUT_BUILD_BOX "Configure the Box wooden-body resonator target" ON)
 option(DOWNSPOUT_BUILD_ENERGISE "Configure the Energise drum-break re-quantisation target" ON)

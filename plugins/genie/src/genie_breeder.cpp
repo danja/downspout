@@ -369,6 +369,8 @@ BreedResult breed(const Genome& parent, ModelLibrary& library, const BreedOption
         if (c.rejected.empty())
             passed.push_back(result.candidates.size());
         result.candidates.push_back(std::move(c));
+        if (options.progress)
+            options.progress->store(static_cast<int>(result.candidates.size()), std::memory_order_relaxed);
     }
 
     result.target = 0.75 + 3.25 * d;

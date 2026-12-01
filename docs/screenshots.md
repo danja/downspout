@@ -133,6 +133,7 @@ Current output filenames:
 - `plank.png`
 - `padseq.png`
 - `energise.png`
+- `genie.png`
 - `pratt.png`
 - `retune.png`
 - `sprout.png`
@@ -174,6 +175,16 @@ plugin's `DistrhoPluginInfo.h`:
 - `padseq` — 980x720, catalog capture predates the LED Feedback default change.
 - `fontana` — 1280x800, browser scroll gutter and lazy preview.
 - `bassgen` and `drumgen` — accepted captures copied into the catalog.
+
+`genie.png` (1080x800, starters view) was captured 2026-12-01 and inspected at
+full resolution; the breeding view (parent plus four variant cards with the genes
+that moved) was also driven on Xvfb. Human visual acceptance is pending.
+
+If `jackdbus` is already running, the script's own `jackd -d dummy` can fail to
+start and every capture times out with "jack server is not running". Start a
+named dummy server and point the script at it:
+`jackd -n shots -r -d dummy -r 48000 -p 256 &` then
+`JACK_DEFAULT_SERVER=shots DOWNSPOUT_SCREENSHOT_START_JACK=0 scripts/capture-plugin-screenshots.sh ...`.
 
 Energise's BBT/output-switch revision changed the panel to 1120x840, and the
 timbre batch added three sliders plus a taller REBUILT VOICES panel and a lower

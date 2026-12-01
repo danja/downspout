@@ -110,6 +110,7 @@ prose and example chains see `docs/summary.md`; for scale tables see `docs/scale
 | fresco | fresco.vst3 | audio effect (spectrogram painter: picture to spectrum) | 2/2 | no/no | yes (optional playhead) |
 | quartet | quartet.vst3 | instrument (FM) | 0/2 | yes/no | no |
 | monochord | monochord.vst3 | instrument (string) | 0/2 | yes/no | no |
+| genie | genie.vst3 | instrument (DDSP neural breeder) | 0/2 | yes/no | no |
 | nam | nam.vst3 | audio effect (neural amp + cab IR) | 2/2 | no/no | no |
 | guardian | guardian.vst3 | audio utility (clip interpolater + limiter) | 2/2 | no/no | no |
 | harmonic-atlas | harmonic_atlas.vst3 | MIDI generator | 0/2 | yes/yes | yes |
@@ -911,6 +912,16 @@ Fixed-cost stereo feedback-delay-network reverb, low CPU, usable as insert or 10
 send. Fixed CC 32 Wet mix and CC 33 Space; same CC 19 lifecycle, channel isolation and
 MIDI-through behaviour as loopdelay.
 
+### genie
+DDSP neural instrument breeder (ports Google Magenta's DDSP; the pretrained DDSP-VST models ship in the bundle under Apache-2.0). MIDI in (velocity, pitch bend over
+**Bend range**, sustain pedal CC 64, CC 120 and 123), stereo out, no audio input yet, no transport use. Plugin state: the live sound (genome JSON) and the breeding
+session (parent, variants, Back history), so a project resumes mid-breeding; `.genie` JSON presets via Save/Load. 13 automatable parameters (Output, Attack, Decay,
+Sustain, Release, Loudness, Velocity, Tune, Bend range, Glide, Voices 1-8 with 1 = mono legato, Distance, Target held at Instrument) and 4 outputs (sound status, preview
+playing, active voices, peak). Workflow: five starters (violin, flute, trumpet, saxophone, vowels; More for bassoon, clarinet, trombone, tuba, melodica, sitar), Preview,
+Choose; each round renders 32 candidates, rejects non-finite, clipping, silent or too-similar ones and offers the four most different (**Distance** subtle to wild);
+Regenerate, Back. Genes: synthesis adapter (tilt, odd/even, formant warp, inharmonicity, harmonic limit, air, noise), conditioning (f0 shift, vibrato, loudness offset and
+curve), a second-model blend, seeded low-rank weight perturbations, and tone/chorus/reverb. About 27 % of a core for eight voices.
+
 ### monochord
 Eight-voice waveguide string (a redesign, not a port, of the Oxide Studio Tension). MIDI in (velocity, pitch bend over **Bend range**, sustain pedal CC 64, CC 120 and 123), stereo out
 (mono voices, both channels equal), no audio input, no transport use, no plugin state: 14 automatable parameters. A delay line closed into a loop with a damping low-pass, a fractional-delay all-pass and
@@ -1266,7 +1277,7 @@ a note-on), so it does not follow other channels.
 - **Need MIDI from audio:** ghost (transient-triggered ghost notes), oracle (analysis).
 - **Need automation CCs:** drift (four lanes), mixgen (mix lanes), gremlin-driver and
   flues-synth-driver (specific targets), conductor.
-- **Need a pitched sound:** monochord (string), strata (wavetable), quartet (FM), canticle (general), basilico (bass), moka (mallets), syrinx
+- **Need a pitched sound:** monochord (string), genie (neural, bred), strata (wavetable), quartet (FM), canticle (general), basilico (bass), moka (mallets), syrinx
   (birds), pratt (GM voices), floozy, gremlin (glitch), campione / mosaic (samples),
   tuney-vst. Bend-aware: see the per-channel list at the top.
 - **Need an organ or keys:** wheelhouse (tonewheel organ), canticle, quartet. Add whirligig (rotary speaker) after an organ or guitar.

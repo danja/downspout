@@ -107,4 +107,13 @@ std::string genomeToJson(const Genome& g);
 // On failure returns false, fills error and leaves out untouched.
 bool genomeFromJson(const std::string& text, Genome& out, std::string* error);
 
+// .genie files. save writes a temporary file beside the target and renames it over, so a
+// failed save never leaves a half-written preset. load reads and validates (genomeFromJson).
+bool saveGenomeFile(const std::string& path, const Genome& g, std::string* error);
+bool loadGenomeFile(const std::string& path, Genome& out, std::string* error);
+
+// Starter slots (design.md, "User flow"): the default five, then the six that More cycles in.
+const std::vector<std::string>& starterModels();
+const std::vector<std::string>& moreStarterModels();
+
 } // namespace genie

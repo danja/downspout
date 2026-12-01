@@ -76,6 +76,7 @@ struct BreedOptions {
     int pick = 4;
     double probeRate = 32000.0;
     const std::atomic<bool>* cancel = nullptr;   // checked between candidates
+    std::atomic<int>* progress = nullptr;        // candidates finished so far (for the panel)
 };
 
 struct Candidate {

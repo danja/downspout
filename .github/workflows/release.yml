@@ -307,6 +307,7 @@ jobs:
             echo "- bore.vst3"
             echo "- box.vst3"
             echo "- energise.vst3"
+            echo "- genie.vst3"
             echo
             echo "Sidecar is currently Linux-only and is omitted from macOS and Windows release assets."
             echo "All release platforms are required; a failed macOS or Windows build blocks publication."

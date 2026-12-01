@@ -90,6 +90,7 @@ The CMake install declarations currently cover 109 VST3 bundles; the authoritati
 - `drumkit.vst3` with UI
 - `e_mix.vst3` with UI
 - `energise.vst3` with UI
+- `genie.vst3` with UI (DDSP models in `Contents/Resources/models`)
 - `fathom.vst3` with UI
 - `floozy.vst3` with UI
 - `flues_synth_driver.vst3` with UI
@@ -220,6 +221,7 @@ The script has been smoke-tested with a temporary install root under `/tmp`:
 - `plank.vst3` builds locally and awaits host-side install validation
 - `padseq.vst3` builds locally and awaits host-side install validation
 - `energise.vst3` builds locally (VST3 and JACK standalone) and awaits host-side install validation
+- `genie.vst3` builds locally (VST3 and JACK standalone; about 43 MB with its models) and awaits host-side install validation
 - `pratt.vst3` builds locally (VST3 and JACK standalone) and awaits host-side install validation
 - `retune.vst3` builds locally (VST3 and JACK standalone) and awaits host-side install validation
 - `sprout.vst3` builds locally (VST3 and JACK standalone) and awaits host-side install validation

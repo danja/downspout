@@ -510,6 +510,15 @@ Progress as of 2026-05-27:
   Core tests and a Magneto-look VST3 UI; the live display was verified in the
   JACK standalone with a 1 kHz sine (recorded output measured at -6.02 dBFS peak
   and -9.03 dBFS RMS), while host validation in REAPER remains;
+- `genie` now exists as a DDSP neural instrument breeder: the pretrained
+  DDSP-VST decoders (Apache-2.0, float16 `.gmodel`, about 40 MB in the bundle)
+  ported to C++ with an oscillator bank and filtered noise, a genome of adapter,
+  conditioning, blend, weight-perturbation and effect genes, and a breeder that
+  renders 32 candidates, screens them and offers the four most different.
+  `.genie` JSON presets; the breeding session is plugin state. Instrument mode
+  has 69 core tests (ASan/UBSan clean) and a Magneto-look VST3 UI with a
+  breeding worker thread; effect mode (pitch-tracked audio in) is phase 6 in
+  `plugins/genie/docs/design.md`, and host validation remains;
 - `install.sh` exists as the intended build/install entrypoint for local VST deployment.
 
 Current main gap:
@@ -528,7 +537,7 @@ Current main gap:
   `oracle.vst3`, `mosaic.vst3`, `resonance_garden.vst3`, `orbit.vst3`,
   `guardian.vst3`, `campione.vst3`, `fontana.vst3`, `skream.vst3`, `chipper.vst3`, and
   `magneto.vst3`, `ghost.vst3`, `spliff.vst3`, `helterskelter.vst3`,
-  `treatment.vst3`, `voxmod.vst3`, `sinevox.vst3`, `keyframe.vst3`, `beards.vst3`, `trajectory.vst3`, `fathom.vst3`, `qune.vst3`, `polyscribe.vst3`, `splay.vst3`, `gate.vst3`, `tilt.vst3`, `prism.vst3`, `mouth.vst3`, `grist.vst3`, `sam.vst3`, `ladder.vst3`, `glue.vst3`, `octet.vst3`, `trio.vst3`, `infra.vst3`, `spindown.vst3`, `wheelhouse.vst3`, `whirligig.vst3`, `chorale.vst3`, `silken.vst3`, `fresco.vst3`, `strata.vst3`, `quartet.vst3`, `monochord.vst3`, `nam.vst3`, `sieve.vst3`, `zmorph.vst3`, and `scope.vst3` bundles.
+  `treatment.vst3`, `voxmod.vst3`, `sinevox.vst3`, `keyframe.vst3`, `beards.vst3`, `trajectory.vst3`, `fathom.vst3`, `qune.vst3`, `polyscribe.vst3`, `splay.vst3`, `gate.vst3`, `tilt.vst3`, `prism.vst3`, `mouth.vst3`, `grist.vst3`, `sam.vst3`, `ladder.vst3`, `glue.vst3`, `octet.vst3`, `trio.vst3`, `infra.vst3`, `spindown.vst3`, `wheelhouse.vst3`, `whirligig.vst3`, `chorale.vst3`, `silken.vst3`, `fresco.vst3`, `strata.vst3`, `quartet.vst3`, `monochord.vst3`, `nam.vst3`, `genie.vst3`, `sieve.vst3`, `zmorph.vst3`, and `scope.vst3` bundles.
 - `bassgen` now has a richer Jazz model with ii-V-I-turnaround roles, dominant color, chord-tone targeting, approaches/enclosures, and a general `Color` control.
 - the main remaining gaps are host validation across the full plugin set,
   validating the expanded release payload, and deeper interaction testing of

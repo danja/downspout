@@ -233,6 +233,14 @@ along it you pluck, strike or bow (a string plucked a fifth of the way along has
 partials of a thick string, and **Pickup** puts a comb filter along it. Two body resonances and a damper on note-off finish it. The panel shows the shape the string starts in and the harmonics that gives. Use it for
 guitar-like plucks, hammered strings, bowed drones, or any of the generators (bassgen for a plucked bass, harmonic-atlas for chords). See `plugins/monochord/docs/design.md`.
 
+### Genie (`genie.vst3`)
+
+A neural instrument you breed: eleven pretrained DDSP instruments (violin, flute, trumpet, saxophone, sung vowels, bassoon, clarinet, trombone, tuba, melodica, sitar)
+synthesised from pitch and loudness by small recurrent networks. Choose a starter, then **Choose** among four bred variants per round (**Distance** sets how far they stray),
+**Back** to undo, **Save** a `.genie` preset. Playing is MIDI with an envelope into the network's loudness input, so soft notes change timbre; up to eight voices or mono legato with
+**Glide**. Use it for solo lines and pads with an acoustic, breathing quality; its sounds are only as tuned as the networks (abrupt legato jumps can dip on violin and flute).
+About 27 % of a core for eight voices. See `plugins/genie/docs/design.md`.
+
 ### NAM (`nam.vst3`)
 
 Plays Neural Amp Modeler captures: load a **`.nam`** model (an amp, pedal or whole rig) and a **`.wav`** cabinet impulse response from the panel. The signal runs **Input gain** (the drive control), a **Noise gate**

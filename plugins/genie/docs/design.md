@@ -1,8 +1,9 @@
 # Genie design notes
 
-Status: phases 0–3 done. The models are verified and committed. The portable DSP core, the
-decoder and the polyphonic instrument engine are tested and built from the root
-`CMakeLists.txt` (`DOWNSPOUT_BUILD_GENIE`). There is no genome, DPF wrapper or UI yet.
+Status: phases 0–4 done. The models are verified and committed. The portable core (DSP,
+decoder, polyphonic instrument engine, genome and `.genie` presets, variation layers L1–L4,
+effect stage, breeder) is tested and built from the root `CMakeLists.txt`
+(`DOWNSPOUT_BUILD_GENIE`). There is no DPF wrapper or UI yet.
 
 ## Purpose
 
@@ -154,17 +155,49 @@ mutation step and enables the deeper layers progressively.
 | L4 weights | Seeded low-rank perturbation `W += σ·‖W‖_F·u·vᵀ/√(mn)` on the output stack and final Dense first; the GRU only at high Distance | Stored as `(layer, seed, rank, σ)`, so presets stay tiny and regenerate exactly. Gives genuinely new timbres, with the highest risk of noise or silence (hence screening). |
 | L5 latent (future) | Train a multi-instrument DDSP autoencoder with a 16-d `z` (`gin/models/ae.gin`) on NSynth; variants sample a neighbourhood of `z`, crossover slerps | The most principled generative route, but it needs training. Not on the critical path. |
 
-**Selecting four.** For each request, generate about 32 candidates from the parent, render a
-2-second probe for each off the audio thread, and compute a small descriptor (spectral centroid,
-odd/even ratio, noisiness, harmonic-envelope MFCCs, attack time). Reject candidates that are
-silent, clip, are non-finite, or sit within a minimum distance of the parent. Then pick four by
-farthest-point sampling among those near the Distance target, so the four differ from the parent
-*and* from each other. Choices are recorded, which later allows biasing mutation toward genes the
-user keeps selecting.
+**Selecting four** (`genie_breeder.hpp`). For each request, generate 32 candidates from the
+parent and render a 2.4-second probe phrase for each off the audio thread: four notes, MIDI 55–72
+at velocities 50–120, then a tail, at 32 kHz. Then:
+- **Descriptor:** level, spectral centroid, spectral flatness in dB (bins floored 60 dB below
+  the frame peak, otherwise every pitched sound reads 0), eight log-band shape values from
+  100 Hz to 12 kHz, attack time, tail energy and stereo width.
+- **Distance:** weighted Euclidean, where 1 is a modest but clear change (6 dB of level, half
+  an octave of centroid, 3 dB of flatness).
+- **Screening:** reject candidates that are non-finite, clip (peak above 1.0), are silent (below
+  −60 dBFS) or are closer than 0.3 to the parent. If too few pass, up to as many again are
+  generated.
+- **Picks:** the target distance is 0.75 + 3.25 × Distance. Candidates within half to twice the
+  target are preferred. The first pick is the one nearest the target; each further pick is the
+  farthest (from its nearest chosen neighbour) from the picks so far.
 
-**Determinism.** Mutation and perturbation use an in-repo PRNG (splitmix64/xoshiro) with its own
-Box–Muller, not `std::normal_distribution`, whose output differs between standard libraries.
-A preset must sound the same on Linux, macOS and Windows; a test pins the perturbed-weight hash.
+Measured: the five starters are 1.4–4.7 apart. Distance 0.1 → 0.9 raises the mean pick distance
+from 1.8 to 3.9. Sixteen candidates take 1.9 s single-threaded, so 32 take about 4 s; a worker
+pool can cut that later. Recording the user's choices, to bias mutation later, is phase 7.
+
+**Mutation** (`mutate()`, Distance d):
+- **Genes:** each conditioning/adapter gene mutates with probability 0.25 + 0.35d, effect genes
+  with 0.15 + 0.2d. The step is a Gaussian of `step × (0.3 + 1.7d)`, reflected into range. At
+  least one engine gene always changes.
+- **L3:** with probability 0.1 + 0.3d a blend with another model starts (amount
+  0.15 … 0.3 + 0.4d). An existing blend's amount drifts; the blend is dropped below 0.05, and
+  its model is swapped with probability 0.1d.
+- **L4:** only above d = 0.3. With probability 0.8(d − 0.3) a rank 1–2 perturbation with σ of
+  0.02 … 0.02 + 0.1d is added; the GRU input kernel is used only above d = 0.7. An existing
+  perturbation is dropped with probability 0.2d.
+- Measured over 400 children: no perturbation at d = 0.1, 61 at d = 0.5 and 245 at d = 1.0
+  (55 of them on the GRU).
+
+**Determinism.** Mutation and perturbation use an in-repo PRNG (`genie_random.hpp`,
+splitmix64 seeding + xoshiro256**, checked against published and independently computed values),
+not `<random>` distributions, whose output differs between standard libraries.
+- **Mutation** uses Box–Muller. Its libm calls do not matter: a preset stores the mutated
+  values, not the mutation's seed.
+- **Weight perturbation** is regenerated from its seed when a preset loads, so its vectors are
+  Irwin–Hall sums (12 uniforms − 6) built from additions only. No libm call can therefore make
+  a preset sound different on another platform. The tests pin sample perturbed weights (within
+  1e-6) rather than a bit hash, to tolerate a compiler's last-bit contraction choices.
+- **Perturbation vectors** are scaled to unit RMS, so a rank-1 change has an RMS of exactly
+  σ·rms(W). This matters most for the 256×1 input layers, where `v` is a single number.
 
 ## Persistence
 
@@ -179,24 +212,45 @@ A preset must sound the same on Linux, macOS and Windows; a test pins the pertur
   "conditioning": { "f0_shift_st": 7.0, "power_offset_db": -6.0, "power_gamma": 1.2 },
   "adapter": { "tilt_db_oct": -1.5, "odd_even": 0.3, "formant_warp": 1.1, "inharmonicity": 0.0004,
                "air": 0.2, "noise_gain_db": 3.0, "noise_tilt_db_oct": 0.0 },
-  "perturbations": [ { "layer": "out_stack.0", "seed": 9182736455, "rank": 1, "sigma": 0.04 } ],
-  "effect": { "reverb_mix": 0.3, "moddelay_mix": 0.0 },
+  "perturbations": [ { "layer": "out_fc", "seed": "00000002235d2a07", "rank": 1, "sigma": 0.04 } ],
+  "effect": { "reverb_mix": 0.3, "reverb_decay_s": 1.5, "mod_mix": 0.0, "tone_db": 0.0 },
   "performance": { "attack_ms": 20, "release_ms": 180, "glide_ms": 0, "voices": 6 },
   "lineage": [ "…sha of ancestor genomes, newest last…" ]
 }
 ```
+
+The keys are generated from one gene table (`geneSpecs()`), which also drives clamping, mutation
+and the tests. Every scalar gene is written, and missing ones load as their defaults.
+- **Perturbation seeds** are written as 16-digit hex strings, because many JSON readers lose
+  integers above 2^53. A plain number is also accepted on load.
+- **Values out of range are clamped.** Perturbations with an unknown layer, a bad seed or σ = 0
+  are dropped.
+- **Saving** writes `name.genie.tmp` and renames it over the target.
+- **Identity:** `genomeId()` is an FNV-1a-64 of the canonical sound JSON, without name, lineage
+  and performance, which do not change the timbre.
 
 A preset references models by name and source hash, which is the same whatever the stored
 precision. If the model is missing or its source hash differs, Genie
 loads nothing, says why in the panel and keeps the current sound. Unknown keys are ignored, and
 a newer `version` refuses to load.
 
-**Plugin state.** `WANT_STATE` + `WANT_FULL_STATE`. State keys hold the parent genome, the four
-current variants, the lineage stack (for Back), the target mode and the preset directory, so a
-reopened project resumes mid-breeding. Performance controls (output, attack, release, tune, glide,
-dry/wet, reverb mix) are ordinary automatable parameters. Preview, Choose, Regenerate and Back are
-integer request counters, because DPF's VST3 bridge drops trigger writes. Slot status (rendering,
-ready, rejected) comes back through output parameters.
+**Plugin state** (as built, phase 5). `WANT_STATE` + `WANT_FULL_STATE`, three keys:
+- `sound`: the live genome as preset JSON. The DSP builds a rig from it; empty means the first
+  installed starter (status output `Default`).
+- `session`: `genie::Session::toJson()` (view, starter window, parent, variants, Back history up
+  to 32 generations, seeds). Saved with the project, so a reopened project or editor resumes
+  mid-breeding; a breed that was running is re-requested with the same seed. Not UI-only, because
+  a UI-only key is not saved while the editor is closed.
+- `preview`: `"<nonce>\n<genome json>"`, `kStateIsOnlyForDSP`, never saved (`getState` returns "").
+  The nonce makes a repeated preview of the same slot a new value.
+
+The buttons (Preview, Choose, More, Regenerate, Back, Save, Load) are UI actions, not parameters:
+they change the UI-owned session and then send `sound`/`session`/`preview` state, so DPF's
+trigger-write problem does not arise. Performance controls (output, ADSR, loudness, velocity,
+tune, bend, glide, voices) and Distance are automatable parameters; Target is a parameter held at
+Instrument until phase 6. Outputs: sound status, preview playing, active voices, peak dBFS.
+Performance parameters are the truth while playing; they are copied into `genome.performance` on
+Save and committed back on Load.
 
 **Files.** Presets default to `~/.config/downspout/genie/presets/` (the platform equivalent
 elsewhere). Models are looked up in the installed bundle's `Resources/models/` and then in a user
@@ -205,10 +259,16 @@ models directory, so new instruments can be added without a rebuild.
 ## Threading
 
 - Audio thread: voices step the decoder once per 50 Hz frame and run the synthesis.
-  It never allocates and never loads anything.
-- Worker thread: candidate generation, screening renders, previews and model loading.
-  Results are published with an atomic pointer swap, and superseded objects are parked until
-  the audio thread releases them (the NAM pattern).
+  It never allocates and never loads anything. A new rig replaces the old one with a 15 ms
+  crossfade (the old rig receives no MIDI while it fades).
+- DSP main thread (`setState`): builds the `Rig` for `sound` and the rendered `PreviewClip` for
+  `preview`, and publishes each with `std::atomic_store` of a `shared_ptr`. Superseded objects are
+  parked in a graveyard until the audio thread releases them (the NAM pattern). Building a rig
+  loads models (cached), so a sound change costs tens of ms on the host's main thread.
+- UI worker thread: breeding (32 candidates, ≈ 4 s, cancellable; progress shown) and descriptor
+  renders for the slot fingerprints. Results are handed back under a mutex and applied in
+  `uiIdle()`; `Session::applyBreed` rejects results for a superseded request. The UI keeps its own
+  `ModelLibrary`, so breeding never touches the DSP's objects.
 - `activate()` and sample-rate changes clear voice and GRU state only. They keep the genomes.
 
 ## Phase 0 findings (2026-11-30)
@@ -313,13 +373,40 @@ models directory, so new instruments can be added without a rebuild.
      articulation (the training f0 came from a pitch tracker and never jumps), not an engine
      fault, so legato leaps on these models have audible "bow changes". Exposing a
      network-f0 slew as a gene or performance control is a phase 4/5 decision after listening.
-4. **Genome, operators, screening, presets, effect stage** (reverb, mod delay, tone, air):
-   determinism across runs, preset round-trip,
-   every gene audibly changes the render, screening rejects silence/clipping/non-finite output,
-   and four variants are mutually distinct.
-5. **DPF wrapper + Magneto-style UI**: target switch, five slot cards (name, harmonic-
-   fingerprint plot, Preview/Choose), More, Distance, Regenerate, Back, Save/Load, performance
-   strip. Then the full new-plugin checklist and screenshot review.
+4. ~~**Genome, operators, screening, presets, effect stage**~~ (done 2026-11-30). 63 core tests,
+   clean under ASan+UBSan.
+   - `genie_genome` (genome, gene table, `.genie` JSON and files, starter lists).
+   - `genie_adapter` (L1, and the L3 output blend). The default adapter is bit-identical to the
+     plain path.
+     - **Air** continues the top learned octave (4–8 kHz) past the model Nyquist, falling 6 dB
+       per octave per partial. 0.5 continues at the learned level and 1.0 is +6 dB. The first
+       design referenced the top four partials, but the violin's can sit 100 dB below that
+       octave, so air was nearly inaudible.
+   - **Instrument:** L2 adds network-only vibrato and a power curve `pw^gamma`. `setBlend()`
+     runs a second decoder per voice. `reset()` now also restarts the noise seeds, so a render
+     is reproducible.
+   - `Model::withPerturbations()` (L4).
+   - `genie_effects`: tone tilt, chorus, and an 8-line FDN reverb.
+     - **Decay** is the low-frequency RT60, measured within 4 % at 44.1/48 kHz. Damping
+       shortens the broadband decay by ~13 %; without damping it is exact.
+     - **Tail:** an 8 s tail reaches exact zero at 35 s; values are flushed as they are
+       written.
+     - **Tone:** the first-order tilt cuts less than it boosts at 8 kHz (−3.9 versus +5.5 dB).
+   - `genie_library`: header-only listing, a cached, hash-checked load, `resolve()` and
+     `applySound()`.
+   - `genie_breeder`: see *Selecting four*.
+   - **Every gene audibly changes the render.** The weakest is noise gain on the violin
+     (relative change 0.07), because its noise share is small.
+5. ~~**DPF wrapper + Magneto-style UI**~~ (done 2026-12-01): target switch, five slot cards
+   (name, character or lineage, the genes that moved most, an 8-band fingerprint of the probe
+   render with brightness/noisiness/attack, Preview/Choose), More, Distance, Regenerate, Back,
+   Save/Load (DPF file browser, `.genie`), performance panel with voice count and peak meter.
+   Models are found in `genie.vst3/Contents/Resources/models`, then
+   `~/.vst3/genie-data/models`, then (standalone builds only) the source tree.
+   Driven on Xvfb: choose starter → breed (≈ 12 s at 32 candidates in the Release standalone
+   including descriptors) → preview (meter moves) → choose variant → Back restores the previous
+   generation. Remaining: the new-plugin checklist (shared install/release glue needs approval)
+   and a host test (save, reopen, editor close/reopen).
 6. **Effect mode**: 16 kHz decimator, port of the micro pitch model, reported latency (≥ one
    1024-sample frame at 16 kHz, i.e. 64 ms, plus the decimator), dry/wet.
 7. **Future**: L5 latent model training script; user-preference-biased mutation.

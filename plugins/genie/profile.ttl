@@ -1,0 +1,87 @@
+@prefix trn:  <http://purl.org/stuff/transmissions/> .
+@prefix dsp:  <http://purl.org/stuff/transmissions/plugins/downspout/> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix foaf: <http://xmlns.com/foaf/0.1/> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+@prefix pu:   <http://purl.org/stuff/plugin-universe/> .
+
+dsp:genie a trn:PluginProfile ;
+    rdfs:label "Genie" ;
+    rdfs:comment "DDSP neural instrument breeder: choose one of the pretrained DDSP-VST instruments, then breed it, four variants per round, with presets saved as .genie files." ;
+    trn:bundleName "genie.vst3" ;
+    trn:vendor "danja" ;
+    foaf:homepage <https://danja.github.io/downspout/plugins/genie/> ;
+    trn:role trn:Instrument ;
+    trn:accepts trn:Midi ;
+    trn:produces trn:Audio ;
+    pu:supportedPlatform pu:Windows, pu:MacOS, pu:Linux .
+
+dsp:genie trn:hasParameter [
+    trn:symbol "output" ; trn:label "Output" ;
+    trn:minimum -60.0 ; trn:maximum 12.0 ; trn:default -6.0 ;
+    rdfs:comment "Output level in dB"
+], [
+    trn:symbol "attack" ; trn:label "Attack" ;
+    trn:minimum 1.0 ; trn:maximum 2000.0 ; trn:default 40.0 ;
+    rdfs:comment "Envelope attack in ms (logarithmic); the envelope drives the network's loudness input"
+], [
+    trn:symbol "decay" ; trn:label "Decay" ;
+    trn:minimum 1.0 ; trn:maximum 4000.0 ; trn:default 200.0 ;
+    rdfs:comment "Envelope decay in ms (logarithmic)"
+], [
+    trn:symbol "sustain" ; trn:label "Sustain" ;
+    trn:minimum 0.0 ; trn:maximum 1.0 ; trn:default 0.8 ;
+    rdfs:comment "Envelope sustain level"
+], [
+    trn:symbol "release" ; trn:label "Release" ;
+    trn:minimum 5.0 ; trn:maximum 5000.0 ; trn:default 250.0 ;
+    rdfs:comment "Envelope release in ms (logarithmic)"
+], [
+    trn:symbol "loudness" ; trn:label "Loudness" ;
+    trn:minimum -40.0 ; trn:maximum 0.0 ; trn:default -10.0 ;
+    rdfs:comment "Peak loudness fed to the network in dB; changes timbre as well as level"
+], [
+    trn:symbol "velocity" ; trn:label "Velocity" ;
+    trn:minimum 0.0 ; trn:maximum 1.0 ; trn:default 0.6 ;
+    rdfs:comment "Velocity range (0 = every note at full loudness, 1 = 30 dB)"
+], [
+    trn:symbol "tune" ; trn:label "Tune" ;
+    trn:minimum -100.0 ; trn:maximum 100.0 ; trn:default 0.0 ;
+    rdfs:comment "Fine tune in cents"
+], [
+    trn:symbol "bend_range" ; trn:label "Bend range" ;
+    trn:minimum 0.0 ; trn:maximum 24.0 ; trn:default 2.0 ;
+    rdfs:comment "Pitch bend range in semitones (integer)"
+], [
+    trn:symbol "glide" ; trn:label "Glide" ;
+    trn:minimum 0.0 ; trn:maximum 2000.0 ; trn:default 0.0 ;
+    rdfs:comment "Portamento time in ms; 0 = off"
+], [
+    trn:symbol "voices" ; trn:label "Voices" ;
+    trn:minimum 1.0 ; trn:maximum 8.0 ; trn:default 6.0 ;
+    rdfs:comment "Polyphony; 1 = mono legato (integer)"
+], [
+    trn:symbol "distance" ; trn:label "Distance" ;
+    trn:minimum 0.0 ; trn:maximum 1.0 ; trn:default 0.5 ;
+    rdfs:comment "How far bred variants stray from the parent (subtle to wild)"
+], [
+    trn:symbol "target" ; trn:label "Target" ;
+    trn:minimum 0.0 ; trn:maximum 1.0 ; trn:default 0.0 ;
+    rdfs:comment "0=Instrument 1=Effect (effect mode not built yet; held at Instrument)"
+], [
+    trn:symbol "sound_status" ; trn:label "Sound status" ;
+    trn:minimum 0.0 ; trn:maximum 2.0 ; trn:default 0.0 ;
+    rdfs:comment "Output: 0=default starter 1=loaded 2=error"
+], [
+    trn:symbol "preview_playing" ; trn:label "Preview playing" ;
+    trn:minimum 0.0 ; trn:maximum 1.0 ; trn:default 0.0 ;
+    rdfs:comment "Output: 1 while a preview phrase plays"
+], [
+    trn:symbol "active_voices" ; trn:label "Active voices" ;
+    trn:minimum 0.0 ; trn:maximum 8.0 ; trn:default 0.0 ;
+    rdfs:comment "Output: sounding voices"
+], [
+    trn:symbol "output_peak" ; trn:label "Output peak" ;
+    trn:minimum -90.0 ; trn:maximum 6.0 ; trn:default -90.0 ;
+    rdfs:comment "Output: peak level in dBFS"
+] .
