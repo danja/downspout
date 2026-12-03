@@ -29,6 +29,7 @@ inline constexpr std::size_t kMaxHistory = 32;
 struct BreedRequest {
     std::uint64_t id = 0;
     Genome parent;
+    std::optional<Genome> crossParent;   // set when choosePair() was used
     std::uint64_t seed = 1;
 };
 
@@ -47,12 +48,14 @@ public:
     bool hasParent() const { return hasParent_; }
     std::size_t historyDepth() const { return history_.size(); }
 
-    void choose(int slot);        // starter -> parent; variant -> new parent (parent kept in history)
-    void more();                  // next five starters (Starters view)
-    void regenerate();            // fresh variants of the same parent
-    void back();                  // previous generation, or the starters from the first one
-    void load(const Genome& g);   // a preset becomes the parent
+    void choose(int slot);               // starter -> parent; variant -> new parent (parent kept in history)
+    void choosePair(int slotA, int slotB);  // Starters view: cross two starters into one parent
+    void more();                         // next five starters (Starters view)
+    void regenerate();                   // fresh variants of the same parent
+    void back();                         // previous generation, or the starters from the first one
+    void load(const Genome& g);          // a preset becomes the parent
 
+    bool hasCrossParent() const { return crossParent_.has_value(); }
     std::optional<BreedRequest> pendingBreed() const;
     // Returns false (and changes nothing) for a stale or unknown request id.
     bool applyBreed(std::uint64_t id, const std::vector<Genome>& variants);
@@ -77,6 +80,7 @@ private:
     std::vector<Genome> starters_;
     bool hasParent_ = false;
     Genome parent_;
+    std::optional<Genome> crossParent_;   // set while breeding from two parents
     std::vector<Genome> variants_;
     std::vector<Generation> history_;
     std::uint64_t nextSeed_ = 1;

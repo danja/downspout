@@ -85,6 +85,7 @@ void Session::choose(int i)
         return;
     if (view_ == View::Starters) {
         parent_ = *g;
+        crossParent_.reset();
         hasParent_ = true;
         history_.clear();
         view_ = View::Breeding;
@@ -98,6 +99,27 @@ void Session::choose(int i)
     if (history_.size() > kMaxHistory)
         history_.erase(history_.begin());
     parent_ = chosen;
+    crossParent_.reset();   // variants breed as single parents
+    requestBreed();
+}
+
+void Session::choosePair(int a, int b)
+{
+    if (view_ != View::Starters)
+        return;
+    const Genome* ga = slot(a);
+    const Genome* gb = slot(b);
+    if (!ga || !gb || a == b)
+        return;
+    // Parent is a 50/50 blend of the two starters, so it plays immediately.
+    parent_ = *ga;
+    parent_.blend = gb->base;
+    parent_.blendAmount = 0.5f;
+    parent_.name = ga->name + " x " + gb->name;
+    crossParent_ = *gb;
+    hasParent_ = true;
+    history_.clear();
+    view_ = View::Breeding;
     requestBreed();
 }
 
@@ -121,6 +143,7 @@ void Session::back()
         return;
     breedPending_ = false;
     ++requestId_;   // any breed still running is now stale
+    crossParent_.reset();
     if (history_.empty()) {
         view_ = View::Starters;   // the parent stays the live sound
         variants_.clear();
@@ -139,6 +162,7 @@ void Session::load(const Genome& g)
             history_.erase(history_.begin());
     }
     parent_ = g;
+    crossParent_.reset();   // a loaded preset breeds as a single parent
     hasParent_ = true;
     view_ = View::Breeding;
     requestBreed();
@@ -148,7 +172,7 @@ std::optional<BreedRequest> Session::pendingBreed() const
 {
     if (!breedPending_ || view_ != View::Breeding)
         return std::nullopt;
-    return BreedRequest{requestId_, parent_, pendingSeed_};
+    return BreedRequest{requestId_, parent_, crossParent_, pendingSeed_};
 }
 
 bool Session::applyBreed(std::uint64_t id, const std::vector<Genome>& variants)
@@ -172,6 +196,8 @@ std::string Session::toJson() const
     j["pending_seed"] = pendingSeed_;
     if (hasParent_)
         j["parent"] = genomeObject(parent_);
+    if (crossParent_)
+        j["cross_parent"] = genomeObject(*crossParent_);
     json vs = json::array();
     for (const Genome& g : variants_)
         vs.push_back(genomeObject(g));
@@ -207,6 +233,12 @@ bool Session::fromJson(const std::string& text)
     s.hasParent_ = j.contains("parent") && genomeFrom(j["parent"], s.parent_);
     if (!s.hasParent_)
         s.view_ = View::Starters;
+    s.crossParent_.reset();
+    if (s.hasParent_ && j.contains("cross_parent")) {
+        Genome cp;
+        if (genomeFrom(j["cross_parent"], cp))
+            s.crossParent_ = std::move(cp);
+    }
     auto readList = [](const json& arr, std::vector<Genome>& out) {
         out.clear();
         if (!arr.is_array())

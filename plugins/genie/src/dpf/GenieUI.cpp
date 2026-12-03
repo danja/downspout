@@ -175,14 +175,30 @@ protected:
     {
         message_.clear();
         if (id >= kChoose0 && id < kChoose0 + genie::kSlots) {
-            session_.choose(id - kChoose0);
+            const int slot = id - kChoose0;
+            if (session_.view() == genie::Session::View::Starters) {
+                if (crossFirstSlot_ < 0) {
+                    // First click: select as primary; wait for confirmation or cross-partner.
+                    crossFirstSlot_ = slot;
+                } else if (crossFirstSlot_ == slot) {
+                    // Second click on the same slot: single-parent breed.
+                    session_.choose(slot);
+                    crossFirstSlot_ = -1;
+                } else {
+                    // Second click on a different slot: cross-breed.
+                    session_.choosePair(crossFirstSlot_, slot);
+                    crossFirstSlot_ = -1;
+                }
+            } else {
+                session_.choose(slot);
+            }
         } else if (id >= kPreview0 && id < kPreview0 + genie::kSlots) {
             preview(id - kPreview0);
         } else {
             switch (id) {
-            case kMore: session_.more(); break;
+            case kMore: session_.more(); crossFirstSlot_ = -1; break;
             case kRegenerate: session_.regenerate(); break;
-            case kBack: session_.back(); break;
+            case kBack: session_.back(); crossFirstSlot_ = -1; break;
             case kSave: browse(true); break;
             case kLoad: browse(false); break;
             default: break;
@@ -391,6 +407,9 @@ private:
                 o.candidates = kCandidates;
                 o.cancel = &cancel_;
                 o.progress = &progress_;
+                // crossParent must outlive the breed() call; store it here on the stack.
+                std::optional<genie::Genome> crossParentCopy = breed->crossParent;
+                o.secondParent = crossParentCopy ? &(*crossParentCopy) : nullptr;
                 const genie::BreedResult r = genie::breed(breed->parent, library_, o);
                 breeding_.store(false);
                 if (!r.ok && r.error == "cancelled")
@@ -464,9 +483,16 @@ private:
             status = message_;
         else if (session_.pendingBreed())
             status = fmt("Breeding: %.0f of ", progress_.load()) + std::to_string(kCandidates) + " candidates rendered and screened...";
-        else if (starters)
-            status = library_.entries().empty() ? "No models found: install Genie's models with the plugin."
-                                                : "Preview a starter, then Choose it. More shows the other instruments.";
+        else if (starters) {
+            if (crossFirstSlot_ >= 0 && session_.slot(crossFirstSlot_)) {
+                const std::string first = session_.slot(crossFirstSlot_)->name;
+                status = first + " selected. Click it again to breed from it alone, or click another to cross-breed.";
+            } else {
+                status = library_.entries().empty()
+                    ? "No models found: install Genie's models with the plugin."
+                    : "Click a starter to select it, then click it again to breed, or click another to cross-breed the two.";
+            }
+        }
         else
             status = "Live sound: " + session_.live().name + ". Regenerate for four others; Back undoes a choice.";
         label(x, b.y + b.h - 26.0f, status.c_str(), message_.empty(), 12.0f);
@@ -479,9 +505,10 @@ private:
         const auto& t = theme();
         const bool starters = session_.view() == genie::Session::View::Starters;
         const bool parent = !starters && i == 0;
+        const bool crossFirst = starters && i == crossFirstSlot_;
         const genie::Genome* g = session_.slot(i);
         const std::string title = starters ? "STARTER " + std::to_string(i + 1) : parent ? "PARENT (LIVE)" : "VARIANT " + std::to_string(i);
-        const kit::Accent accent = parent ? kParentAccent : kSlotAccent;
+        const kit::Accent accent = (parent || crossFirst) ? kParentAccent : kSlotAccent;
         drawPanel(b, title.c_str(), accent);
         const float x = b.x + 12.0f, w = b.w - 24.0f;
         if (!g) {
@@ -521,10 +548,13 @@ private:
         const float bw = (w - 8.0f) * 0.5f;
         const bool playing = shownPlaying_ && previewSlot_ == i && previewGenomeId_ == genie::genomeId(*g);
         drawButton(kPreview0 + i, playing ? "Playing" : "Preview", {x, by, bw, 28.0f}, kPlayAccent, playing);
-        if (!parent)
-            drawButton(kChoose0 + i, "Choose", {x + bw + 8.0f, by, bw, 28.0f}, accent);
-        else
-            label(x + bw + 8.0f + bw * 0.5f, by + 14.0f, "breeding from this", true, 11.0f, ALIGN_CENTER | ALIGN_MIDDLE);
+        if (!parent) {
+            const char* chooseLabel = crossFirst ? "Choose" : (crossFirstSlot_ >= 0 && starters ? "Cross with" : "Choose");
+            drawButton(kChoose0 + i, chooseLabel, {x + bw + 8.0f, by, bw, 28.0f}, accent);
+        } else {
+            label(x + bw + 8.0f + bw * 0.5f, by + 14.0f, session_.hasCrossParent() ? "cross-breeding" : "breeding from this",
+                  true, 11.0f, ALIGN_CENTER | ALIGN_MIDDLE);
+        }
     }
 
     // Eight log bands (100 Hz - 12 kHz) of the probe render, plus brightness, noise and attack.
@@ -615,6 +645,7 @@ private:
     std::map<std::string, genie::Descriptor> descriptors_;
     std::map<std::string, bool> queued_;
     int previewNonce_ = 0, previewSlot_ = -1;
+    int crossFirstSlot_ = -1;   // starters view: index of the first-chosen slot for a cross
     std::string previewGenomeId_;
     bool savingPreset_ = false;
     std::string presetDir_, defaultName_;

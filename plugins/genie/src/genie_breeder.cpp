@@ -297,6 +297,62 @@ Genome mutate(const Genome& parent, float distance, Rng& rng, const std::vector<
     return g;
 }
 
+Genome crossbreed(const Genome& a, const Genome& b, float distance, Rng& rng,
+                  const std::vector<ModelRef>& catalog)
+{
+    const double d = std::clamp(static_cast<double>(distance), 0.0, 1.0);
+
+    // Randomly assign which genome is the base and which is the blend.
+    const bool aFirst = rng.uniform() < 0.5;
+    Genome g = aFirst ? a : b;
+    const Genome& secondary = aFirst ? b : a;
+
+    // Set up blend (unless both parents share the same base model).
+    if (g.base != secondary.base) {
+        g.blend = secondary.base;
+        g.blendAmount = static_cast<float>(rng.uniform(0.25, 0.75));
+    }
+
+    // Per-gene uniform crossover: each gene is a Uniform(0,1)-weighted average of a and b.
+    for (const GeneSpec& s : geneSpecs()) {
+        const float t = static_cast<float>(rng.uniform());
+        float v = t * (a.*s.member) + (1.0f - t) * (b.*s.member);
+        if (s.integer)
+            v = std::round(v);
+        g.*s.member = v;
+    }
+
+    // Light per-gene mutation for variety among candidates.
+    const double sigma = 0.3 + 0.7 * d;
+    for (const GeneSpec& s : geneSpecs()) {
+        const double p = s.layer == GeneLayer::Effect ? 0.1 + 0.1 * d : 0.15 + 0.2 * d;
+        if (rng.uniform() < p)
+            mutateGene(g, s, sigma, rng);
+    }
+
+    // L4 perturbations: start fresh, add one at higher distance.
+    g.perturbations.clear();
+    if (d > 0.3 && rng.uniform() < 0.4 * (d - 0.3)) {
+        const auto& layers = perturbableLayers();
+        const std::size_t choices = d > 0.7 ? layers.size() : layers.size() - 1;
+        Perturbation p;
+        p.layer = layers[rng.below(choices)];
+        p.seed = rng.next();
+        p.rank = 1 + static_cast<int>(rng.below(2));
+        p.sigma = static_cast<float>(rng.uniform(0.02, 0.02 + 0.1 * d));
+        g.perturbations.push_back(p);
+    }
+
+    // Lineage from both parents.
+    g.lineage.clear();
+    g.lineage.push_back(genomeId(a));
+    g.lineage.push_back(genomeId(b));
+
+    (void)catalog;  // reserved: could bias toward catalog models in a future revision
+    clampGenome(g);
+    return g;
+}
+
 std::vector<Genome> BreedResult::variants() const
 {
     std::vector<Genome> out;
@@ -346,7 +402,10 @@ BreedResult breed(const Genome& parent, ModelLibrary& library, const BreedOption
         std::uint64_t st = options.seed + static_cast<std::uint64_t>(i);
         Rng rng(splitmix64(st));
         Candidate c;
-        c.genome = mutate(parent, d, rng, catalog);
+        if (options.secondParent)
+            c.genome = crossbreed(parent, *options.secondParent, d, rng, catalog);
+        else
+            c.genome = mutate(parent, d, rng, catalog);
         c.genome.name = familyName(parent.name) + " #" + genomeId(c.genome).substr(0, 4);
         ResolvedSound sound;
         std::string err;

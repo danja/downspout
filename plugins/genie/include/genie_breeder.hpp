@@ -69,6 +69,15 @@ double descriptorDistance(const Descriptor& a, const Descriptor& b);
 // The base model and performance are inherited; lineage gains the parent's id.
 Genome mutate(const Genome& parent, float distance, Rng& rng, const std::vector<ModelRef>& catalog);
 
+// A hybrid of two parents. distance 0..1:
+//  - base/blend are assigned randomly (50/50) from a and b; blendAmount ~ Uniform(0.25, 0.75);
+//  - each scalar gene is a Uniform(0,1)-weighted average of a and b's value;
+//  - light per-gene mutation on top (probability 0.15 + 0.2 d, sigma 0.3 + 0.7 d);
+//  - L4 above d = 0.3: with probability 0.4 (d - 0.3) one perturbation is added.
+// Lineage carries both parent ids; performance comes from the primary parent.
+Genome crossbreed(const Genome& a, const Genome& b, float distance, Rng& rng,
+                  const std::vector<ModelRef>& catalog);
+
 struct BreedOptions {
     float distance = 0.5f;          // 0..1, the panel's Distance knob
     std::uint64_t seed = 1;         // Regenerate = a new seed
@@ -77,6 +86,7 @@ struct BreedOptions {
     double probeRate = 32000.0;
     const std::atomic<bool>* cancel = nullptr;   // checked between candidates
     std::atomic<int>* progress = nullptr;        // candidates finished so far (for the panel)
+    const Genome* secondParent = nullptr;        // if set, use crossbreed() instead of mutate()
 };
 
 struct Candidate {
