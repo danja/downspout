@@ -40,6 +40,8 @@ public:
         effectEngine_.prepare(getSampleRate(), block);
         engine_.setPerformance(genie::performanceFromParams(values_.data()));
         effectEngine_.setPerformance(genie::performanceFromParams(values_.data()));
+        scratchL_.resize(block);
+        scratchR_.resize(block);
         loadSound();
     }
 
@@ -140,6 +142,8 @@ protected:
         const std::size_t block = std::max<std::size_t>(newBufferSize, 512);
         engine_.prepare(getSampleRate(), block);
         effectEngine_.prepare(getSampleRate(), block);
+        scratchL_.resize(newBufferSize);
+        scratchR_.resize(newBufferSize);
     }
 
     void sampleRateChanged(double newSampleRate) override
@@ -155,9 +159,9 @@ protected:
     {
         engine_.reset();
         effectEngine_.reset();
+        // Report current latency to the host.
         const bool effectMode = values_[genie::kParamTarget] >= 0.5f;
         setLatency(effectMode ? static_cast<uint32_t>(effectEngine_.latencySamples()) : 0);
-        reportedEffectMode_ = effectMode;
     }
 
     void run(const float** inputs, float** outputs, uint32_t frames,
@@ -189,10 +193,13 @@ protected:
         }
 
         const bool effectMode = pending_[genie::kParamTarget].load() >= 0.5f;
-        if (effectMode != reportedEffectMode_) {
-            setLatency(effectMode ? static_cast<uint32_t>(effectEngine_.latencySamples()) : 0);
-            reportedEffectMode_ = effectMode;
-        }
+
+        // On mode transitions, reset the engine that is becoming idle.
+        if (effectMode && !runEffectMode_)
+            engine_.reset();
+        else if (!effectMode && runEffectMode_)
+            effectEngine_.reset();
+        runEffectMode_ = effectMode;
 
         if (effectMode) {
             // Effect mode: pitch-track audio input.
@@ -205,7 +212,15 @@ protected:
                 std::fill(outputs[0], outputs[0] + frames, 0.0f);
                 std::fill(outputs[1], outputs[1] + frames, 0.0f);
             }
-            previewPlaying_.store(false);
+            // Mix in any active preview (previews play through the instrument engine).
+            if (engine_.previewPlaying()) {
+                engine_.process(scratchL_.data(), scratchR_.data(), frames, nullptr, 0);
+                for (std::uint32_t i = 0; i < frames; ++i) {
+                    outputs[0][i] += scratchL_[i];
+                    outputs[1][i] += scratchR_[i];
+                }
+            }
+            previewPlaying_.store(engine_.previewPlaying());
             activeVoices_.store(effectEngine_.activeVoices());
             peakDb_.store(effectEngine_.peakDb());
         } else {
@@ -311,7 +326,9 @@ private:
     std::string soundJson_, sessionJson_;
     std::array<genie::MidiEvent, 512> events_ {};
 
-    bool reportedEffectMode_ = false;
+    std::vector<float> scratchL_, scratchR_;
+    bool runEffectMode_ = false;
+
     std::atomic<int> soundStatus_ {genie::kSoundDefault};
     std::atomic<bool> previewPlaying_ {false};
     std::atomic<int> activeVoices_ {0};
