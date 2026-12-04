@@ -27,6 +27,7 @@ namespace {
 
 constexpr kit::Accent kTargetAccent {120, 98, 160};   // violet
 constexpr kit::Accent kBreedAccent {176, 120, 52};    // amber
+constexpr kit::Accent kMutateAccent {80, 148, 164};   // steel blue
 constexpr kit::Accent kSlotAccent {72, 126, 150};     // teal
 constexpr kit::Accent kParentAccent {168, 82, 70};    // red: the live sound
 constexpr kit::Accent kPlayAccent {82, 132, 100};     // green
@@ -143,7 +144,7 @@ public:
 
 protected:
     enum Action {
-        kMore = 1, kRegenerate, kBack, kSave, kLoad, kShuffle, kPrev,
+        kMore = 1, kRegenerate, kBack, kSave, kLoad, kShuffle, kPrev, kMutate,
         kChoose0 = 10,
         kPreview0 = 20,
     };
@@ -197,6 +198,19 @@ protected:
             case kBack: session_.back(); crossFirstSlot_ = -1; break;
             case kSave: browse(true); break;
             case kLoad: browse(false); break;
+            case kMutate: {
+                if (session_.hasParent()) {
+                    std::vector<genie::ModelRef> catalog;
+                    for (const genie::LibraryEntry& e : library_.entries())
+                        catalog.push_back(e.ref);
+                    genie::Rng rng(nextMutateSeed_++);
+                    genie::Genome mutated = genie::mutate(session_.live(),
+                                                          value(genie::kParamDistance),
+                                                          rng, catalog);
+                    session_.load(mutated);
+                }
+                break;
+            }
             default: break;
             }
         }
@@ -274,8 +288,11 @@ protected:
         drawHeader("Genie", "DDSP instrument breeder",
                    "Pick a neural instrument, then breed it: each round offers four variants of the sound you choose.");
         const float x = 24.0f, w = width - 48.0f;
+        constexpr float kMutateW = 192.0f;
+        const float breedW = w - 312.0f - 12.0f - kMutateW;
         drawTargetPanel({x, 108.0f, 300.0f, 116.0f});
-        drawBreedPanel({x + 312.0f, 108.0f, w - 312.0f, 116.0f});
+        drawBreedPanel({x + 312.0f, 108.0f, breedW, 116.0f});
+        drawMutatePanel({x + 312.0f + breedW + 12.0f, 108.0f, kMutateW, 116.0f});
         const float gap = 12.0f;
         const float cw = (w - gap * (genie::kSlots - 1)) / genie::kSlots;
         for (int i = 0; i < genie::kSlots; ++i)
@@ -468,9 +485,9 @@ private:
         const float x = b.x + 14.0f, y = b.y + 42.0f;
         const float d = value(genie::kParamDistance);
         const char* feel = d < 0.25f ? "subtle" : d < 0.6f ? "moderate" : d < 0.85f ? "bold" : "wild";
-        drawSlider(genie::kParamDistance, "Distance", fmt("%.2f  ", d).append(feel).c_str(), {x, y, 220.0f, 34.0f}, kBreedAccent);
+        drawSlider(genie::kParamDistance, "Distance", fmt("%.2f  ", d).append(feel).c_str(), {x, y, 160.0f, 34.0f}, kBreedAccent);
 
-        float bx = x + 240.0f;
+        float bx = x + 180.0f;
         const float by = y + 2.0f, bh = 28.0f;
         if (starters) {
             drawButton(kPrev, "< Prev", {bx, by, 68.0f, bh}, kBreedAccent);
@@ -515,6 +532,23 @@ private:
         label(x, b.y + b.h - 26.0f, status.c_str(), message_.empty(), 12.0f);
         if (value(genie::kParamSoundStatus) > 1.5f)
             label(right, b.y + b.h - 26.0f, "the live sound could not be loaded", false, 11.0f, ALIGN_RIGHT | ALIGN_TOP);
+    }
+
+    void drawMutatePanel(const Rect b)
+    {
+        drawPanel(b, "MUTATE", kMutateAccent, "one-step variation");
+        const float x = b.x + 14.0f, w = b.w - 28.0f;
+        const bool canMutate = session_.hasParent();
+        if (canMutate) {
+            const std::string name = session_.live().name;
+            label(x, b.y + 50.0f, ("From: " + name).c_str(), true, 11.0f);
+            label(x, b.y + 63.0f, "Uses the Distance setting.", true, 11.0f);
+        } else {
+            label(x, b.y + 56.0f, "Choose a sound to", false, 11.0f);
+            label(x, b.y + 69.0f, "enable mutation.", false, 11.0f);
+        }
+        if (canMutate)
+            drawButton(kMutate, "Mutate", {x, b.y + 80.0f, w, 28.0f}, kMutateAccent);
     }
 
     void drawSlot(int i, const Rect b)
@@ -663,6 +697,7 @@ private:
     std::map<std::string, bool> queued_;
     int previewNonce_ = 0, previewSlot_ = -1;
     int crossFirstSlot_ = -1;   // starters view: index of the first-chosen slot for a cross
+    std::uint64_t nextMutateSeed_ = 1;
     std::string previewGenomeId_;
     bool savingPreset_ = false;
     std::string presetDir_, defaultName_;
