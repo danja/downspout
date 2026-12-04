@@ -131,6 +131,15 @@ void Session::more()
     starters_ = starterWindow();
 }
 
+void Session::prev()
+{
+    if (view_ != View::Starters || catalog_.empty())
+        return;
+    const std::size_t n = catalog_.size();
+    starterOffset_ = (starterOffset_ + n - kSlots % n) % n;
+    starters_ = starterWindow();
+}
+
 void Session::shuffle()
 {
     if (view_ != View::Starters || catalog_.empty())

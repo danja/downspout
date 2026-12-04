@@ -143,7 +143,7 @@ public:
 
 protected:
     enum Action {
-        kMore = 1, kRegenerate, kBack, kSave, kLoad, kShuffle,
+        kMore = 1, kRegenerate, kBack, kSave, kLoad, kShuffle, kPrev,
         kChoose0 = 10,
         kPreview0 = 20,
     };
@@ -191,6 +191,7 @@ protected:
         } else {
             switch (id) {
             case kMore: session_.more(); crossFirstSlot_ = -1; break;
+            case kPrev: session_.prev(); crossFirstSlot_ = -1; break;
             case kShuffle: session_.shuffle(); crossFirstSlot_ = -1; break;
             case kRegenerate: session_.regenerate(); break;
             case kBack: session_.back(); crossFirstSlot_ = -1; break;
@@ -472,9 +473,11 @@ private:
         float bx = x + 240.0f;
         const float by = y + 2.0f, bh = 28.0f;
         if (starters) {
-            drawButton(kMore, "More", {bx, by, 72.0f, bh}, kBreedAccent);
-            bx += 80.0f;
-            drawButton(kShuffle, "Shuffle", {bx, by, 86.0f, bh}, kBreedAccent);
+            drawButton(kPrev, "< Prev", {bx, by, 68.0f, bh}, kBreedAccent);
+            bx += 76.0f;
+            drawButton(kMore, "More >", {bx, by, 68.0f, bh}, kBreedAccent);
+            bx += 76.0f;
+            drawButton(kShuffle, "Shuffle", {bx, by, 76.0f, bh}, kBreedAccent);
         } else {
             drawButton(kRegenerate, "Regenerate", {bx, by, 104.0f, bh}, kBreedAccent);
             bx += 112.0f;
@@ -494,9 +497,15 @@ private:
                 const std::string first = session_.slot(crossFirstSlot_)->name;
                 status = first + " selected. Click it again to breed from it alone, or click another to cross-breed.";
             } else {
-                status = library_.entries().empty()
-                    ? "No models found: install Genie's models with the plugin."
-                    : "Click a starter to select it, then click it again to breed, or click another to cross-breed the two.";
+                if (library_.entries().empty()) {
+                    status = "No models found: install Genie's models with the plugin.";
+                } else {
+                    const std::size_t total = session_.catalogSize();
+                    const std::size_t first = session_.starterOffset() + 1;
+                    const std::size_t last = std::min(session_.starterOffset() + genie::kSlots, total);
+                    status = std::to_string(first) + "–" + std::to_string(last) + " of "
+                           + std::to_string(total) + " models.  Click to select; click again or click two to cross-breed.";
+                }
             }
         }
         else if (effectMode)
