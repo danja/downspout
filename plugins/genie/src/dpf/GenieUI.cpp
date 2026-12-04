@@ -143,7 +143,7 @@ public:
 
 protected:
     enum Action {
-        kMore = 1, kRegenerate, kBack, kSave, kLoad,
+        kMore = 1, kRegenerate, kBack, kSave, kLoad, kShuffle,
         kChoose0 = 10,
         kPreview0 = 20,
     };
@@ -160,14 +160,8 @@ protected:
         repaint();
     }
 
-    // Effect mode is not built yet (design phase 6): keep Target on Instrument and say so.
     void sendValue(const std::uint32_t parameter, const float v) override
     {
-        if (parameter == genie::kParamTarget && v >= 0.5f) {
-            setValue(genie::kParamTarget, 0.0f);
-            message_ = "Effect mode is not built yet: Genie is an instrument for now.";
-            return;
-        }
         setParameterValue(parameter, v);
     }
 
@@ -197,6 +191,7 @@ protected:
         } else {
             switch (id) {
             case kMore: session_.more(); crossFirstSlot_ = -1; break;
+            case kShuffle: session_.shuffle(); crossFirstSlot_ = -1; break;
             case kRegenerate: session_.regenerate(); break;
             case kBack: session_.back(); crossFirstSlot_ = -1; break;
             case kSave: browse(true); break;
@@ -452,13 +447,22 @@ private:
         const float x = b.x + 14.0f, w = b.w - 28.0f;
         static constexpr const char* kTargets[] = {"Instrument", "Effect"};
         drawSegments(genie::kParamTarget, kTargets, 2, {x, b.y + 44.0f, w, 28.0f}, kTargetAccent);
-        label(x, b.y + 82.0f, "Instrument: MIDI plays the live sound.", true, 11.0f);
-        label(x, b.y + 96.0f, "Effect (audio in): not built yet.", true, 11.0f);
+        const bool effectMode = value(genie::kParamTarget) >= 0.5f;
+        if (effectMode) {
+            const float dw = value(genie::kParamDryWet);
+            drawSlider(genie::kParamDryWet, "Dry / Wet",
+                       fmt("%.0f %%", dw * 100.0).c_str(),
+                       {x, b.y + 80.0f, w, 28.0f}, kTargetAccent);
+        } else {
+            label(x, b.y + 82.0f, "MIDI plays the live sound.", true, 11.0f);
+            label(x, b.y + 96.0f, "Effect (audio in): route audio through Genie.", true, 11.0f);
+        }
     }
 
     void drawBreedPanel(const Rect b)
     {
         const bool starters = session_.view() == genie::Session::View::Starters;
+        const bool effectMode = value(genie::kParamTarget) >= 0.5f;
         drawPanel(b, "BREED", kBreedAccent, starters ? "choose a starting instrument" : "choose a variant to breed from it");
         const float x = b.x + 14.0f, y = b.y + 42.0f;
         const float d = value(genie::kParamDistance);
@@ -468,7 +472,9 @@ private:
         float bx = x + 240.0f;
         const float by = y + 2.0f, bh = 28.0f;
         if (starters) {
-            drawButton(kMore, "More", {bx, by, 86.0f, bh}, kBreedAccent);
+            drawButton(kMore, "More", {bx, by, 72.0f, bh}, kBreedAccent);
+            bx += 80.0f;
+            drawButton(kShuffle, "Shuffle", {bx, by, 86.0f, bh}, kBreedAccent);
         } else {
             drawButton(kRegenerate, "Regenerate", {bx, by, 104.0f, bh}, kBreedAccent);
             bx += 112.0f;
@@ -493,6 +499,8 @@ private:
                     : "Click a starter to select it, then click it again to breed, or click another to cross-breed the two.";
             }
         }
+        else if (effectMode)
+            status = "Effect mode: audio in is re-synthesised as " + session_.live().name + ". Adjust Dry/Wet in the Target panel.";
         else
             status = "Live sound: " + session_.live().name + ". Regenerate for four others; Back undoes a choice.";
         label(x, b.y + b.h - 26.0f, status.c_str(), message_.empty(), 12.0f);

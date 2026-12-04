@@ -31,6 +31,7 @@ enum ParamId : std::uint32_t {
     kParamVoices,
     kParamDistance,
     kParamTarget,
+    kParamDryWet,          // 0 = dry (pass-through), 1 = fully wet; effect mode only
     // outputs
     kParamSoundStatus,     // SoundStatus
     kParamPreviewPlaying,  // 0/1
@@ -63,6 +64,7 @@ inline constexpr ParamSpec kParamSpecs[kParamCount] = {
     {"Voices", "voices", "", 1.0f, 8.0f, 6.0f, true, false, false},
     {"Distance", "distance", "", 0.0f, 1.0f, 0.5f, false, false, false},
     {"Target", "target", "", 0.0f, 1.0f, 0.0f, true, false, false},
+    {"Dry/Wet", "dry_wet", "", 0.0f, 1.0f, 1.0f, false, false, false},
     {"Sound status", "sound_status", "", 0.0f, 2.0f, 0.0f, true, false, true},
     {"Preview playing", "preview_playing", "", 0.0f, 1.0f, 0.0f, true, false, true},
     {"Active voices", "active_voices", "", 0.0f, 8.0f, 0.0f, true, false, true},

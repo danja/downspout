@@ -51,6 +51,7 @@ public:
     void choose(int slot);               // starter -> parent; variant -> new parent (parent kept in history)
     void choosePair(int slotA, int slotB);  // Starters view: cross two starters into one parent
     void more();                         // next five starters (Starters view)
+    void shuffle();                      // jump to a pseudo-random starter window (Starters view)
     void regenerate();                   // fresh variants of the same parent
     void back();                         // previous generation, or the starters from the first one
     void load(const Genome& g);          // a preset becomes the parent

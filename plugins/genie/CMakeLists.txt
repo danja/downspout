@@ -13,6 +13,7 @@ add_library(downspout_genie_core STATIC
     src/genie_library.cpp
     src/genie_model.cpp
     src/genie_noise_filter.cpp
+    src/genie_pitch.cpp
     src/genie_session.cpp
 )
 target_link_libraries(downspout_genie_core PUBLIC downspout-project-options)

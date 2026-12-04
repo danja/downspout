@@ -14,11 +14,16 @@
 
 START_NAMESPACE_DISTRHO
 
-// Genie (instrument mode). The UI breeds sounds and sends the chosen one ("sound") and
-// previews ("preview") as state; this side builds a Rig or PreviewClip for each on the
-// host's main thread and publishes it to the audio thread, which only swaps pointers.
-// Superseded rigs and clips are parked in graveyard_ until the engine lets go of them,
-// so nothing is ever freed during processing (the NAM pattern).
+// Genie. The UI breeds sounds and sends the chosen one ("sound") and previews ("preview")
+// as state; this side builds a Rig or PreviewClip for each on the host's main thread and
+// publishes it to the audio thread via atomic pointer swap (the NAM pattern).
+//
+// Two engines:
+//   engine_       — instrument mode: MIDI-driven, includes preview playback.
+//   effectEngine_ — effect mode: pitch-tracks stereo/mono audio input at L (input 0).
+//
+// When kParamTarget == 1 the effectEngine_ generates output; otherwise engine_ does.
+// In both cases superseded rigs and clips are parked in graveyard_ until released.
 class GeniePlugin : public Plugin {
 public:
     GeniePlugin()
@@ -30,8 +35,11 @@ public:
         }
         for (const std::string& dir : genie::modelDirectories(getBundlePath()))
             library_.addDirectory(dir);
-        engine_.prepare(getSampleRate(), std::max<std::size_t>(getBufferSize(), 512));
+        const std::size_t block = std::max<std::size_t>(getBufferSize(), 512);
+        engine_.prepare(getSampleRate(), block);
+        effectEngine_.prepare(getSampleRate(), block);
         engine_.setPerformance(genie::performanceFromParams(values_.data()));
+        effectEngine_.setPerformance(genie::performanceFromParams(values_.data()));
         loadSound();
     }
 
@@ -129,51 +137,95 @@ protected:
 
     void bufferSizeChanged(uint32_t newBufferSize) override
     {
-        engine_.prepare(getSampleRate(), std::max<std::size_t>(newBufferSize, 512));
+        const std::size_t block = std::max<std::size_t>(newBufferSize, 512);
+        engine_.prepare(getSampleRate(), block);
+        effectEngine_.prepare(getSampleRate(), block);
     }
 
     void sampleRateChanged(double newSampleRate) override
     {
-        engine_.prepare(newSampleRate, std::max<std::size_t>(getBufferSize(), 512));
+        const std::size_t block = std::max<std::size_t>(getBufferSize(), 512);
+        engine_.prepare(newSampleRate, block);
+        effectEngine_.prepare(newSampleRate, block);
         loadSound();   // rigs are prepared for one rate
     }
 
     // Runtime state only: the sound, session and parameters stay.
-    void activate() override { engine_.reset(); }
-
-    void run(const float**, float** outputs, uint32_t frames, const MidiEvent* midiEvents, uint32_t midiEventCount) override
+    void activate() override
     {
+        engine_.reset();
+        effectEngine_.reset();
+        const bool effectMode = values_[genie::kParamTarget] >= 0.5f;
+        setLatency(effectMode ? static_cast<uint32_t>(effectEngine_.latencySamples()) : 0);
+        reportedEffectMode_ = effectMode;
+    }
+
+    void run(const float** inputs, float** outputs, uint32_t frames,
+             const MidiEvent* midiEvents, uint32_t midiEventCount) override
+    {
+        // Apply any pending parameter changes.
         if (dirty_.exchange(false)) {
             float v[genie::kParamCount];
             for (std::uint32_t i = 0; i < genie::kParamCount; ++i)
                 v[i] = pending_[i].load();
-            engine_.setPerformance(genie::performanceFromParams(v));
+            const genie::InstrumentParams perf = genie::performanceFromParams(v);
+            engine_.setPerformance(perf);
+            effectEngine_.setPerformance(perf);
         }
+
+        // Publish new rig to the instrument engine.
         if (auto rig = std::atomic_load(&rigPublished_); rig != rigApplied_) {
             rigApplied_ = std::move(rig);
             engine_.setRig(rigApplied_);
+        }
+        // Publish a separate rig to the effect engine (each engine owns its Rig state).
+        if (auto erig = std::atomic_load(&effectRigPublished_); erig != effectRigApplied_) {
+            effectRigApplied_ = std::move(erig);
+            effectEngine_.setRig(effectRigApplied_);
         }
         if (auto clip = std::atomic_load(&previewPublished_); clip != previewApplied_) {
             previewApplied_ = std::move(clip);
             engine_.setPreview(previewApplied_);
         }
 
-        std::uint32_t count = 0;
-        for (std::uint32_t i = 0; i < midiEventCount && count < events_.size(); ++i) {
-            const MidiEvent& in = midiEvents[i];
-            if (in.size == 0 || in.size > 3)
-                continue;
-            genie::MidiEvent& e = events_[count++];
-            e.offset = in.frame;
-            e.data[0] = in.data[0];
-            e.data[1] = in.size > 1 ? in.data[1] : 0;
-            e.data[2] = in.size > 2 ? in.data[2] : 0;
+        const bool effectMode = pending_[genie::kParamTarget].load() >= 0.5f;
+        if (effectMode != reportedEffectMode_) {
+            setLatency(effectMode ? static_cast<uint32_t>(effectEngine_.latencySamples()) : 0);
+            reportedEffectMode_ = effectMode;
         }
-        engine_.process(outputs[0], outputs[1], frames, events_.data(), count);
 
-        previewPlaying_.store(engine_.previewPlaying());
-        activeVoices_.store(engine_.activeVoices());
-        peakDb_.store(engine_.peakDb());
+        if (effectMode) {
+            // Effect mode: pitch-track audio input.
+            const float* audioIn = (inputs != nullptr && inputs[0] != nullptr)
+                                   ? inputs[0] : nullptr;
+            if (audioIn != nullptr) {
+                const float dryWet = pending_[genie::kParamDryWet].load();
+                effectEngine_.process(outputs[0], outputs[1], frames, audioIn, dryWet);
+            } else {
+                std::fill(outputs[0], outputs[0] + frames, 0.0f);
+                std::fill(outputs[1], outputs[1] + frames, 0.0f);
+            }
+            previewPlaying_.store(false);
+            activeVoices_.store(effectEngine_.activeVoices());
+            peakDb_.store(effectEngine_.peakDb());
+        } else {
+            // Instrument mode: MIDI-driven.
+            std::uint32_t count = 0;
+            for (std::uint32_t i = 0; i < midiEventCount && count < events_.size(); ++i) {
+                const MidiEvent& in = midiEvents[i];
+                if (in.size == 0 || in.size > 3)
+                    continue;
+                genie::MidiEvent& e = events_[count++];
+                e.offset  = in.frame;
+                e.data[0] = in.data[0];
+                e.data[1] = in.size > 1 ? in.data[1] : 0;
+                e.data[2] = in.size > 2 ? in.data[2] : 0;
+            }
+            engine_.process(outputs[0], outputs[1], frames, events_.data(), count);
+            previewPlaying_.store(engine_.previewPlaying());
+            activeVoices_.store(engine_.activeVoices());
+            peakDb_.store(engine_.peakDb());
+        }
     }
 
 private:
@@ -207,6 +259,11 @@ private:
             return;
         }
         soundStatus_.store(soundJson_.empty() ? genie::kSoundDefault : genie::kSoundLoaded);
+        // Build a separate rig for the effect engine: each engine needs its own
+        // prepared Instrument and EffectStage state (they share the same genome).
+        std::string err2;
+        if (auto erig = genie::buildRig(g, library_, getSampleRate(), &err2))
+            publish(effectRigPublished_, std::move(erig));
         publish(rigPublished_, std::move(rig));
     }
 
@@ -246,12 +303,15 @@ private:
 
     genie::ModelLibrary library_;
     genie::Engine engine_;
+    genie::EffectEngine effectEngine_;
     std::shared_ptr<genie::Rig> rigPublished_, rigApplied_;
+    std::shared_ptr<genie::Rig> effectRigPublished_, effectRigApplied_;
     std::shared_ptr<genie::PreviewClip> previewPublished_, previewApplied_;
     std::vector<std::shared_ptr<void>> graveyard_;
     std::string soundJson_, sessionJson_;
     std::array<genie::MidiEvent, 512> events_ {};
 
+    bool reportedEffectMode_ = false;
     std::atomic<int> soundStatus_ {genie::kSoundDefault};
     std::atomic<bool> previewPlaying_ {false};
     std::atomic<int> activeVoices_ {0};

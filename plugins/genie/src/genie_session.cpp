@@ -131,6 +131,18 @@ void Session::more()
     starters_ = starterWindow();
 }
 
+void Session::shuffle()
+{
+    if (view_ != View::Starters || catalog_.empty())
+        return;
+    // LCG-style hash of the seed counter for a reproducible pseudo-random jump.
+    const std::size_t hash = static_cast<std::size_t>(
+        nextSeed_ * 6364136223846793005ULL + 1442695040888963407ULL);
+    starterOffset_ = hash % catalog_.size();
+    ++nextSeed_;
+    starters_ = starterWindow();
+}
+
 void Session::regenerate()
 {
     if (view_ == View::Breeding)
