@@ -54,7 +54,7 @@ void testFallbackNotesClimbTheScale()
 void testScaleSetsThePitchOfTheInternalBank()
 {
     Params p = defaults();
-    p[kInharmonicity] = 0; p[kVoiceLimit] = 3; p[kMix] = 1;
+    p[kInharmonicity] = 0; p[kVoiceLimit] = 7; p[kMix] = 1;
     auto third = [&](float scale, std::vector<float>& out) {
         p[kScale] = scale;
         State s; prepare(s, 48000); reset(s);
@@ -73,7 +73,7 @@ void testScaleSetsThePitchOfTheInternalBank()
         diff += std::fabs(major[i] - minor[i]); same += std::fabs(major[i] - ionian[i]); total += std::fabs(major[i]);
     }
     assert(total > 1e-3 && diff > 0.05 * total);   // the scale is audible
-    assert(same == 0);                              // Major and Ionian are the same notes
+    assert(same > 0.05 * total);                    // Ionian #5 and Major have different notes (G# vs G)
 }
 
 void testTwelveNotesRing()

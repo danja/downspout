@@ -11,7 +11,7 @@ namespace {
 
 // Scale definitions matching BassGen/Melgen canonical ordering (docs/scales.md)
 constexpr int kScaleMajor[]                = {0, 2, 4, 5, 7, 9, 11};
-constexpr int kScaleIonian[]               = {0, 2, 4, 5, 7, 9, 11};
+constexpr int kScaleIonian[]               = {0, 2, 4, 5, 8, 9, 11};
 constexpr int kScaleMinor[]                = {0, 2, 3, 5, 7, 8, 10};
 constexpr int kScaleHarmonicMinor[]        = {0, 2, 3, 5, 7, 8, 11};
 constexpr int kScaleMelodicMinor[]         = {0, 2, 3, 5, 7, 9, 11};

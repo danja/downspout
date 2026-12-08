@@ -12,7 +12,7 @@ the internal scale. Active voices and output peak are read-only meters.
 ## Internal scale
 
 `Internal scale` is an integer parameter, 0-22, in BassGen's order (`docs/scales.md`:
-Major, Ionian, Minor, ... Bebop Minor; append only). The core keeps its own table, and the
+Major, Ionian #5, Minor, ... Bebop Minor; append only). The core keeps its own table, and the
 tests hold an independent copy of every scale. The UI lists the names in a three-column
 dropdown drawn in the plugin; `GenerativePanelUI` is shared and was not changed.
 
@@ -31,7 +31,7 @@ voices are marked `internal`:
 Before this the scale parameter was not read at all (the bank was a fixed pattern tuned once
 at start-up that then faded away), and the saved scale index meant Major/Minor/Dorian/Penta
 (0-3). Values 0 (Major) is unchanged and 2 now means Minor, but 1 and 3 become
-Ionian and Harmonic Minor, so a project that had set 1 or 3 reopens on a different scale.
+Ionian #5 and Harmonic Minor, so a project that had set 1 or 3 reopens on a different scale.
 The old setting made no sound difference, so nothing audible changes for those projects.
 
 Voice limit now runs 1-12 (it was 1-8); a saved limit keeps its value. Active voices

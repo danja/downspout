@@ -93,7 +93,7 @@ enum class LedTransport : std::uint32_t {
 inline constexpr std::array<const char*, static_cast<std::size_t>(ScaleId::count)> kScaleNames = {{
     "Chromatic",
     "Major",
-    "Ionian",
+    "Ionian #5",
     "Minor",
     "Harmonic Minor",
     "Melodic Minor",
@@ -162,7 +162,7 @@ inline constexpr std::array<std::uint8_t, static_cast<std::size_t>(ScaleId::coun
 inline constexpr std::array<std::array<std::uint8_t, 12>, static_cast<std::size_t>(ScaleId::count)> kScaleIntervals = {{
     {{0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11}},  // chromatic
     {{0, 2, 4, 5, 7, 9, 11, 0, 0, 0, 0, 0}},    // major
-    {{0, 2, 4, 5, 7, 9, 11, 0, 0, 0, 0, 0}},    // ionian
+    {{0, 2, 4, 5, 8, 9, 11, 0, 0, 0, 0, 0}},    // ionian #5
     {{0, 2, 3, 5, 7, 8, 10, 0, 0, 0, 0, 0}},    // minor
     {{0, 2, 3, 5, 7, 8, 11, 0, 0, 0, 0, 0}},    // harmonic minor
     {{0, 2, 3, 5, 7, 9, 11, 0, 0, 0, 0, 0}},    // melodic minor

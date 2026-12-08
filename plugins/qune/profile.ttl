@@ -18,7 +18,7 @@ dsp:qune a trn:PluginProfile ;
     trn:parameter [ rdfs:label "Root" ; trn:symbol "root" ; trn:range "C-B" ;
                     rdfs:comment "Key of the scale." ] ;
     trn:parameter [ rdfs:label "Scale" ; trn:symbol "scale" ; trn:range "0-23" ;
-                    rdfs:comment "Canonical 24-scale ordering (docs/scales.md): chromatic, major, ionian, minor, harmonic minor, melodic minor, dorian, phrygian, lydian, mixolydian, locrian, phrygian dominant, neapolitan major, neapolitan minor, pentatonic major, pentatonic minor, blues, whole tone, altered, half-whole diminished, whole-half diminished, bebop dominant, bebop major, bebop minor." ] ;
+                    rdfs:comment "Canonical 24-scale ordering (docs/scales.md): chromatic, major, ionian #5, minor, harmonic minor, melodic minor, dorian, phrygian, lydian, mixolydian, locrian, phrygian dominant, neapolitan major, neapolitan minor, pentatonic major, pentatonic minor, blues, whole tone, altered, half-whole diminished, whole-half diminished, bebop dominant, bebop major, bebop minor." ] ;
     trn:parameter [ rdfs:label "Target" ; trn:symbol "source" ; trn:range "Scale, MIDI chord, MIDI note" ;
                     rdfs:comment "Where the target note comes from. MIDI chord snaps to the nearest held pitch class in any octave; MIDI note sings the last note played." ] ;
     trn:parameter [ rdfs:label "No Notes" ; trn:symbol "no_notes" ; trn:range "Bypass, Use scale" ;

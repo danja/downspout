@@ -16,7 +16,7 @@ The table below is the authoritative superset. Ordinal 0 starts at `chromatic` (
 |---|---|---|---|---|
 | 0 | chromatic | `chromatic` | `SCALE_CHROMATIC` | Chromatic |
 | 1 | major | `major` | `SCALE_MAJOR` | Major |
-| 2 | ionian | `ionian` | `SCALE_IONIAN` | Ionian |
+| 2 | ionianSharp5 | `ionianSharp5` | `SCALE_IONIAN` | Ionian #5 |
 | 3 | minor (natural) | `minor` | `SCALE_NAT_MINOR` | Minor |
 | 4 | harmonicMinor | `harmonicMinor` | `SCALE_HARM_MINOR` | Harmonic Minor |
 | 5 | melodicMinor | `melodicMinor` | `SCALE_MELODIC_MINOR` | Melodic Minor |
@@ -58,7 +58,7 @@ Row 16 (`pentatonic`) is a generic single-scale entry used by lifeform and luma 
 |---|---|---|---|---|---|---|---|---|---|
 | chromatic | — | — | — | 0 | 0 | — | 0 | — | 0 |
 | major | 0 | 0 | 0 | 1 | 1 | 0 | 1 | 0 | 1 |
-| ionian | 1 | 1 | 1 | 2 | 2 | 1 | 2 | 1 | 2 |
+| ionianSharp5 | 1 | 1 | 1 | 2 | 2 | 1 | 2 | 1 | 2 |
 | minor | 2 | 2 | 2 | 3 | 3 | 2 | 3 | 2 | 3 |
 | harmonicMinor | 3 | 3 | 3 | 4 | 4 | 3 | — | — | 4 |
 | melodicMinor | 4 | 4 | 4 | 5 | 5 | — | — | — | 5 |
@@ -120,6 +120,7 @@ that disagrees is wrong, not different.
 
 | Scale | Semitones |
 |---|---|
+| ionianSharp5 | 0 2 4 5 8 9 11 |
 | neapolitanMajor | 0 1 3 5 7 9 11 |
 | neapolitanMinor | 0 1 3 5 7 8 11 |
 | halfWholeDiminished | 0 1 3 4 6 7 9 10 |
@@ -141,7 +142,9 @@ The eight Plinky additions are deliberately short two-, three- and five-note sca
 `kScaleDegreeCount` is the authority for how many table slots are real degrees; the zero padding
 after a short scale is never read as a degree.
 
-**History.** Until 2026-10-06 the two Neapolitan scales were `0 1 4 5 7 9 11` and
+**History.** Until 2026-12-04 ordinal 2 was `Ionian` (`0 2 4 5 7 9 11`), identical to Major. It was renamed `Ionian #5` and its pitch table changed to `0 2 4 5 8 9 11` (raised fifth). Saved projects retain the same ordinal, but the notes under ordinal 2 now differ, so any project that had selected Ionian will sound different when reopened.
+
+Until 2026-10-06 the two Neapolitan scales were `0 1 4 5 7 9 11` and
 `0 1 3 5 7 8 10` in every plugin. The second is simply Phrygian, so the repository had a duplicate
 scale under another name, and the first was not Neapolitan major. Both were corrected in all
 thirteen plugin tables at once. Saved projects keep their ordinals, but the notes under 12 and 13

@@ -902,7 +902,7 @@ void testEveryScaleHasItsOwnAiName()
 
     assert(std::string(scaleName(ScaleId::neapolitanMinor)) == "neapolitan_minor");
     assert(std::string(scaleName(ScaleId::neapolitanMajor)) == "neapolitan_major");
-    assert(std::string(scaleName(ScaleId::ionian)) == "ionian");
+    assert(std::string(scaleName(ScaleId::ionian)) == "ionian_sharp_5");
 }
 
 void testConductorSceneValuesMapToDistinctPhraseRoles()

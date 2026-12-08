@@ -30,7 +30,7 @@ constexpr const char* kCondChNames[] = {
     "Ch 9","Ch 10","Ch 11","Ch 12","Ch 13","Ch 14","Ch 15","Ch 16"
 };
 constexpr const char* kScaleNames[] = {
-    "Major","Ionian","Minor","Harm Minor","Mel Minor",
+    "Major","Ionian #5","Minor","Harm Minor","Mel Minor",
     "Dorian","Phrygian","Lydian","Mixolydian","Locrian",
     "Phryg Dom","Neo Major","Neo Minor",
     "Pent Major","Pent Minor","Blues",

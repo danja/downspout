@@ -79,7 +79,7 @@ inline constexpr std::uint32_t kParameterCount = kParamConductorCh + 1;
 inline constexpr std::array<const char*, static_cast<std::size_t>(ScaleId::count)> kScaleNames = {{
     "Chromatic",
     "Major",
-    "Ionian",
+    "Ionian #5",
     "Minor",
     "Dorian",
     "Mixolydian",

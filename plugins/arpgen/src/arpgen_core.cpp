@@ -16,7 +16,7 @@ struct ScaleDefinition {
 
 constexpr std::array<ScaleDefinition, SCALE_COUNT> kScales {{
     {{{0, 2, 4, 5, 7, 9, 11}}, 7},   // Major
-    {{{0, 2, 4, 5, 7, 9, 11}}, 7},   // Ionian (same intervals as Major)
+    {{{0, 2, 4, 5, 8, 9, 11}}, 7},   // Ionian #5
     {{{0, 2, 3, 5, 7, 8, 10}}, 7},   // Natural Minor
     {{{0, 2, 3, 5, 7, 8, 11}}, 7},   // Harmonic Minor
     {{{0, 2, 3, 5, 7, 9, 10}}, 7},   // Dorian

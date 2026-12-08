@@ -48,7 +48,7 @@ using downspout::orchid::kStateParameters;
 
 ParameterEnumerationValue kScaleEnumValues[kOrchidScaleCount] = {
     {0.0f, "None"},
-    {1.0f, "Major"}, {2.0f, "Ionian"}, {3.0f, "Minor"}, {4.0f, "Harm Minor"}, {5.0f, "Mel Minor"},
+    {1.0f, "Major"}, {2.0f, "Ionian #5"}, {3.0f, "Minor"}, {4.0f, "Harm Minor"}, {5.0f, "Mel Minor"},
     {6.0f, "Dorian"}, {7.0f, "Phrygian"}, {8.0f, "Lydian"}, {9.0f, "Mixolydian"}, {10.0f, "Locrian"},
     {11.0f, "Phryg Dom"}, {12.0f, "Neo Major"}, {13.0f, "Neo Minor"},
     {14.0f, "Pent Major"}, {15.0f, "Pent Minor"}, {16.0f, "Blues"},

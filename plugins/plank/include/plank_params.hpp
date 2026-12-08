@@ -77,7 +77,7 @@ enum class ScaleId : std::uint32_t {
 inline constexpr std::array<const char*, static_cast<std::size_t>(ScaleId::count)> kScaleNames = {{
     "Chromatic",
     "Major",
-    "Ionian",
+    "Ionian #5",
     "Minor",
     "Harm Min",
     "Mel Min",
@@ -132,7 +132,7 @@ inline constexpr std::array<std::array<std::uint8_t, 8>, static_cast<std::size_t
     kScaleIntervals = {{
         {{0, 1, 2, 3, 4, 5, 6, 7}},    // chromatic
         {{0, 2, 4, 5, 7, 9, 11, 0}},    // major
-        {{0, 2, 4, 5, 7, 9, 11, 0}},    // ionian
+        {{0, 2, 4, 5, 8, 9, 11, 0}},    // ionian #5
         {{0, 2, 3, 5, 7, 8, 10, 0}},    // minor
         {{0, 2, 3, 5, 7, 8, 11, 0}},    // harmonic minor
         {{0, 2, 3, 5, 7, 9, 11, 0}},    // melodic minor

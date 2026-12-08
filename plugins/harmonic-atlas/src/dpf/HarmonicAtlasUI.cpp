@@ -11,7 +11,7 @@ START_NAMESPACE_DISTRHO
 namespace laf = downspout::laf;
 
 static constexpr const char* kScaleNames[] {
-    "Major", "Ionian", "Minor", "Harm Minor", "Mel Minor",
+    "Major", "Ionian #5", "Minor", "Harm Minor", "Mel Minor",
     "Dorian", "Phrygian", "Lydian", "Mixolydian", "Locrian",
     "Phryg Dom", "Neo Major", "Neo Minor",
     "Pent Major", "Pent Minor", "Blues",

@@ -31,7 +31,7 @@ constexpr std::array<std::uint8_t, 9> kProgrammerModeSysex = {{
 constexpr std::array<std::array<int, 8>, static_cast<std::size_t>(ScaleId::count)> kScaleIntervals = {{
     {{0, 1, 2, 3, 4, 5, 6, 7}},    // chromatic
     {{0, 2, 4, 5, 7, 9, 11, 12}},  // major
-    {{0, 2, 4, 5, 7, 9, 11, 12}},  // ionian
+    {{0, 2, 4, 5, 8, 9, 11, 12}},  // ionian #5
     {{0, 2, 3, 5, 7, 8, 10, 12}},  // minor
     {{0, 2, 3, 5, 7, 9, 10, 12}},  // dorian
     {{0, 2, 4, 5, 7, 9, 10, 12}},  // mixolydian

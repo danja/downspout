@@ -19,8 +19,14 @@ Open work only. Completed builds are recorded in plugin docs; resolved lessons g
 - [ ] Investigate the inbox report that many Downspout VST3 plugins fail to load in cracked Ableton 12 on Windows 10/Ryzen 7. Ask for the exact scan errors and compare with a clean licensed host before changing shared VST3 metadata.
 - [ ] Cut a new `v*` tag after the release-workflow and portable float-parser fixes, then verify the GitHub Release includes all six assets (`linux-x86_64`, `macos-universal`, `windows-x86_64`, each zip plus `.sha256`). Also confirm that a deliberately failed cross-build job would block publication rather than producing another Linux-only release.
 
+## Infrastructure
+
+- [ ] LV2 and AU builds of all plugins via GitHub Actions (promoted from INBOX).
+- [ ] Audit that every plugin has a suitable entry in `docs/pages/_products/` (GitHub Pages source); add or update any missing product pages (promoted from INBOX).
+
 ## Plugin work
 
+- [x] Rename ordinal 2 from "Ionian" to "Ionian #5" across all plugins and update its semitone content to `0 2 4 5 8 9 11` (raised 5th). Per the append-only rule the ordinal stays at position 2; only the display name and pitch table change. Affects: bassgen, melgen, ground, counterpointer, cadence, arpgen, lifeform, luma, plank, markov, qune, resonance-garden, sprout, sieve. Update `docs/scales.md` canonical list, pitch-content table, and per-plugin coverage table first; then change each plugin's scale table and display-name string; rerun all scale stability tests (promoted from INBOX).
 - [ ] Guardian: consider a crest-factor/headroom readout, per-band density and target-based auto ceiling (promoted from `INBOX.md`).
 - [ ] Guardian in REAPER: audition the default-on clip interpolater on a deliberately hot signal (A/B the switch), check the reported latency of look-ahead plus 5 ms, sweep Auto drive / target reduction, Program release, 4x true-peak guard and the protection-density meter, then save/reopen. Core tests and the VST3 build pass.
 - [ ] Guardian: visually accept the refreshed `docs/pages/assets/plugins/guardian.png` (960x780) from a first-time-user perspective. This model cannot view PNGs; pixel checks confirmed the sections render, the Activity title is not covered and the yellow transfer-curve marker is present at full plot height, but label fit, hierarchy and contrast need human eyes.

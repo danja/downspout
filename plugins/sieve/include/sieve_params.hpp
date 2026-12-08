@@ -21,7 +21,7 @@ inline constexpr int kScaleCount = 24;
 inline constexpr std::array<std::array<int, 12>, kScaleCount> kScaleIntervals = {{
     {0,1,2,3,4,5,6,7,8,9,10,11},
     {0,2,4,5,7,9,11},
-    {0,2,4,5,7,9,11},
+    {0,2,4,5,8,9,11},
     {0,2,3,5,7,8,10},
     {0,2,3,5,7,8,11},
     {0,2,3,5,7,9,11},
@@ -51,7 +51,7 @@ inline constexpr std::array<int, kScaleCount> kScaleDegreeCount = {
 
 // Display names in the canonical ordinals of docs/scales.md.
 inline constexpr std::array<const char*, kScaleCount> kScaleNames = {{
-    "Chromatic", "Major", "Ionian", "Minor", "Harmonic Minor", "Melodic Minor", "Dorian", "Phrygian",
+    "Chromatic", "Major", "Ionian #5", "Minor", "Harmonic Minor", "Melodic Minor", "Dorian", "Phrygian",
     "Lydian", "Mixolydian", "Locrian", "Phrygian Dominant", "Neapolitan Major", "Neapolitan Minor",
     "Pentatonic Major", "Pentatonic Minor", "Blues", "Whole Tone", "Altered", "Half-Whole Dim",
     "Whole-Half Dim", "Bebop Dominant", "Bebop Major", "Bebop Minor",

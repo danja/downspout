@@ -30,7 +30,7 @@ ParameterEnumerationValue kKeyValues[] = {
     {8.0f, "G#"}, {9.0f, "A"}, {10.0f, "A#"}, {11.0f, "B"}
 };
 ParameterEnumerationValue kScaleValues[] = {
-    {0.0f, "Major"}, {1.0f, "Ionian"}, {2.0f, "Natural Minor"}, {3.0f, "Harmonic Minor"},
+    {0.0f, "Major"}, {1.0f, "Ionian #5"}, {2.0f, "Natural Minor"}, {3.0f, "Harmonic Minor"},
     {4.0f, "Dorian"}, {5.0f, "Mixolydian"}, {6.0f, "Lydian"}, {7.0f, "Phrygian Dominant"},
     {8.0f, "Neo Major"}, {9.0f, "Neo Minor"}, {10.0f, "Pentatonic Major"},
     {11.0f, "Pentatonic Minor"}, {12.0f, "Blues"}

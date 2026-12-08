@@ -88,7 +88,7 @@ constexpr const char* kNoteNames[] = {
 };
 
 constexpr const char* kScaleNames[] = {
-    "Chrom", "Major", "Ionian", "Nat Min", "Harm Min", "Mel Min",
+    "Chrom", "Major", "Ionian #5", "Nat Min", "Harm Min", "Mel Min",
     "Dorian", "Phrygian", "Lydian", "Mixolyd", "Locrian", "Phryg Dom",
     "Neo Maj", "Neo Min",
     "Pent Maj", "Pent Min", "Blues",
