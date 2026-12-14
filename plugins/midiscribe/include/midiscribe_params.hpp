@@ -28,6 +28,9 @@ constexpr int kDefaultCaptureBeatIndex = 1;  // index into kCaptureBeatValues â†
 // Internal ring buffer capacity (events, not beats)
 constexpr int kMaxCapturedEvents = 16384;
 
+// The Write request counter wraps to 1 after this.
+constexpr int kMaxWriteRequest = 1048576;
+
 // SMF resolution
 constexpr int kSmfPpq = 480;
 

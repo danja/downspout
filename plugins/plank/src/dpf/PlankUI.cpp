@@ -1,6 +1,7 @@
 #include "DistrhoUI.hpp"
 
 #include "downspout/look_and_feel.hpp"
+#include "downspout/request_counter.hpp"
 #include "plank_params.hpp"
 
 #include <algorithm>
@@ -349,10 +350,17 @@ protected:
             return true;
         }
 
-        // Panic is a trigger, not a toggle.
+        // Panic is a one-shot, not a toggle.
         if (buttonRects_[kToggleCount].contains(x, y))
         {
-            triggerParameter(idx(ParamId::panic));
+            // Panic is a request counter in the plugin: each press sends the next count.
+            const std::uint32_t panic = idx(ParamId::panic);
+            const float next = downspout::RequestCounter::next(values_[panic]);
+            editParameter(panic, true);
+            setParameterValue(panic, next);
+            editParameter(panic, false);
+            values_[panic] = next;
+            repaint();
             return true;
         }
 
@@ -990,14 +998,6 @@ private:
              formatValue(parameter, values_[parameter]).c_str(), nullptr);
     }
 
-    void triggerParameter(const std::uint32_t parameter)
-    {
-        editParameter(parameter, true);
-        setParameterValue(parameter, 1.0f);
-        setParameterValue(parameter, 0.0f);
-        editParameter(parameter, false);
-        repaint();
-    }
 
     void drawPanicButton(const Rect& rect)
     {

@@ -1,4 +1,5 @@
 #include "downspout/dpf/MagnetoKit.hpp"
+#include "downspout/request_counter.hpp"
 
 #include "sam_params.hpp"
 #include "sam_speech.hpp"
@@ -43,6 +44,9 @@ struct Tables {
             ranges[i] = {s.minimum, s.maximum, s.integer};
             defaults[i] = s.defaultValue;
         }
+        // Speak is a request counter in the plugin (SamPlugin.cpp).
+        ranges[core::paramIndex(core::ParamId::speak)] = {0.0f, static_cast<float>(downspout::kMaxRequestCount), true};
+        defaults[core::paramIndex(core::ParamId::speak)] = 0.0f;
     }
 };
 
@@ -68,7 +72,7 @@ protected:
     void onAction(const int id) override
     {
         if (id == kActionSpeak) {
-            setParameterValue(P(core::ParamId::speak), 1.0f);
+            commit(P(core::ParamId::speak), downspout::RequestCounter::next(value(P(core::ParamId::speak))));
         } else if (id == kActionClear) {
             setText("", true);
             caret_ = 0;

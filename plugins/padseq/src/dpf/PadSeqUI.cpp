@@ -2,6 +2,7 @@
 
 #include "padseq_core.hpp"
 #include "padseq_params.hpp"
+#include "downspout/request_counter.hpp"
 
 #include <algorithm>
 #include <array>
@@ -266,10 +267,11 @@ private:
                   std::clamp(value, range.minimum, range.maximum));
     }
 
+    // One press of a request counter (padseq_requests.hpp): send the next count.
     void sendTrigger(const ParamId id)
     {
-        sendValue(static_cast<std::uint32_t>(id), 1.0f);
-        sendValue(static_cast<std::uint32_t>(id), 0.0f);
+        const auto index = static_cast<std::uint32_t>(id);
+        sendValue(index, downspout::RequestCounter::next(allValues_[index]));
     }
 
     void clearGridValues()

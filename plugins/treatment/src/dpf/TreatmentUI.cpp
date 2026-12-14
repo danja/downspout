@@ -366,10 +366,7 @@ protected:
         }
 
         if (randomiseRect_.contains(mx, my)) {
-            // Trigger the host parameter so Randomise is automatable and the
-            // processor, not the panel, decides what a new panel is.
-            setParameterValue(index(ParamId::randomise), 1.0f);
-            commitParameter(index(ParamId::randomise), 0.0f);
+            randomisePanel();
             return true;
         }
 
@@ -665,6 +662,41 @@ private:
             return -1;
         const int item = row * cols + col;
         return item < count ? item : -1;
+    }
+
+    // Randomise (the HeavyVerb/Box pattern): the panel draws the new geometry with the
+    // core's randomiser and commits every changed control as an ordinary parameter, so
+    // host, processor and panel agree. DPF's VST3 bridge never passes trigger values to
+    // the plugin; the Randomise parameter stays as a request counter for host automation.
+    void randomisePanel()
+    {
+        const downspout::treatment::Parameters c =
+            downspout::treatment::clampParameters(downspout::treatment::randomiseParameters(coreParameters()));
+        const auto send = [this](const std::uint32_t parameter, const float v) {
+            if (std::fabs(values_[parameter] - v) > 1.0e-6f)
+                commitParameter(parameter, v);
+        };
+        send(index(ParamId::cavity), c.cavity);
+        send(index(ParamId::gap), c.gap);
+        send(index(ParamId::mass), c.mass);
+        send(index(ParamId::resist), c.resist);
+        send(index(ParamId::amount), c.amount);
+        send(index(ParamId::bypass), c.bypass);
+        send(index(ParamId::seed), c.seed);
+        send(index(ParamId::panels), c.panels);
+        for (int k = 1; k < downspout::treatment::kMaxPanels; ++k) {
+            const auto& g = c.extra[static_cast<std::size_t>(k - 1)];
+            send(downspout::treatment::panelFieldIndex(k, 0), g.cavity);
+            send(downspout::treatment::panelFieldIndex(k, 1), g.gap);
+            send(downspout::treatment::panelFieldIndex(k, 2), g.mass);
+            send(downspout::treatment::panelFieldIndex(k, 3), g.resist);
+        }
+        send(index(ParamId::mode), c.mode);
+        send(index(ParamId::sweepRate), c.sweepRate);
+        send(index(ParamId::sweepDepth), c.sweepDepth);
+        send(index(ParamId::stereo), c.stereo);
+        send(index(ParamId::sweepSync), c.sweepSync);
+        send(index(ParamId::sweepBeats), c.sweepBeats);
     }
 
     // ── Derived panel state, recomputed from the same model as the DSP ────

@@ -1,4 +1,5 @@
 #include "DistrhoPlugin.hpp"
+#include "downspout/request_counter.hpp"
 
 #include "paunchlad_params.hpp"
 #include "paunchlad_processor.hpp"
@@ -161,9 +162,11 @@ protected:
         {
             parameter.name = "Panic";
             parameter.symbol = "panic";
-            parameter.hints |= kParameterIsBoolean | kParameterIsInteger | kParameterIsTrigger;
+            // A request counter (each change is one press), not kParameterIsTrigger:
+            // DPF's VST3 bridge never passes trigger values to the plugin.
+            parameter.hints |= kParameterIsInteger;
             parameter.ranges.min = 0.0f;
-            parameter.ranges.max = 1.0f;
+            parameter.ranges.max = static_cast<float>(downspout::kMaxRequestCount);
             parameter.ranges.def = 0.0f;
             return;
         }
@@ -204,12 +207,17 @@ protected:
 
     float getParameterValue(const uint32_t index) const override
     {
+        if (index == kParamPanic)
+            return panicRequests_.value();
         return processor_.getParameter(index);
     }
 
     void setParameterValue(const uint32_t index, const float value) override
     {
-        processor_.setParameter(index, value);
+        if (index == kParamPanic)
+            panicRequests_.set(value);
+        else
+            processor_.setParameter(index, value);
     }
 
     // One text state holding the settings. Without it the host has nothing to save
@@ -262,6 +270,8 @@ protected:
         for (uint32_t i = 0; i < eventCount; ++i)
             coreEvents[i] = toCoreMidiMessage(midiEvents[i]);
 
+        if (panicRequests_.take())
+            processor_.setParameter(kParamPanic, 1.0f);
         ProcessResult result = processor_.processBlock(inputs[0],
                                                        inputs[1],
                                                        outputs[0],
@@ -279,6 +289,7 @@ protected:
 
 private:
     Processor processor_ {};
+    downspout::RequestCounter panicRequests_;
 
     DISTRHO_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(PaunchLadPlugin)
 };

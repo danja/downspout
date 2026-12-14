@@ -88,7 +88,7 @@ static void test_passThrough()
     };
 
     std::vector<CapturedEvent> outEvents;
-    const bool fired = core.processBlock(inEvents, outEvents, 0.0, 120.0, 0.0f);
+    const bool fired = core.processBlock(inEvents, outEvents, 0.0, 120.0);
 
     require(!fired, "passThrough: write trigger should not have fired");
     require(outEvents.size() == 2, "passThrough: all events must be forwarded");
@@ -119,7 +119,7 @@ static void test_bufferRollover()
 
     // Drive processBlock at absoluteBeat=20 so the window is [12, 20].
     std::vector<CapturedEvent> out;
-    core.processBlock(batch, out, 20.0, 120.0, 0.0f);
+    core.processBlock(batch, out, 20.0, 120.0);
 
     // Events with beatPosition < 12.0 should have been pruned.
     for (const auto& ev : core.buffer()) {
@@ -134,32 +134,33 @@ static void test_bufferRollover()
 }
 
 // --------------------------------------------------------------------------
-// Test 4: writeTriggerEdge
-// Verify that write only fires on the 0→1 edge.
+// Test 4: writeRequestCounter
+// Write is a request counter: a project reopened with a saved count writes
+// nothing, then every change is exactly one write.
 
-static void test_writeTriggerEdge()
+static void test_writeRequestCounter()
 {
     MidiscribeCore core;
 
     Controls c = core.controls();
     c.armed = true;
+    c.writeRequest = 7;   // as a host restores it from a saved project
     core.setControls(c);
 
     std::vector<CapturedEvent> out;
+    require(!core.processBlock({}, out, 0.0, 120.0), "writeRequestCounter: a restored count must not write");
+    require(!core.processBlock({}, out, 0.0, 120.0), "writeRequestCounter: an unchanged count must not write");
 
-    // Trigger already high at start of block — should NOT fire (no 0→1).
-    c.writeTrigger = 1.0f;
+    c.writeRequest = 8;   // one press
     core.setControls(c);
-    float prev = 1.0f;   // previous value was already 1
-    bool fired = core.processBlock({}, out, 0.0, 120.0, prev);
-    require(!fired, "writeTriggerEdge: should not fire when trigger stays high");
+    require(core.processBlock({}, out, 0.0, 120.0), "writeRequestCounter: a press must write");
+    require(!core.processBlock({}, out, 0.0, 120.0), "writeRequestCounter: one press writes once");
 
-    // Now simulate 0→1 edge.
-    prev = 0.0f;
-    fired = core.processBlock({}, out, 0.0, 120.0, prev);
-    require(fired, "writeTriggerEdge: should fire on 0→1 edge");
+    c.writeRequest = 1;   // wrapped counter
+    core.setControls(c);
+    require(core.processBlock({}, out, 0.0, 120.0), "writeRequestCounter: any change writes, including a wrap");
 
-    printf("PASS: writeTriggerEdge\n");
+    printf("PASS: writeRequestCounter\n");
 }
 
 // --------------------------------------------------------------------------
@@ -197,7 +198,6 @@ static void test_controlsSerialisation()
 {
     Controls c {};
     c.armed = true;
-    c.writeTrigger = 0.0f;   // trigger not serialised (momentary)
     c.captureBeatIndex = 2;
 
     const std::string text = serializeControls(c);
@@ -217,7 +217,7 @@ int main()
     test_captureAndSerialize();
     test_passThrough();
     test_bufferRollover();
-    test_writeTriggerEdge();
+    test_writeRequestCounter();
     test_smfVlqEncoding();
     test_controlsSerialisation();
 

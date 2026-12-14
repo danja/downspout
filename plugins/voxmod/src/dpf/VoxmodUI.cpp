@@ -479,10 +479,7 @@ protected:
         }
 
         if (randomiseRect_.contains(mx, my)) {
-            // Trigger the host parameter so Randomise is automatable and the
-            // processor, not the panel, decides what a new patch is.
-            setParameterValue(index(ParamId::randomise), 1.0f);
-            commitParameter(index(ParamId::randomise), 0.0f);
+            randomisePatch();
             return true;
         }
 
@@ -563,6 +560,61 @@ private:
     bool darkTheme_ = false;  // magneto default: light test-equipment panel
     Rect themeRect_ {};
     Rect randomiseRect_ {};
+
+    // Every writable control and its core field (as in VoxmodPlugin.cpp core()/writeCore()).
+    struct CoreField {
+        ParamId id;
+        float downspout::voxmod::Parameters::*field;
+    };
+    static constexpr std::array<CoreField, 29> kCoreFields {{
+            {ParamId::mix, &downspout::voxmod::Parameters::mix},
+            {ParamId::bypass, &downspout::voxmod::Parameters::bypass},
+            {ParamId::seed, &downspout::voxmod::Parameters::seed},
+            {ParamId::ringFreq, &downspout::voxmod::Parameters::ringFreq},
+            {ParamId::ringRatio, &downspout::voxmod::Parameters::ringRatio},
+            {ParamId::ringShape, &downspout::voxmod::Parameters::ringShape},
+            {ParamId::ringDepth, &downspout::voxmod::Parameters::ringDepth},
+            {ParamId::bandCount, &downspout::voxmod::Parameters::bandCount},
+            {ParamId::bandSpread, &downspout::voxmod::Parameters::bandSpread},
+            {ParamId::attackMs, &downspout::voxmod::Parameters::attackMs},
+            {ParamId::releaseMs, &downspout::voxmod::Parameters::releaseMs},
+            {ParamId::formantShift, &downspout::voxmod::Parameters::formantShift},
+            {ParamId::tilt, &downspout::voxmod::Parameters::tilt},
+            {ParamId::carrierSource, &downspout::voxmod::Parameters::carrierSource},
+            {ParamId::sync, &downspout::voxmod::Parameters::sync},
+            {ParamId::stereoWidth, &downspout::voxmod::Parameters::stereoWidth},
+            {ParamId::drift, &downspout::voxmod::Parameters::drift},
+            {ParamId::convMix, &downspout::voxmod::Parameters::convMix},
+            {ParamId::convSourceFeedback, &downspout::voxmod::Parameters::convSourceFeedback},
+            {ParamId::convIrFeedback, &downspout::voxmod::Parameters::convIrFeedback},
+            {ParamId::ringLevel, &downspout::voxmod::Parameters::ringLevel},
+            {ParamId::vocoderLevel, &downspout::voxmod::Parameters::vocoderLevel},
+            {ParamId::convLevel, &downspout::voxmod::Parameters::convLevel},
+            {ParamId::ccMix, &downspout::voxmod::Parameters::ccMix},
+            {ParamId::ccRingFreq, &downspout::voxmod::Parameters::ccRingFreq},
+            {ParamId::ccRingRatio, &downspout::voxmod::Parameters::ccRingRatio},
+            {ParamId::ccBandCount, &downspout::voxmod::Parameters::ccBandCount},
+            {ParamId::ccCarrier, &downspout::voxmod::Parameters::ccCarrier},
+            {ParamId::ccChannel, &downspout::voxmod::Parameters::ccChannel}
+    }};
+
+    // Randomise (the HeavyVerb/Box pattern): the panel draws the new patch with the core's
+    // randomiser and commits every changed control as an ordinary parameter, so host,
+    // processor and panel agree. DPF's VST3 bridge never passes trigger values to the
+    // plugin; the Randomise parameter stays as a request counter for host automation.
+    void randomisePatch()
+    {
+        downspout::voxmod::Parameters current;
+        for (const CoreField& f : kCoreFields)
+            current.*f.field = values_[index(f.id)];
+        const downspout::voxmod::Parameters next =
+            downspout::voxmod::clampParameters(downspout::voxmod::randomiseParameters(downspout::voxmod::clampParameters(current)));
+        for (const CoreField& f : kCoreFields) {
+            const std::uint32_t parameter = index(f.id);
+            if (std::fabs(values_[parameter] - next.*f.field) > 1.0e-6f)
+                commitParameter(parameter, next.*f.field);
+        }
+    }
 
     void fc(const laf::Colour& c) { fillColor(c.r, c.g, c.b, c.a); }
     void sc(const laf::Colour& c) { strokeColor(c.r, c.g, c.b, c.a); }

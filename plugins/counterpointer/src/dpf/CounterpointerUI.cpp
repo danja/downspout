@@ -1,5 +1,6 @@
 #include "DistrhoUI.hpp"
 #include "downspout/look_and_feel.hpp"
+#include "downspout/request_counter.hpp"
 
 #include "counterpointer_core_types.hpp"
 
@@ -718,9 +719,12 @@ private:
             return;
         }
 
+        // Learn is a request counter in the plugin: each press sends the next count.
+        const float next = downspout::RequestCounter::next(values_[def.index]);
         editParameter(def.index, true);
-        setParameterValue(def.index, 1.0f);
+        setParameterValue(def.index, next);
         editParameter(def.index, false);
+        values_[def.index] = next;
         values_[kParamStatusReady] = 0.0f;
         learnPulse_ = 10;
         repaint();

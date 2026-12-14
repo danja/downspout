@@ -2,6 +2,7 @@
 
 #include "padseq_core.hpp"
 #include "padseq_params.hpp"
+#include "padseq_requests.hpp"
 
 #include <algorithm>
 #include <array>
@@ -896,8 +897,54 @@ void testEveryControlHasAnEffect()
 
 } // namespace
 
+// The wrapper's request counters (VST3 drops trigger parameters): a restored
+// count fires nothing, each change is one press, the processor sees one pulse.
+void testRequestCountersPulseTheProcessor()
+{
+    Processor processor;
+    processor.init(48000.0);
+    processor.activate();
+    processor.setParameter(p(ParamId::clockMode), static_cast<float>(ClockMode::free));
+    RequestBridge requests;
+    TransportSnapshot transport {};
+    const std::uint64_t empty = patternHash(processor);
+
+    check(requests.set(p(ParamId::randomise), 41.0f), "randomise is a request parameter");
+    check(!requests.set(p(ParamId::seed), 3.0f), "seed is not a request parameter");
+    requests.apply(processor);
+    check(patternHash(processor) == empty, "restored counts do not randomise on load");
+
+    requests.set(p(ParamId::randomise), downspout::RequestCounter::next(requests.value(p(ParamId::randomise))));
+    requests.apply(processor);
+    const std::uint64_t first = patternHash(processor);
+    check(first != empty, "a Randomise press fills the pattern");
+    requests.apply(processor);
+    check(patternHash(processor) == first, "one press randomises once");
+    requests.set(p(ParamId::randomise), downspout::RequestCounter::next(requests.value(p(ParamId::randomise))));
+    requests.apply(processor);
+    check(patternHash(processor) != first, "a second press randomises again");
+
+    requests.set(p(ParamId::clear), 1.0f);
+    requests.apply(processor);
+    check(patternHash(processor) == empty, "a Clear press clears the pattern");
+
+    const std::uint32_t column = p(ParamId::triggerStart) + 2u;
+    requests.set(column, 0.0f);
+    requests.apply(processor);
+    requests.set(column, 1.0f);
+    requests.apply(processor);
+    const ProcessResult pressed = processor.processBlock(100, transport, nullptr, 0);
+    check(anyEvent(pressed, [](const MidiMessage& e) { return e.size == 3 && (e.data[0] & 0xf0u) == 0x90u && e.data[2] > 0u; }),
+          "a trigger-column press plays a note");
+    requests.apply(processor);
+    const ProcessResult again = processor.processBlock(100, transport, nullptr, 0);
+    check(!anyEvent(again, [](const MidiMessage& e) { return e.size == 3 && (e.data[0] & 0xf0u) == 0x90u && e.data[2] > 0u; }),
+          "an unchanged count plays nothing more");
+}
+
 int main()
 {
+    testRequestCountersPulseTheProcessor();
     testDefaultsAndOrdinals();
     testScalePitchSets();
     testLayoutHelpers();

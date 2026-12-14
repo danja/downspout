@@ -1,4 +1,5 @@
 #include "DistrhoPlugin.hpp"
+#include "downspout/request_counter.hpp"
 
 #include "gremlin_dpf_shared.hpp"
 #include "gremlin_processor.hpp"
@@ -247,9 +248,11 @@ protected:
             const std::size_t actionIndex = index - kParamActionStart;
             parameter.name = kActionLabels[actionIndex];
             parameter.symbol = kActionSymbols[actionIndex];
-            parameter.hints = kParameterIsAutomatable | kParameterIsBoolean | kParameterIsInteger | kParameterIsTrigger;
+            // Actions and scene loads are request counters (each change is one press), not
+            // kParameterIsTrigger: DPF's VST3 bridge never passes trigger values to the plugin.
+            parameter.hints = kParameterIsAutomatable | kParameterIsInteger;
             parameter.ranges.min = 0.0f;
-            parameter.ranges.max = 1.0f;
+            parameter.ranges.max = static_cast<float>(downspout::kMaxRequestCount);
             parameter.ranges.def = 0.0f;
             return;
         }
@@ -259,9 +262,9 @@ protected:
             const std::size_t sceneIndex = index - kParamSceneTriggerStart;
             parameter.name = kSceneNames[sceneIndex + 1];
             parameter.symbol = kSceneTriggerSymbols[sceneIndex];
-            parameter.hints = kParameterIsAutomatable | kParameterIsBoolean | kParameterIsInteger | kParameterIsTrigger;
+            parameter.hints = kParameterIsAutomatable | kParameterIsInteger;
             parameter.ranges.min = 0.0f;
-            parameter.ranges.max = 1.0f;
+            parameter.ranges.max = static_cast<float>(downspout::kMaxRequestCount);
             parameter.ranges.def = 0.0f;
             return;
         }
@@ -317,7 +320,7 @@ protected:
             return processor_.getMomentary(static_cast<MomentaryId>(index - kParamMomentaryStart)) ? 1.0f : 0.0f;
 
         if (index >= kParamActionStart && index < kParamStatusStart)
-            return 0.0f;
+            return requests_[index - kParamActionStart].value();
 
         const downspout::gremlin::Status& status = processor_.getStatus();
         if (index >= kParamStatusStart && index < kParamStatusScene)
@@ -362,28 +365,29 @@ protected:
         }
 
         if (index >= kParamActionStart && index < kParamStatusStart)
+            requests_[index - kParamActionStart].set(value);
+    }
+
+    // One press of an action or scene-load parameter.
+    void fireRequest(const uint32_t index)
+    {
+        if (index < kParamSceneTriggerStart)
         {
-            if (value > 0.5f)
+            switch (index)
             {
-                if (index < kParamSceneTriggerStart)
-                {
-                    switch (index)
-                    {
-                    case kActionReseed: processor_.triggerAction(ActionId::reseed); break;
-                    case kActionBurst: processor_.triggerAction(ActionId::burst); break;
-                    case kActionRandomSource: processor_.triggerAction(ActionId::randomSource); break;
-                    case kActionRandomDelay: processor_.triggerAction(ActionId::randomDelay); break;
-                    case kActionRandomAll: processor_.triggerAction(ActionId::randomAll); break;
-                    case kActionPanic: processor_.triggerAction(ActionId::panic); break;
-                    default: break;
-                    }
-                }
-                else
-                {
-                    const std::uint32_t sceneIndex = index - kParamSceneTriggerStart;
-                    processor_.loadScene(static_cast<SceneId>(sceneIndex + 1));
-                }
+            case kActionReseed: processor_.triggerAction(ActionId::reseed); break;
+            case kActionBurst: processor_.triggerAction(ActionId::burst); break;
+            case kActionRandomSource: processor_.triggerAction(ActionId::randomSource); break;
+            case kActionRandomDelay: processor_.triggerAction(ActionId::randomDelay); break;
+            case kActionRandomAll: processor_.triggerAction(ActionId::randomAll); break;
+            case kActionPanic: processor_.triggerAction(ActionId::panic); break;
+            default: break;
             }
+        }
+        else
+        {
+            const std::uint32_t sceneIndex = index - kParamSceneTriggerStart;
+            processor_.loadScene(static_cast<SceneId>(sceneIndex + 1));
         }
     }
 
@@ -403,6 +407,10 @@ protected:
              const MidiEvent* midiEvents,
              uint32_t midiEventCount) override
     {
+        for (uint32_t i = 0; i < requests_.size(); ++i)
+            if (requests_[i].take())
+                fireRequest(kParamActionStart + i);
+
         std::array<MidiMessage, 256> coreEvents {};
         const std::uint32_t coreCount = std::min<std::uint32_t>(midiEventCount, coreEvents.size());
         for (std::uint32_t i = 0; i < coreCount; ++i)
@@ -425,6 +433,7 @@ protected:
 
 private:
     Processor processor_ {};
+    std::array<downspout::RequestCounter, kParamStatusStart - kParamActionStart> requests_ {};
 
     DISTRHO_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(GremlinPlugin)
 };

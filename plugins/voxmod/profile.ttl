@@ -15,4 +15,6 @@ dsp:voxmod a trn:PluginProfile ;
     trn:produces trn:Audio ;
     trn:caution "The port roles are load-bearing: inputs 1/2 are the source the vocoder colours and inputs 3/4 are the ring/vocoder carrier and the convolver's live IR. The ring mod multiplies the matching 1/2 and 3/4 channels when that bus is routed; the internal oscillator is a fallback for one-input setups. The convolver needs a signal on both pairs; silence on 3/4 gives no wet output. Live 1/2 In and 3/4 In meters show whether the host routed both buses. Set Carrier to internal osc, or Sync, to drive the vocoder from inputs 1/2 alone." ;
     trn:recommendedAfter dsp:drift ;
+    trn:parameter [ rdfs:label "Randomise" ; trn:symbol "randomise" ; trn:range "0-1048576 (request counter)" ;
+                    rdfs:comment "Request counter: each change is one press; the first value seen after loading is only the baseline, so reopening a project fires nothing. Was a trigger parameter, which DPF's VST3 bridge never passes to the plugin (the button did nothing in VST3 hosts). The panel's Randomise now commits the new values as ordinary parameters." ] ;
     pu:supportedPlatform pu:Windows, pu:MacOS, pu:Linux .

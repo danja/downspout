@@ -1,4 +1,5 @@
 #include "DistrhoPlugin.hpp"
+#include "downspout/request_counter.hpp"
 
 #include "flues_synth_driver_params.hpp"
 #include "flues_synth_driver_processor.hpp"
@@ -209,16 +210,16 @@ protected:
             p.name = "Pass Input"; p.symbol = "pass_input";
             p.hints |= kParameterIsBoolean | kParameterIsInteger;
             p.ranges = {1.0f, 0.0f, 1.0f}; return;
+        // Panic and Randomise are request counters (each change is one press), not
+        // kParameterIsTrigger: DPF's VST3 bridge never passes trigger values to the plugin.
         case kParamPanic:
             p.name = "Panic"; p.symbol = "panic";
-            p.hints = kParameterIsAutomatable | kParameterIsBoolean
-                    | kParameterIsInteger | kParameterIsTrigger;
-            p.ranges = {0.0f, 0.0f, 1.0f}; return;
+            p.hints = kParameterIsAutomatable | kParameterIsInteger;
+            p.ranges = {0.0f, 0.0f, static_cast<float>(downspout::kMaxRequestCount)}; return;
         case kParamRandomize:
             p.name = "Randomise"; p.symbol = "randomize";
-            p.hints = kParameterIsAutomatable | kParameterIsBoolean
-                    | kParameterIsInteger | kParameterIsTrigger;
-            p.ranges = {0.0f, 0.0f, 1.0f}; return;
+            p.hints = kParameterIsAutomatable | kParameterIsInteger;
+            p.ranges = {0.0f, 0.0f, static_cast<float>(downspout::kMaxRequestCount)}; return;
 
         // ── Status ─────────────────────────────────────────────────────────────
         case kParamMidiActivity:
@@ -244,8 +245,8 @@ protected:
         case kParamOutputChannel:  return static_cast<float>(outputChannel_);
         case kParamConductorCh:    return static_cast<float>(conductorCh_);
         case kParamPassInput:      return passInput_ ? 1.0f : 0.0f;
-        case kParamPanic:          return 0.0f;
-        case kParamRandomize:      return 0.0f;
+        case kParamPanic:          return panicRequests_.value();
+        case kParamRandomize:      return randomizeRequests_.value();
         case kParamMidiActivity:   return midiActivity_;
         default:                   return 0.0f;
         }
@@ -308,12 +309,10 @@ protected:
             processor_.setPassInput(passInput_);
             break;
         case kParamPanic:
-            if (value >= 0.5f)
-                processor_.triggerPanic();
+            panicRequests_.set(value);
             break;
         case kParamRandomize:
-            if (value >= 0.5f)
-                processor_.triggerRandomize();
+            randomizeRequests_.set(value);
             break;
         default: break;
         }
@@ -343,6 +342,11 @@ protected:
         for (std::uint32_t i = 0; i < inCount; ++i)
             coreIn[i] = toCore(midiEvents[i]);
 
+        if (panicRequests_.take())
+            processor_.triggerPanic();
+        if (randomizeRequests_.take())
+            processor_.triggerRandomize();
+
         ProcessResult result = processor_.processBlock(frames, coreIn.data(), inCount);
 
         std::stable_sort(result.events.begin(),
@@ -360,14 +364,13 @@ protected:
         if (result.wasRandomized) {
             for (std::uint32_t i = 0; i < static_cast<std::uint32_t>(kSynthParamCount); ++i)
                 requestParameterValueChange(i, processor_.getSynthParam(static_cast<std::size_t>(i)));
-            requestParameterValueChange(kParamRandomize, 0.0f);
         }
-        if (result.wasPanicked)
-            requestParameterValueChange(kParamPanic, 0.0f);
     }
 
 private:
     Processor processor_ {};
+    downspout::RequestCounter panicRequests_;
+    downspout::RequestCounter randomizeRequests_;
     int outputChannel_ = 1;
     int conductorCh_   = 0;
     int program_       = 0;

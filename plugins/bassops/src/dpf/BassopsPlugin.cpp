@@ -1,4 +1,5 @@
 #include "DistrhoPlugin.hpp"
+#include "downspout/request_counter.hpp"
 
 #include "bassops_engine.hpp"
 #include "bassops_serialization.hpp"
@@ -280,11 +281,13 @@ protected:
             parameter.ranges.def    = 0.0f;
             break;
         case kParamResetMidi:
-            parameter.hints         = kParameterIsAutomatable | kParameterIsTrigger;
+            // A request counter (each change is one press), not kParameterIsTrigger:
+            // DPF's VST3 bridge never passes trigger values to the plugin.
+            parameter.hints         = kParameterIsAutomatable | kParameterIsInteger;
             parameter.name          = "Reset MIDI";
             parameter.symbol        = "reset_midi";
             parameter.ranges.min    = 0.0f;
-            parameter.ranges.max    = 1.0f;
+            parameter.ranges.max    = static_cast<float>(downspout::kMaxRequestCount);
             parameter.ranges.def    = 0.0f;
             break;
         case kParamStatusProducer:
@@ -405,7 +408,7 @@ protected:
         case kParamMidiEnabled:     return midiEnabled_    ? 1.0f : 0.0f;
         case kParamControlChannel:  return static_cast<float>(controlChannel_);
         case kParamRequireGate:     return requireGate_    ? 1.0f : 0.0f;
-        case kParamResetMidi:       return 0.0f;
+        case kParamResetMidi:       return resetMidiRequests_.value();
         case kParamStatusProducer:  return engineState_.bus.producerActive ? 1.0f : 0.0f;
         case kParamStatusDuckMidi:  return engineState_.bus.duckMidiActive ? 1.0f : 0.0f;
         case kParamStatusWetMidi:   return engineState_.bus.wetMidiActive  ? 1.0f : 0.0f;
@@ -431,12 +434,7 @@ protected:
         case kParamMidiEnabled:    midiEnabled_    = value >= 0.5f; break;
         case kParamControlChannel: controlChannel_ = static_cast<int>(std::lround(value)); break;
         case kParamRequireGate:    requireGate_    = value >= 0.5f; break;
-        case kParamResetMidi:
-            if (value >= 0.5f) {
-                engineState_.bus.duckMidiActive = false;
-                engineState_.bus.wetMidiActive  = false;
-            }
-            break;
+        case kParamResetMidi:       resetMidiRequests_.set(value); break;
         default: break;
         }
         if (index <= kParamWet || index == kParamBassPhase || index == kParamDelayBeat || index == kParamDelayMs) {
@@ -481,6 +479,11 @@ protected:
     {
         const CoreBusParams busParams { midiEnabled_, controlChannel_, requireGate_ };
 
+        if (resetMidiRequests_.take()) {
+            engineState_.bus.duckMidiActive = false;
+            engineState_.bus.wetMidiActive  = false;
+        }
+
         for (uint32_t i = 0; i < midiEventCount; ++i) {
             const MidiEvent& ev = midiEvents[i];
             if (ev.size < 3) continue;
@@ -511,6 +514,7 @@ protected:
     }
 
 private:
+    downspout::RequestCounter resetMidiRequests_;
     CoreParameters  parameters_ {};
     CoreEngineState engineState_ {};
     bool            midiEnabled_    = false;

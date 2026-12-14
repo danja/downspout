@@ -1,4 +1,5 @@
 #include "DistrhoPlugin.hpp"
+#include "downspout/request_counter.hpp"
 
 #include "rift_engine.hpp"
 #include "rift_params.hpp"
@@ -295,17 +296,19 @@ protected:
         case kParamScatter:
             parameter.name = "Scatter";
             parameter.symbol = "scatter";
-            parameter.hints = kParameterIsAutomatable | kParameterIsBoolean | kParameterIsInteger | kParameterIsTrigger;
+            // Scatter and Recover are request counters (each change is one press), not
+            // kParameterIsTrigger: DPF's VST3 bridge never passes trigger values to the plugin.
+            parameter.hints = kParameterIsAutomatable | kParameterIsInteger;
             parameter.ranges.min = 0.0f;
-            parameter.ranges.max = 1.0f;
+            parameter.ranges.max = static_cast<float>(downspout::kMaxRequestCount);
             parameter.ranges.def = 0.0f;
             break;
         case kParamRecover:
             parameter.name = "Recover";
             parameter.symbol = "recover";
-            parameter.hints = kParameterIsAutomatable | kParameterIsBoolean | kParameterIsInteger | kParameterIsTrigger;
+            parameter.hints = kParameterIsAutomatable | kParameterIsInteger;
             parameter.ranges.min = 0.0f;
-            parameter.ranges.max = 1.0f;
+            parameter.ranges.max = static_cast<float>(downspout::kMaxRequestCount);
             parameter.ranges.def = 0.0f;
             break;
         case kParamSourceMode:
@@ -440,8 +443,8 @@ protected:
         case kParamSampleBeats: return parameters_.sampleBeats;
         case kParamChop: return parameters_.chop;
         case kParamDub: return parameters_.dub;
-        case kParamScatter: return scatterValue_;
-        case kParamRecover: return recoverValue_;
+        case kParamScatter: return scatterRequests_.value();
+        case kParamRecover: return recoverRequests_.value();
         case kParamStatusAction: return statusAction_;
         case kParamStatusActivity: return statusActivity_;
         case kParamStatusSequenceCell: return statusSequenceCell_;
@@ -474,16 +477,8 @@ protected:
             break;
         case kParamChop: parameters_.chop = value; break;
         case kParamDub: parameters_.dub = value; break;
-        case kParamScatter:
-            if (value >= 0.5f && scatterValue_ < 0.5f)
-                triggers_.scatterSerial += 1u;
-            scatterValue_ = value;
-            break;
-        case kParamRecover:
-            if (value >= 0.5f && recoverValue_ < 0.5f)
-                triggers_.recoverSerial += 1u;
-            recoverValue_ = value;
-            break;
+        case kParamScatter: scatterRequests_.set(value); break;
+        case kParamRecover: recoverRequests_.set(value); break;
         default:
             break;
         }
@@ -558,6 +553,11 @@ protected:
     void run(const float** inputs, float** outputs, uint32_t frames,
              const MidiEvent* midiEvents, uint32_t midiEventCount) override
     {
+        if (scatterRequests_.take())
+            triggers_.scatterSerial += 1u;
+        if (recoverRequests_.take())
+            triggers_.recoverSerial += 1u;
+
         // Apply incoming CC to Density and Reach (Drift) parameters.
         for (uint32_t i = 0; i < midiEventCount; ++i) {
             const auto& ev = midiEvents[i];
@@ -681,8 +681,8 @@ private:
     std::atomic<bool> pendingHistoryReset_ {false};
     std::string samplePath_ {};
     std::string sampleLoadError_ {};
-    float scatterValue_ = 0.0f;
-    float recoverValue_ = 0.0f;
+    downspout::RequestCounter scatterRequests_;
+    downspout::RequestCounter recoverRequests_;
     float statusAction_ = 0.0f;
     float statusActivity_ = 0.0f;
     float statusSequenceCell_ = -1.0f;

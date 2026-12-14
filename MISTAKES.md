@@ -261,7 +261,8 @@ Format: what happened, root cause, prevention.
   - The trigger rule was applied plugin by plugin; nothing swept every plugin for trigger hints after the first fix.
   - The tests checked that the buttons and controls "change the pattern", not what they keep.
 - **Prevention:**
-  - After a cross-plugin lesson, grep every plugin for the pattern (`grep -rn kParameterIsTrigger plugins/*/src/dpf`).
+  - After a cross-plugin lesson, grep every plugin for the pattern (`grep -rn kParameterIsTrigger plugins/*/src/dpf`). The sweep that followed found 17 more plugins with dead VST3 buttons: midiscribe Write, padseq Randomise/Clear/trigger notes, markov Clear learned (a counter on the panel but still trigger-flagged), sam Speak, Panic in flues-synth-driver, paunchlad, plank and lifeform, and Randomise/Scatter/Clear/Step/Learn/Reset MIDI/Grain/actions elsewhere. DPF's VST3 wrapper skips `isParameterOutputOrTrigger()` on every input path (`DistrhoPluginVST3.cpp` lines 754 and 2326), so host automation of a trigger is dead too.
+  - One-shots now use `include/downspout/request_counter.hpp`: an integer counter, one change per press, the first value seen at the first block taken as the baseline (a reopened project fires nothing), fired from `run()`. Randomise buttons that only change controls commit ordinary values from the panel instead (treatment, voxmod, as HeavyVerb and Box). A 1-then-0 pulse on an ordinary parameter is not a fix: the host can merge it into its last value.
   - Give independent musical dimensions (rhythm and pitch) separate seeded streams, and make every decision draw a fixed number of values.
   - Test what an action keeps (onsets after New notes, pitches after Hold) as well as what it changes.
 

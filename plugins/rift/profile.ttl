@@ -16,4 +16,8 @@ dsp:rift a trn:PluginProfile ;
     trn:produces trn:Audio ;
     trn:requires trn:HostTransport ;
     trn:caution "Use repeats and pitch-slip conservatively in dense arrangements." ;
+    trn:parameter [ rdfs:label "Scatter" ; trn:symbol "scatter" ; trn:range "0-1048576 (request counter)" ;
+                    rdfs:comment "Request counter: each change is one press; the first value seen after loading is only the baseline, so reopening a project fires nothing. Was a trigger parameter, which DPF's VST3 bridge never passes to the plugin (the button did nothing in VST3 hosts)." ] ;
+    trn:parameter [ rdfs:label "Recover" ; trn:symbol "recover" ; trn:range "0-1048576 (request counter)" ;
+                    rdfs:comment "Request counter: each change is one press; the first value seen after loading is only the baseline, so reopening a project fires nothing. Was a trigger parameter, which DPF's VST3 bridge never passes to the plugin (the button did nothing in VST3 hosts)." ] ;
     pu:supportedPlatform pu:Windows, pu:MacOS, pu:Linux .

@@ -1,5 +1,6 @@
 #include "DistrhoUI.hpp"
 #include "downspout/look_and_feel.hpp"
+#include "downspout/request_counter.hpp"
 
 #include "flues_synth_driver_params.hpp"
 
@@ -291,13 +292,14 @@ private:
         repaint();
     }
 
+    // Panic and Randomise are request counters in the plugin: each press sends the next count.
     void trigVal(uint32_t param)
     {
-        // Only send 1.0f; the plugin resets to 0.0f from its run() callback
+        const float next = downspout::RequestCounter::next(values_[param]);
         editParameter(param, true);
-        setParameterValue(param, 1.0f);
+        setParameterValue(param, next);
         editParameter(param, false);
-        values_[param] = 1.0f;
+        values_[param] = next;
         repaint();
     }
 

@@ -1,5 +1,6 @@
 #include "DistrhoUI.hpp"
 #include "downspout/look_and_feel.hpp"
+#include "downspout/request_counter.hpp"
 
 #include "paunchlad_params.hpp"
 
@@ -455,10 +456,8 @@ private:
             return;
         }
 
-        editParameter(parameter, true);
-        setParameterValue(parameter, 1.0f);
-        editParameter(parameter, false);
-        setParameterValue(parameter, 0.0f);
+        // Panic is a request counter in the plugin: each press sends the next count.
+        setParameter(parameter, downspout::RequestCounter::next(values_[parameter]));
     }
 
     void setParameter(const std::uint32_t parameter, const float value)

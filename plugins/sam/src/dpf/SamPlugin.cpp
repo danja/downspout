@@ -1,4 +1,5 @@
 #include "DistrhoPlugin.hpp"
+#include "downspout/request_counter.hpp"
 
 #include "sam_engine.hpp"
 #include "sam_mcp_server.hpp"
@@ -96,8 +97,6 @@ protected:
         parameter.hints = spec.output ? kParameterIsOutput : kParameterIsAutomatable;
         if (spec.integer)
             parameter.hints |= kParameterIsInteger;
-        if (spec.trigger)
-            parameter.hints |= kParameterIsTrigger;
         parameter.name = spec.name;
         parameter.symbol = spec.symbol;
         if (spec.unit[0] != '\0')
@@ -105,6 +104,14 @@ protected:
         parameter.ranges.min = spec.minimum;
         parameter.ranges.max = spec.maximum;
         parameter.ranges.def = spec.defaultValue;
+        if (spec.trigger) {
+            // Speak is a request counter (each change is one press), not kParameterIsTrigger:
+            // DPF's VST3 bridge never passes trigger values to the plugin.
+            parameter.hints = kParameterIsAutomatable | kParameterIsInteger;
+            parameter.ranges.min = 0.0f;
+            parameter.ranges.max = static_cast<float>(downspout::kMaxRequestCount);
+            parameter.ranges.def = 0.0f;
+        }
 
         switch (static_cast<core::ParamId>(index))
         {
@@ -159,10 +166,18 @@ protected:
     {
         if (index == core::paramIndex(core::ParamId::mcpPort))
             return static_cast<float>(mcpPort_.load());
+        if (index == core::paramIndex(core::ParamId::speak))
+            return speakRequests_.value();
         return engine_.getParameter(index);
     }
 
-    void setParameterValue(const uint32_t index, const float value) override { engine_.setParameter(index, value); }
+    void setParameterValue(const uint32_t index, const float value) override
+    {
+        if (index == core::paramIndex(core::ParamId::speak))
+            speakRequests_.set(value);
+        else
+            engine_.setParameter(index, value);
+    }
 
     // Runtime state only: the text and the settings are the patch and must survive.
     // The MCP server is started here, not in the constructor, so a host scan that merely
@@ -194,6 +209,8 @@ protected:
                 out.data[b] = in.data[b];
         }
 
+        if (speakRequests_.take())
+            engine_.setParameter(core::paramIndex(core::ParamId::speak), 1.0f);
         engine_.process(toTransport(getTimePosition()), events, count, frames, outputs[0], outputs[1]);
     }
 
@@ -244,6 +261,7 @@ private:
     }
 
     core::Engine engine_;
+    downspout::RequestCounter speakRequests_;
     std::atomic<int> mcpPort_ {0};
     std::unique_ptr<core::SamMcpServer> mcp_;  // after engine_: destroyed first
 

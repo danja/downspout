@@ -16,4 +16,8 @@ dsp:luma a trn:PluginProfile ;
     trn:produces trn:Midi, trn:MultiPartMidi ;
     trn:requires trn:HostTransport, trn:Launchpad ;
     trn:caution "The UI remains usable without hardware, but intended LED feedback requires a Launchpad MIDI connection." ;
+    trn:parameter [ rdfs:label "Scatter" ; trn:symbol "scatter" ; trn:range "0-1048576 (request counter)" ;
+                    rdfs:comment "Request counter: each change is one press; the first value seen after loading is only the baseline, so reopening a project fires nothing. Was a trigger parameter, which DPF's VST3 bridge never passes to the plugin (the button did nothing in VST3 hosts)." ] ;
+    trn:parameter [ rdfs:label "Clear" ; trn:symbol "clear" ; trn:range "0-1048576 (request counter)" ;
+                    rdfs:comment "Request counter: each change is one press; the first value seen after loading is only the baseline, so reopening a project fires nothing. Was a trigger parameter, which DPF's VST3 bridge never passes to the plugin (the button did nothing in VST3 hosts)." ] ;
     pu:supportedPlatform pu:Windows, pu:MacOS, pu:Linux .

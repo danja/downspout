@@ -18,7 +18,7 @@ namespace downspout::midiscribe {
 // Controls holds the current parameter values in host-agnostic form.
 struct Controls {
     bool   armed        = false;
-    float  writeTrigger = 0.0f;   // momentary; set to 1.0 to fire
+    int    writeRequest = 0;      // request counter: every change after the first value seen is one Write
     int    captureBeatIndex = kDefaultCaptureBeatIndex;  // index into kCaptureBeatValues
 };
 
@@ -52,16 +52,16 @@ public:
     // `absoluteBeat` is the host transport beat position at the start of the
     //   block; pass 0.0 if unavailable.
     // `bpm` is the current tempo; stored per call and used when writing.
-    // `prevWriteTrigger` tracks the previous write-trigger value so the
-    //   caller can detect 0→1 transitions.
+    // Write is a request counter, not a trigger (DPF's VST3 bridge never passes
+    //   trigger values to the plugin). The first value seen is adopted as the
+    //   baseline, so reopening a project that saved a non-zero count writes nothing.
     //
     // Returns true if the write-to-file action should be performed this block.
     bool processBlock(
         const std::vector<CapturedEvent>& inEvents,
         std::vector<CapturedEvent>&       outEvents,
         double                            absoluteBeat,
-        double                            bpm,
-        float                             prevWriteTrigger)
+        double                            bpm)
     {
         // Pass all events through unconditionally.
         outEvents = inEvents;
@@ -86,8 +86,14 @@ public:
                 buffer_.end());
         }
 
-        // Detect write trigger 0→1 edge.
-        const bool fired = (prevWriteTrigger < 0.5f && controls_.writeTrigger >= 0.5f);
+        // A changed request counter is one Write.
+        bool fired = false;
+        if (handledWriteRequest_ < 0)
+            handledWriteRequest_ = controls_.writeRequest;
+        else if (controls_.writeRequest != handledWriteRequest_) {
+            handledWriteRequest_ = controls_.writeRequest;
+            fired = true;
+        }
         if (fired) {
             lastBpm_ = (bpm > 0.0) ? bpm : kDefaultBpm;
         }
@@ -144,6 +150,7 @@ private:
     Controls    controls_ {};
     std::string exportPath_ = kDefaultExportPath;
     double      lastBpm_    = kDefaultBpm;
+    int         handledWriteRequest_ = -1;  // -1: no counter value seen yet
 
     std::vector<CapturedEvent> buffer_;
 };

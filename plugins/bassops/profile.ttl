@@ -179,4 +179,6 @@ just after the kick; this shift is musical, not latency, and is not reported. Re
     ] ;
 
     trn:caution "Introduces 64-sample linear-phase FIR latency; enable delay compensation in the host. Route a dry kick send to inputs 3-4 (AudioSidechain), not a processed bus, to avoid timing smear on the envelope follower. At Wet=100 and Side Shape=0 the output is mono; use the Wet control or raise Side Shape to restore stereo content." ;
+    trn:parameter [ rdfs:label "Reset MIDI" ; trn:symbol "reset_midi" ; trn:range "0-1048576 (request counter)" ;
+                    rdfs:comment "Request counter: each change is one press; the first value seen after loading is only the baseline, so reopening a project fires nothing. Was a trigger parameter, which DPF's VST3 bridge never passes to the plugin (the button did nothing in VST3 hosts)." ] ;
     pu:supportedPlatform pu:Windows, pu:MacOS, pu:Linux .

@@ -65,8 +65,8 @@ protected:
         parameter.hints = spec.output ? kParameterIsOutput : kParameterIsAutomatable;
         if (spec.integer)
             parameter.hints |= kParameterIsInteger;
-        if (index == core::kClearLearned)
-            parameter.hints |= kParameterIsTrigger;
+        // Clear learned is a request counter (any change is one press). It must not be
+        // kParameterIsTrigger: DPF's VST3 bridge never passes trigger values to the plugin.
         parameter.ranges.min = spec.minimum;
         parameter.ranges.max = spec.maximum;
         parameter.ranges.def = spec.defaultValue;

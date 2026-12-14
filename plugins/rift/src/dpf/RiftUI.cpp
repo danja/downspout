@@ -1,5 +1,6 @@
 #include "DistrhoUI.hpp"
 #include "downspout/look_and_feel.hpp"
+#include "downspout/request_counter.hpp"
 
 #include "rift_engine.hpp"
 #include "rift_params.hpp"
@@ -1040,10 +1041,12 @@ private:
             return;
         }
 
+        // Scatter and Recover are request counters in the plugin: each press sends the next count.
+        const float next = downspout::RequestCounter::next(values_[index]);
         editParameter(index, true);
-        setParameterValue(index, 1.0f);
-        setParameterValue(index, 0.0f);
+        setParameterValue(index, next);
         editParameter(index, false);
+        values_[index] = next;
         buttonPulse_[buttonIndex] = 18;
         repaint();
     }

@@ -12,6 +12,8 @@ if(DOWNSPOUT_ENABLE_DPF AND DOWNSPOUT_DPF_DIR)
         FILES_UI  src/dpf/VoxmodUI.cpp
     )
     target_link_libraries(voxmod-dsp PUBLIC downspout_voxmod_core)
+    # The panel's Randomise uses the core randomiser (VoxmodUI.cpp randomisePatch).
+    target_link_libraries(voxmod-ui PUBLIC downspout_voxmod_core)
     target_include_directories(voxmod PUBLIC
         "${CMAKE_CURRENT_SOURCE_DIR}/include"
         "${CMAKE_CURRENT_SOURCE_DIR}/src/dpf"

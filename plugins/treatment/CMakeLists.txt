@@ -12,6 +12,8 @@ if(DOWNSPOUT_ENABLE_DPF AND DOWNSPOUT_DPF_DIR)
         FILES_UI  src/dpf/TreatmentUI.cpp
     )
     target_link_libraries(treatment-dsp PUBLIC downspout_treatment_core)
+    # The panel's Randomise uses the core randomiser (TreatmentUI.cpp randomisePanel).
+    target_link_libraries(treatment-ui PUBLIC downspout_treatment_core)
     target_include_directories(treatment PUBLIC
         "${CMAKE_CURRENT_SOURCE_DIR}/include"
         "${CMAKE_CURRENT_SOURCE_DIR}/src/dpf"

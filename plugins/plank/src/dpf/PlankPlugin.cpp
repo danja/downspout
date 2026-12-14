@@ -1,4 +1,5 @@
 #include "DistrhoPlugin.hpp"
+#include "downspout/request_counter.hpp"
 
 #include "plank_core.hpp"
 #include "plank_params.hpp"
@@ -184,12 +185,19 @@ protected:
             parameter.hints |= kParameterIsInteger;
         if (spec.integer && spec.maximum <= 1.0f && !spec.output)
             parameter.hints |= kParameterIsBoolean;
-        if (index == static_cast<std::uint32_t>(ParamId::panic))
-            parameter.hints |= kParameterIsTrigger;
 
         parameter.ranges.min = spec.minimum;
         parameter.ranges.max = spec.maximum;
         parameter.ranges.def = spec.defaultValue;
+
+        if (index == static_cast<std::uint32_t>(ParamId::panic))
+        {
+            // A request counter (each change is one press), not kParameterIsTrigger:
+            // DPF's VST3 bridge never passes trigger values to the plugin.
+            parameter.hints = kParameterIsAutomatable | kParameterIsInteger;
+            parameter.ranges.max = static_cast<float>(downspout::kMaxRequestCount);
+            parameter.ranges.def = 0.0f;
+        }
 
         switch (static_cast<ParamId>(index))
         {
@@ -229,11 +237,19 @@ protected:
         }
     }
 
-    float getParameterValue(const uint32_t index) const override { return processor_.getParameter(index); }
+    float getParameterValue(const uint32_t index) const override
+    {
+        if (index == static_cast<std::uint32_t>(ParamId::panic))
+            return panicRequests_.value();
+        return processor_.getParameter(index);
+    }
 
     void setParameterValue(const uint32_t index, const float value) override
     {
-        processor_.setParameter(index, value);
+        if (index == static_cast<std::uint32_t>(ParamId::panic))
+            panicRequests_.set(value);
+        else
+            processor_.setParameter(index, value);
     }
 
     void initState(const uint32_t index, State& state) override
@@ -277,6 +293,8 @@ protected:
             coreEvents[i] = toCoreMidiMessage(midiEvents[i]);
 
         result_ = ProcessResult {};
+        if (panicRequests_.take())
+            processor_.setParameter(static_cast<std::uint32_t>(ParamId::panic), 1.0f);
         processor_.process(outputs[0], outputs[1], frames, toTransport(getTimePosition()),
                            coreEvents.data(), eventCount, result_);
 
@@ -289,6 +307,7 @@ protected:
 
 private:
     Processor processor_;
+    downspout::RequestCounter panicRequests_;
     ProcessResult result_ {};
 
     DISTRHO_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(PlankPlugin)

@@ -1,4 +1,5 @@
 #include "DistrhoPlugin.hpp"
+#include "downspout/request_counter.hpp"
 
 #include "counterpointer_engine.hpp"
 #include "counterpointer_serialization.hpp"
@@ -290,9 +291,11 @@ protected:
         case kParamActionLearn:
             parameter.name = "Learn";
             parameter.symbol = "learn";
-            parameter.hints = kParameterIsAutomatable|kParameterIsBoolean|kParameterIsInteger|kParameterIsTrigger;
+            // A request counter (the core's action_learn, saved with the controls), not
+            // kParameterIsTrigger: DPF's VST3 bridge never passes trigger values to the plugin.
+            parameter.hints = kParameterIsAutomatable|kParameterIsInteger;
             parameter.ranges.min = 0.0f;
-            parameter.ranges.max = 1.0f;
+            parameter.ranges.max = static_cast<float>(downspout::kMaxRequestCount);
             parameter.ranges.def = 0.0f;
             break;
         case kParamStatusReady:
@@ -376,7 +379,7 @@ protected:
         case kParamStatusReady: return readyStatus_;
         case kParamStatusInput: return midiInputStatus_;
         case kParamStatusOutput: return midiOutputStatus_;
-        case kParamActionLearn:
+        case kParamActionLearn: return static_cast<float>(controls_.action_learn);
         default:
             return 0.0f;
         }
@@ -411,7 +414,9 @@ protected:
         case kParamOutputChannel: controls_.output_channel = static_cast<int>(value); break;
         case kParamConductorChannel: conductorChannel_ = static_cast<int>(value); break;
         case kParamFreeze: controls_.freeze = value >= 0.5f; break;
-        case kParamActionLearn: if (value > 0.5f) ++controls_.action_learn; break;
+        case kParamActionLearn:
+            controls_.action_learn = std::clamp(static_cast<int>(std::lround(value)), 0, downspout::kMaxRequestCount);
+            break;
         case kParamStatusReady: break;
         case kParamStatusInput: break;
         case kParamStatusOutput: break;

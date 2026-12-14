@@ -1,4 +1,5 @@
 #include "DistrhoPlugin.hpp"
+#include "downspout/request_counter.hpp"
 
 #include "gremlin_driver_dpf_shared.hpp"
 #include "gremlin_driver_processor.hpp"
@@ -262,9 +263,11 @@ protected:
         {
             parameter.name = "Randomise";
             parameter.symbol = "randomize";
-            parameter.hints = kParameterIsAutomatable | kParameterIsBoolean | kParameterIsInteger | kParameterIsTrigger;
+            // A request counter (each change is one press), not kParameterIsTrigger:
+            // DPF's VST3 bridge never passes trigger values to the plugin.
+            parameter.hints = kParameterIsAutomatable | kParameterIsInteger;
             parameter.ranges.min = 0.0f;
-            parameter.ranges.max = 1.0f;
+            parameter.ranges.max = static_cast<float>(downspout::kMaxRequestCount);
             parameter.ranges.def = 0.0f;
             return;
         }
@@ -362,7 +365,7 @@ protected:
         }
 
         if (index == kParamRandomize)
-            return 0.0f;
+            return randomizeRequests_.value();
 
         if (index == kParamPassInput)
             return processor_.getPassInput() ? 1.0f : 0.0f;
@@ -421,8 +424,8 @@ protected:
             return;
         }
 
-        if (index == kParamRandomize && value > 0.5f)
-            processor_.triggerRandomize();
+        if (index == kParamRandomize)
+            randomizeRequests_.set(value);
 
         if (index == kParamPassInput)
             processor_.setPassInput(value >= 0.5f);
@@ -444,6 +447,8 @@ protected:
              const MidiEvent* midiEvents,
              uint32_t midiEventCount) override
     {
+        if (randomizeRequests_.take())
+            processor_.triggerRandomize();
         std::fill_n(outputs[0], frames, 0.0f);
         std::fill_n(outputs[1], frames, 0.0f);
 
@@ -469,6 +474,7 @@ protected:
 
 private:
     Processor processor_ {};
+    downspout::RequestCounter randomizeRequests_;
 
     DISTRHO_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(GremlinDriverPlugin)
 };

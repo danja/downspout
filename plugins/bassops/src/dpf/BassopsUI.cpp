@@ -1,5 +1,6 @@
 #include "DistrhoUI.hpp"
 #include "downspout/look_and_feel.hpp"
+#include "downspout/request_counter.hpp"
 #include "bassops_core_types.hpp"
 
 #include <algorithm>
@@ -766,10 +767,12 @@ private:
 
     void fireBusReset()
     {
+        // Reset MIDI is a request counter in the plugin: each press sends the next count.
+        const float next = downspout::RequestCounter::next(values_[kParamResetMidi]);
         editParameter(kParamResetMidi, true);
-        setParameterValue(kParamResetMidi, 1.0f);
-        setParameterValue(kParamResetMidi, 0.0f);
+        setParameterValue(kParamResetMidi, next);
         editParameter(kParamResetMidi, false);
+        values_[kParamResetMidi] = next;
     }
 
     void nudgeBusChannel(float dir)

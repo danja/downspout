@@ -1,5 +1,6 @@
 #include "DistrhoUI.hpp"
 #include "downspout/look_and_feel.hpp"
+#include "downspout/request_counter.hpp"
 
 #include "gremlin_driver_dpf_shared.hpp"
 #include "gremlin_driver_params.hpp"
@@ -811,10 +812,12 @@ private:
 
     void triggerParameter(const uint32_t index)
     {
+        // Randomise is a request counter in the plugin: each press sends the next count.
+        const float next = downspout::RequestCounter::next(values_[index]);
         editParameter(index, true);
-        setParameterValue(index, 1.0f);
-        setParameterValue(index, 0.0f);
+        setParameterValue(index, next);
         editParameter(index, false);
+        values_[index] = next;
         if (index == kParamRandomize)
             randomizePulse_ = kRandomizePulseFrames;
         repaint();

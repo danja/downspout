@@ -15,4 +15,6 @@ dsp:treatment a trn:PluginProfile ;
     trn:produces trn:Audio ;
     trn:caution "Flow Resist has a sweet spot near 4.1 kRayl/m at the default 100 mm cavity: too open or too dense a fill absorbs much less. This is physical, not a bug. In Absorb mode (the default) the plugin only ever attenuates; Ring mode boosts resonances by up to 9 dB per section, so keep Amount moderate on a four-panel bank. New in this version: 18 appended parameters (panels, panels 2-4 geometry, mode, sweep rate/depth/stereo/sync/division). Sweep Sync uses host BBT time; hosts that supply none fall back to Sweep Rate." ;
     trn:recommendedAfter dsp:drift ;
+    trn:parameter [ rdfs:label "Randomise" ; trn:symbol "randomise" ; trn:range "0-1048576 (request counter)" ;
+                    rdfs:comment "Request counter: each change is one press; the first value seen after loading is only the baseline, so reopening a project fires nothing. Was a trigger parameter, which DPF's VST3 bridge never passes to the plugin (the button did nothing in VST3 hosts). The panel's Randomise now commits the new values as ordinary parameters." ] ;
     pu:supportedPlatform pu:Windows, pu:MacOS, pu:Linux .

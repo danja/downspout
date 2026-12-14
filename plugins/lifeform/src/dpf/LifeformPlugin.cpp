@@ -1,4 +1,5 @@
 #include "DistrhoPlugin.hpp"
+#include "downspout/request_counter.hpp"
 
 #include "lifeform_params.hpp"
 #include "lifeform_processor.hpp"
@@ -338,17 +339,17 @@ protected:
         case kParamRandomize:
             parameter.name = "Randomize";
             parameter.symbol = "randomize";
-            parameter.hints |= kParameterIsBoolean | kParameterIsInteger | kParameterIsTrigger;
+            parameter.hints |= kParameterIsInteger;  // a request counter, not a trigger (requestSlot)
             parameter.ranges.min = 0.0f;
-            parameter.ranges.max = 1.0f;
+            parameter.ranges.max = static_cast<float>(downspout::kMaxRequestCount);
             parameter.ranges.def = 0.0f;
             break;
         case kParamClear:
             parameter.name = "Clear";
             parameter.symbol = "clear";
-            parameter.hints |= kParameterIsBoolean | kParameterIsInteger | kParameterIsTrigger;
+            parameter.hints |= kParameterIsInteger;  // a request counter, not a trigger (requestSlot)
             parameter.ranges.min = 0.0f;
-            parameter.ranges.max = 1.0f;
+            parameter.ranges.max = static_cast<float>(downspout::kMaxRequestCount);
             parameter.ranges.def = 0.0f;
             break;
         case kParamSeed:
@@ -362,17 +363,17 @@ protected:
         case kParamStep:
             parameter.name = "Step";
             parameter.symbol = "step";
-            parameter.hints |= kParameterIsBoolean | kParameterIsInteger | kParameterIsTrigger;
+            parameter.hints |= kParameterIsInteger;  // a request counter, not a trigger (requestSlot)
             parameter.ranges.min = 0.0f;
-            parameter.ranges.max = 1.0f;
+            parameter.ranges.max = static_cast<float>(downspout::kMaxRequestCount);
             parameter.ranges.def = 0.0f;
             break;
         case kParamPanic:
             parameter.name = "Panic";
             parameter.symbol = "panic";
-            parameter.hints |= kParameterIsBoolean | kParameterIsInteger | kParameterIsTrigger;
+            parameter.hints |= kParameterIsInteger;  // a request counter, not a trigger (requestSlot)
             parameter.ranges.min = 0.0f;
-            parameter.ranges.max = 1.0f;
+            parameter.ranges.max = static_cast<float>(downspout::kMaxRequestCount);
             parameter.ranges.def = 0.0f;
             break;
         case kParamStatusActive:
@@ -408,12 +409,17 @@ protected:
 
     float getParameterValue(const uint32_t index) const override
     {
+        if (const int slot = requestSlot(index); slot >= 0)
+            return requests_[static_cast<std::size_t>(slot)].value();
         return processor_.getParameter(index);
     }
 
     void setParameterValue(const uint32_t index, const float value) override
     {
-        processor_.setParameter(index, value);
+        if (const int slot = requestSlot(index); slot >= 0)
+            requests_[static_cast<std::size_t>(slot)].set(value);
+        else
+            processor_.setParameter(index, value);
     }
 
     // One text state holding the settings and the live cell pattern. Without it the
@@ -465,6 +471,11 @@ protected:
         for (uint32_t i = 0; i < eventCount; ++i)
             coreEvents[i] = toCoreMidiMessage(midiEvents[i]);
 
+        // Each changed request counter is one press of its action.
+        for (std::size_t slot = 0; slot < requests_.size(); ++slot)
+            if (requests_[slot].take())
+                processor_.setParameter(kRequestParameters[slot], 1.0f);
+
         ProcessResult result = processor_.processBlock(frames, toTransport(getTimePosition()), coreEvents.data(), eventCount);
         std::stable_sort(result.events.begin(),
                          result.events.begin() + result.eventCount,
@@ -475,7 +486,24 @@ protected:
     }
 
 private:
+    // One-shot actions as request counters (each change is one press), not
+    // kParameterIsTrigger: DPF's VST3 bridge never passes trigger values to the plugin.
+    static constexpr std::array<uint32_t, 4> kRequestParameters {{kParamRandomize, kParamClear, kParamStep, kParamPanic}};
+
+    static int requestSlot(const uint32_t index)
+    {
+        switch (index)
+        {
+        case kParamRandomize: return 0;
+        case kParamClear: return 1;
+        case kParamStep: return 2;
+        case kParamPanic: return 3;
+        default: return -1;
+        }
+    }
+
     Processor processor_ {};
+    std::array<downspout::RequestCounter, 4> requests_ {};
 
     DISTRHO_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(LifeformPlugin)
 };

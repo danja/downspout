@@ -3,8 +3,8 @@
 // Porting notes:
 //   - audioInputs=0, audioOutputs=0, midiInputs=1, midiOutputs=1
 //   - DISTRHO_PLUGIN_IS_RT_SAFE=0 because writeFile() does blocking file I/O.
-//     The write trigger should be pressed while stopped or between phrases; the
-//     plugin does not write every block, only on the 0→1 trigger edge.
+//     Write should be pressed while stopped or between phrases; the plugin
+//     writes only when the Write request counter changes.
 //   - Transport: absolute beat = (bar-1)*beatsPerBar + (beat-1) + tick fraction.
 //     Falls back to frame/sampleRate conversion if BBT is unavailable.
 //   - The exportPath state key carries a plain filesystem path string.
@@ -16,6 +16,7 @@
 #include "midiscribe_params.hpp"
 
 #include <algorithm>
+#include <cmath>
 #include <cstring>
 
 START_NAMESPACE_DISTRHO
@@ -110,9 +111,11 @@ protected:
         case kParamWrite:
             parameter.name    = "Write";
             parameter.symbol  = "write";
-            parameter.hints   = kParameterIsAutomatable | kParameterIsTrigger;
+            // A request counter (each change is one Write), not kParameterIsTrigger:
+            // DPF's VST3 bridge never passes trigger values to the plugin.
+            parameter.hints   = kParameterIsAutomatable | kParameterIsInteger;
             parameter.ranges.min = 0.0f;
-            parameter.ranges.max = 1.0f;
+            parameter.ranges.max = static_cast<float>(downspout::midiscribe::kMaxWriteRequest);
             parameter.ranges.def = 0.0f;
             break;
 
@@ -184,7 +187,7 @@ protected:
         const auto& c = core_.controls();
         switch (index) {
         case downspout::midiscribe::kParamArmed:        return c.armed ? 1.0f : 0.0f;
-        case downspout::midiscribe::kParamWrite:        return c.writeTrigger;
+        case downspout::midiscribe::kParamWrite:        return static_cast<float>(c.writeRequest);
         case downspout::midiscribe::kParamCaptureBeats: return static_cast<float>(c.captureBeatIndex);
         case downspout::midiscribe::kParamBar:          return outBar_;
         case downspout::midiscribe::kParamBeat:         return outBeat_;
@@ -202,8 +205,7 @@ protected:
             c.armed = (value >= 0.5f);
             break;
         case downspout::midiscribe::kParamWrite:
-            prevWriteTrigger_ = c.writeTrigger;
-            c.writeTrigger    = value;
+            c.writeRequest = std::clamp(static_cast<int>(std::lround(value)), 0, downspout::midiscribe::kMaxWriteRequest);
             break;
         case downspout::midiscribe::kParamCaptureBeats:
             c.captureBeatIndex = static_cast<int>(value + 0.5f);
@@ -302,30 +304,21 @@ protected:
         const bool shouldWrite = core_.processBlock(
             inEvents, outEvents,
             transport.absoluteBeat,
-            transport.bpm,
-            prevWriteTrigger_);
+            transport.bpm);
 
         // Pass all events through unchanged (re-emit as DPF MIDI events).
         for (uint32_t i = 0; i < midiEventCount; ++i) {
             writeMidiEvent(midiEvents[i]);
         }
 
-        // Handle write trigger.
-        if (shouldWrite) {
+        if (shouldWrite)
             core_.writeFile();
-            // Reset the trigger parameter back to 0.
-            auto c = core_.controls();
-            prevWriteTrigger_ = c.writeTrigger;
-            c.writeTrigger = 0.0f;
-            core_.setControls(c);
-        }
 
         (void)frames;
     }
 
 private:
     downspout::midiscribe::MidiscribeCore core_ {};
-    float prevWriteTrigger_ = 0.0f;
 
     // Cached output parameter values — updated in run(), read by getParameterValue()
     float outBar_       = 1.0f;

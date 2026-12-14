@@ -1,4 +1,5 @@
 #include "DistrhoUI.hpp"
+#include "downspout/request_counter.hpp"
 #include "downspout/look_and_feel.hpp"
 
 #include "gremlin_dpf_shared.hpp"
@@ -732,11 +733,14 @@ private:
         setValueParameter(index, enabled ? 1.0f : 0.0f);
     }
 
+    // Actions and scene loads are request counters in the plugin: each press sends the next count.
     void triggerParameter(const uint32_t index)
     {
+        const float next = downspout::RequestCounter::next(values_[index]);
         editParameter(index, true);
-        setParameterValue(index, 1.0f);
+        setParameterValue(index, next);
         editParameter(index, false);
+        values_[index] = next;
         repaint();
     }
 

@@ -7,7 +7,7 @@
 
 dsp:midiscribe a trn:PluginProfile ;
     rdfs:label "Midiscribe" ;
-    rdfs:comment "Non-destructive MIDI capture utility. Passes all received MIDI events through unchanged while optionally recording them with beat-position timestamps into a rolling ring buffer. When the write trigger fires, captured events are serialised as a Type-0 Standard MIDI File (.mid) at the configured export path and the buffer is reset." ;
+    rdfs:comment "Non-destructive MIDI capture utility. Passes all received MIDI events through unchanged while optionally recording them with beat-position timestamps into a rolling ring buffer. When Write is pressed, captured events are serialised as a Type-0 Standard MIDI File (.mid) at the configured export path and the buffer is reset." ;
     trn:bundleName "midiscribe.vst3" ;
     trn:vendor "danja" ;
     foaf:homepage <https://danja.github.io/downspout/plugins/midiscribe/> ;
@@ -30,9 +30,9 @@ dsp:midiscribe a trn:PluginProfile ;
         trn:symbol "write" ;
         trn:datatype xsd:float ;
         trn:minimum "0" ;
-        trn:maximum "1" ;
+        trn:maximum "1048576" ;
         trn:default "0" ;
-        rdfs:comment "Momentary trigger (0→1): writes the capture buffer to the export path as a Standard MIDI File and resets the buffer."
+        rdfs:comment "Request counter: each change writes the capture buffer to the export path as a Standard MIDI File and resets the buffer. The first value seen after loading is only the baseline, so reopening a project writes nothing. Was a 0-1 trigger, which DPF's VST3 bridge never passed to the plugin."
     ] ;
 
     trn:parameter [

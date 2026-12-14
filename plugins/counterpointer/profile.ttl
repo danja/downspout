@@ -16,4 +16,6 @@ dsp:counterpointer a trn:PluginProfile ;
     trn:conductorChannelParam "conductor_ch" ;
     trn:produces trn:Midi, trn:MelodyMidi ;
     trn:recommendedBefore dsp:canticle ;
+    trn:parameter [ rdfs:label "Learn" ; trn:symbol "learn" ; trn:range "0-1048576 (request counter)" ;
+                    rdfs:comment "Request counter: each change is one press; the first value seen after loading is only the baseline, so reopening a project fires nothing. Was a trigger parameter, which DPF's VST3 bridge never passes to the plugin (the button did nothing in VST3 hosts)." ] ;
     pu:supportedPlatform pu:Windows, pu:MacOS, pu:Linux .

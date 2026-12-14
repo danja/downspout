@@ -3,6 +3,7 @@
 #include "midiscribe_params.hpp"
 
 #include <array>
+#include <cmath>
 #include <cstdio>
 #include <cstring>
 #include <string>
@@ -87,7 +88,9 @@ protected:
             return true;
         }
         if (writeRect_.contains(x, y)) {
-            commitParameter(kParamWrite, 1.0f);
+            // Write is a request counter: each press sends the next value.
+            const int next = static_cast<int>(std::lround(values_[kParamWrite])) % downspout::midiscribe::kMaxWriteRequest + 1;
+            commitParameter(kParamWrite, static_cast<float>(next));
             return true;
         }
         if (browseRect_.contains(x, y)) {

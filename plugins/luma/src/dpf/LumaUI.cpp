@@ -1,5 +1,6 @@
 #include "DistrhoUI.hpp"
 #include "downspout/look_and_feel.hpp"
+#include "downspout/request_counter.hpp"
 
 #include "luma_params.hpp"
 
@@ -536,12 +537,14 @@ private:
         commitParameter(slider.index, value);
     }
 
+    // One-shots are request counters in the plugin: each press sends the next count.
     void triggerParameter(const std::uint32_t parameter)
     {
+        const float next = downspout::RequestCounter::next(values_[parameter]);
         editParameter(parameter, true);
-        setParameterValue(parameter, 1.0f);
+        setParameterValue(parameter, next);
         editParameter(parameter, false);
-        setParameterValue(parameter, 0.0f);
+        values_[parameter] = next;
         repaint();
     }
 

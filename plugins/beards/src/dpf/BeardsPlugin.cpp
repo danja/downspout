@@ -71,7 +71,10 @@ protected:
             break;
 
         case core::ParamId::grain:
-            parameter.hints |= kParameterIsBoolean | kParameterIsTrigger;
+            // A momentary (1 while the button is held, 0 on release; the engine fires on the
+            // rising edge), not kParameterIsTrigger: DPF's VST3 bridge never passes trigger
+            // values to the plugin.
+            parameter.hints |= kParameterIsBoolean;
             break;
 
         case core::ParamId::quality:

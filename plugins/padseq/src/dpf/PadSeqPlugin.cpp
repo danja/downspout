@@ -2,6 +2,7 @@
 
 #include "padseq_core.hpp"
 #include "padseq_params.hpp"
+#include "padseq_requests.hpp"
 
 #include <algorithm>
 #include <array>
@@ -192,8 +193,15 @@ protected:
         }
         if (range.boolean && !range.output)
             parameter.hints |= kParameterIsBoolean;
-        if (range.trigger)
-            parameter.hints |= kParameterIsTrigger;
+        if (requestSlotFor(index) >= 0)
+        {
+            // Request counters, not kParameterIsTrigger: DPF's VST3 bridge never passes
+            // trigger values to the plugin (padseq_requests.hpp).
+            parameter.hints = kParameterIsAutomatable | kParameterIsInteger;
+            parameter.ranges.min = 0.0f;
+            parameter.ranges.max = static_cast<float>(downspout::kMaxRequestCount);
+            parameter.ranges.def = 0.0f;
+        }
 
         const auto cellBase = static_cast<uint32_t>(ParamId::cellStart);
         if (index >= cellBase && index < cellBase + static_cast<uint32_t>(kCellCount))
@@ -325,11 +333,15 @@ protected:
 
     float getParameterValue(const uint32_t index) const override
     {
+        if (requestSlotFor(index) >= 0)
+            return requests_.value(index);
         return processor_.getParameter(index);
     }
 
     void setParameterValue(const uint32_t index, const float value) override
     {
+        if (requests_.set(index, value))
+            return;
         processor_.setParameter(index, value);
     }
 
@@ -354,6 +366,7 @@ protected:
         for (uint32_t i = 0; i < eventCount; ++i)
             coreEvents[i] = toCoreMidiMessage(midiEvents[i]);
 
+        requests_.apply(processor_);
         const ProcessResult result = processor_.processBlock(
             frames, toTransport(getTimePosition()), coreEvents.data(), eventCount);
         for (uint32_t i = 0; i < result.eventCount; ++i)
@@ -362,6 +375,7 @@ protected:
 
 private:
     Processor processor_ {};
+    RequestBridge requests_ {};
 
     DISTRHO_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(PadSeqPlugin)
 };

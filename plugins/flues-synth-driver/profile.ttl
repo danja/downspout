@@ -13,4 +13,8 @@ dsp:flues-synth-driver a trn:PluginProfile ;
     trn:role trn:MidiProcessor, trn:Controller ;
     trn:accepts trn:Midi ;
     trn:produces trn:Midi, trn:ControlMidi ;
+    trn:parameter [ rdfs:label "Panic" ; trn:symbol "panic" ; trn:range "0-1048576 (request counter)" ;
+                    rdfs:comment "Request counter: each change is one press; the first value seen after loading is only the baseline, so reopening a project fires nothing. Was a trigger parameter, which DPF's VST3 bridge never passes to the plugin (the button did nothing in VST3 hosts)." ] ;
+    trn:parameter [ rdfs:label "Randomise" ; trn:symbol "randomize" ; trn:range "0-1048576 (request counter)" ;
+                    rdfs:comment "Request counter: each change is one press; the first value seen after loading is only the baseline, so reopening a project fires nothing. Was a trigger parameter, which DPF's VST3 bridge never passes to the plugin (the button did nothing in VST3 hosts)." ] ;
     pu:supportedPlatform pu:Windows, pu:MacOS, pu:Linux .

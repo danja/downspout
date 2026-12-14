@@ -1,4 +1,5 @@
 #include "DistrhoPlugin.hpp"
+#include "downspout/request_counter.hpp"
 
 #include "voxmod_core_types.hpp"
 #include "voxmod_params.hpp"
@@ -150,9 +151,14 @@ protected:
 
         if (spec.output)
             parameter.hints = kParameterIsOutput;
-        else if (spec.trigger)
-            parameter.hints = kParameterIsAutomatable | kParameterIsInteger | kParameterIsTrigger;
-        else
+        else if (spec.trigger) {
+            // Randomise is a request counter (each change is one press), not
+            // kParameterIsTrigger: DPF's VST3 bridge never passes trigger values to the plugin.
+            parameter.hints = kParameterIsAutomatable | kParameterIsInteger;
+            parameter.ranges.min = 0.0f;
+            parameter.ranges.max = static_cast<float>(downspout::kMaxRequestCount);
+            parameter.ranges.def = 0.0f;
+        } else
             parameter.hints = kParameterIsAutomatable;
         if (spec.integer)
             parameter.hints |= kParameterIsInteger;
@@ -207,6 +213,8 @@ protected:
 
     float getParameterValue(std::uint32_t index) const override
     {
+        if (index == kParamRandomise)
+            return randomiseRequests_.value();
         return index < kParameterCount ? values_[index] : 0.0f;
     }
 
@@ -220,9 +228,7 @@ protected:
             return;  // read-only, the processor owns these
 
         if (spec.trigger) {
-            if (value > 0.5f)
-                handleRandomise();
-            values_[index] = 0.0f;
+            randomiseRequests_.set(value);
             return;
         }
 
@@ -363,6 +369,8 @@ protected:
     void run(const float** inputs, float** outputs, std::uint32_t frames,
              const MidiEvent* midiEvents, std::uint32_t midiEventCount) override
     {
+        if (randomiseRequests_.take())
+            handleRandomise();
         handleMidi(midiEvents, midiEventCount);
 
         downspout::voxmod::processBlock(engine_, core(), frames, getSampleRate(),
@@ -634,6 +642,7 @@ private:
 
     std::array<float, kParameterCount> values_ {};
     EngineState engine_ {};
+    downspout::RequestCounter randomiseRequests_;
 
     DISTRHO_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(VoxmodPlugin)
 };
