@@ -231,6 +231,23 @@ Format: what happened, root cause, prevention.
 - **Root cause:** restart detection only caught a stopped transport or a step going backwards; a forward jump passed as normal playback, so the note at the new position never started and the old one held until the next onset.
 - **Prevention:** detect a seek as a break in continuity (block start differs from the previous block's end by more than half a step) in either direction, and test a forward seek into the middle of a note alongside rewind and loop cases.
 
+## 2026-12-14 drumgen: controls that did nothing, and a default the host disagreed with
+
+- **What happened:**
+  - Below roughly half travel, Kick, Hat and Percussion had almost no effect, and the same was true of Density. Genre signatures and the cleanup reinforcement re-added the hits whatever the amounts said. Measured: Kick 0 to 0.5 moved 5.4 to 5.7 kicks.
+  - All lanes drew from one random stream, so moving Hat reshuffled the kick.
+  - Every control move drew a new generation, so a nudge and back lost the beat.
+  - The Snare/Clap parameter declared 0.76 as its default while the core used 0.28.
+  - Voice links existed only in saved state, could not be switched on, and when on put a clave on half of all steps.
+- **Root cause:**
+  - Tests asserted that a control "changes the emitted MIDI", not that its whole range is graded.
+  - No test compared the DPF parameter defaults with `Controls {}`.
+- **Prevention:**
+  - Sweep every amount from 0 to 1 and assert a monotonic hit count down to silence.
+  - Assert lane isolation and restore-after-move, as the drumgen tests do now.
+  - Take wrapper and UI defaults from `Controls {}` rather than retyping them.
+  - Give every state-only feature a parameter, or delete it.
+
 ## Template
 
 ## <plugin/area>: <short description> (YYYY-MM-DD)

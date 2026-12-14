@@ -8,10 +8,14 @@ namespace downspout::drumgen {
 [[nodiscard]] bool structuralControlsChanged(const Controls& a, const Controls& b);
 [[nodiscard]] int stepsPerBeatForResolution(ResolutionId resolution);
 
+// Regenerates from the controls and the pattern's generation serial. `advanceSerial` draws a new pattern
+// (New, Vary); without it the serial is kept, so the result is a function of (controls, serial) and a
+// control moved and moved back gives the same beat. A never-generated pattern (serial 0) always advances.
 void regeneratePattern(PatternState& pattern,
                        const Controls& controls,
                        const ::downspout::Meter& meter,
-                       bool fillOnlyRefresh);
+                       bool fillOnlyRefresh,
+                       bool advanceSerial = true);
 
 void refreshBar(PatternState& pattern,
                 const Controls& controls,

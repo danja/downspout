@@ -214,10 +214,14 @@ host transport.
 Meter-aware MIDI drum generator with pattern variation and fills; genre vocabulary
 includes Breakbeat, Amen, Jungle and Hip Hop. Emits drum MIDI (default channel 10)
 aimed at drumkit's note map; MIDI input exists only for control (Conductor CCs).
-The **Pattern Mix** sliders set hit placement/probability rather than levels: Kick Hits,
+The **Mix** sliders set hit placement/probability rather than levels: Kick Hits,
 Snare/Clap Hits, Hat Hits, Percussion Hits (bell/clave and bash), Fill Tom Hits and
-Crash/Bash Hits, plus Density, Variation, Fill Amount, Vary and Seed. The panel flashes
-`UPDATED` and shows a local generation count when the pattern regenerates. **New**,
+Crash/Bash Hits, plus Density, Variation, Fill Amount, Vary and Seed. Moving a control re-fits the
+current generation (move it back and the beat returns); each amount changes only its own lanes and, below
+its default, thins them by metrical weight down to silence at 0 (Density 0: a quarter-note skeleton).
+**Mutate** re-rolls one bar; **New** redraws; **Randomise** draws a new genre, mix and seed. The Magneto
+panel shows every lane's hits with a playhead (read-only `play_step`, `grid_layout`, `grid_0`..`grid_58`).
+**Voice Links** (appended, default Off) adds clap answers, kick-gap claves and hat interlock. **New**,
 **Mutate** and **Fill** are ordinary integer request counters (0–1048576), not trigger
 parameters, so VST3 hosts forward UI clicks to the DSP.
 **Conductor Ch** maps CC 21 to density, 22 to variation, 23 to mutation rate and CC 24 =

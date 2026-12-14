@@ -2073,12 +2073,17 @@ void buildBar(PatternState& pattern,
               std::uint32_t seedValue) {
     const int stepsPerBar = pattern.stepsPerBar;
     const int stepsPerBeat = pattern.stepsPerBeat;
-    Rng rng;
-    rng.seed(seedValue);
+    // One random stream per lane: a lane's hits depend on its own amount (and the shared Density, Variation
+    // and Fill), so raising Hat does not reshuffle the kick. Lanes still interact on purpose in cleanupPattern.
+    std::array<Rng, kLaneCount> laneRng {};
+    for (int lane = 0; lane < kLaneCount; ++lane) {
+        laneRng[static_cast<std::size_t>(lane)].seed(seedValue ^ (static_cast<std::uint32_t>(lane + 1) * 0x9E3779B1u));
+    }
 
     int pulses[kLaneCount];
     int offsets[kLaneCount];
     for (int lane = 0; lane < kLaneCount; ++lane) {
+        Rng& rng = laneRng[static_cast<std::size_t>(lane)];
         pulses[lane] = euclidPulsesForLane(controls, lane, stepsPerBar, fillBar, rng);
         offsets[lane] = pulses[lane] > 0 ? rng.nextInt(0, stepsPerBar - 1) : 0;
     }
@@ -2093,6 +2098,7 @@ void buildBar(PatternState& pattern,
         const int subIndex = step % stepsPerBeat;
 
         for (int lane = 0; lane < kLaneCount; ++lane) {
+            Rng& rng = laneRng[static_cast<std::size_t>(lane)];
             float anchorProbabilityValue =
                 anchorProbability(controls, pattern.meter, lane, barIndex, beatIndex, subIndex, stepsPerBeat, fillBar);
             if (!fillBar) {
@@ -2149,6 +2155,84 @@ void applyFuguePulseOverlay(PatternState& pattern, const Controls& controls) {
                 setStepHit(pattern, LANE_KICK, step, 88, STEP_FLAG_ACCENT);
             } else if (beat == pattern.meter.numerator / 2 && controls.auxAmt > 0.18f) {
                 setStepHit(pattern, LANE_CLAVE, step, 56, 0);
+            }
+        }
+    }
+}
+
+// ---- Amount thinning ----------------------------------------------------------------------------------------
+// Genre signatures and the cleanup reinforcement pin many hits whatever the mix amounts say, which left the
+// lower half of Kick, Backbeat, Hat and Percussion and nearly all of Density inaudible. Below its default a
+// control now raises the metrical score a hit needs to survive: 16ths go first, then offbeats, then beats,
+// and the downbeat and backbeats last; at 0 the lane is silent (Density 0 keeps a quarter-note skeleton).
+// At the default and above nothing is removed, so default beats are unchanged. No random draws, so control
+// moves still re-fit exactly. Lanes carrying a written figure (the clave genres in Auto style, the Diddley
+// style's clave, kick, snare and hats) are left alone: the figure is the genre.
+
+[[nodiscard]] float laneAmountForThinning(const Controls& controls, const int lane) {
+    switch (lane) {
+    case LANE_KICK: return controls.kickAmt;
+    case LANE_CLAP:
+    case LANE_SNARE: return controls.backbeatAmt;
+    case LANE_CLOSED_HAT:
+    case LANE_OPEN_HAT: return controls.hatAmt;
+    case LANE_LOW_TOM:
+    case LANE_HIGH_TOM: return controls.tomAmt;
+    case LANE_CRASH: return controls.metalAmt;
+    case LANE_BASH: return std::max(controls.metalAmt, controls.auxAmt);
+    default: return controls.auxAmt;
+    }
+}
+
+[[nodiscard]] float laneDefaultForThinning(const int lane) {
+    static const Controls kDefaults {};
+    return laneAmountForThinning(kDefaults, lane);
+}
+
+// Score needed to survive: 0 keeps every hit; above the highest possible score (6) removes them all.
+[[nodiscard]] float thinningThreshold(const float amount, const float defaultAmount, const float scale) {
+    if (amount >= defaultAmount || defaultAmount <= 0.0f) {
+        return 0.0f;
+    }
+    return (1.0f - amount / defaultAmount) * scale;
+}
+
+// How much a hit matters to the groove: the downbeat and backbeats 5, other beats 4, offbeats 3, the rest 2,
+// plus up to 1 for velocity.
+[[nodiscard]] float hitScore(const PatternState& pattern, const int lane, const int step) {
+    const int stepInBar = pattern.stepsPerBar > 0 ? step % pattern.stepsPerBar : step;
+    const int beat = pattern.stepsPerBeat > 0 ? stepInBar / pattern.stepsPerBeat : 0;
+    const int sub = pattern.stepsPerBeat > 0 ? stepInBar % pattern.stepsPerBeat : 0;
+    float score = 2.0f;
+    if (stepInBar == 0) {
+        score = 5.0f;
+    } else if (sub == 0) {
+        score = (lane == LANE_SNARE || lane == LANE_CLAP) && isBackbeatBeat(pattern.meter, beat) ? 5.0f : 4.0f;
+    } else if (isOffbeatStep(stepInBar, pattern.stepsPerBeat)) {
+        score = 3.0f;
+    }
+    return score + static_cast<float>(pattern.lanes[lane].steps[step].velocity) / 128.0f;
+}
+
+void thinByAmounts(PatternState& pattern, const Controls& controls) {
+    static const Controls kDefaults {};
+    const float densityThreshold = thinningThreshold(controls.density, kDefaults.density, 4.5f);
+    const bool writtenClave = hasWrittenClaveGroove(controls.genre) && controls.styleMode == StyleModeId::autoMode;
+    const bool diddley = controls.styleMode == StyleModeId::diddley;
+    for (int lane = 0; lane < kLaneCount; ++lane) {
+        const bool figure = (writtenClave && genreOwnsLane(controls.genre, lane)) ||
+                            (diddley && (lane == LANE_CLAVE || lane == LANE_KICK || lane == LANE_SNARE || lane == LANE_CLOSED_HAT));
+        if (figure) {
+            continue;
+        }
+        const float threshold =
+            std::max(densityThreshold, thinningThreshold(laneAmountForThinning(controls, lane), laneDefaultForThinning(lane), 6.01f));
+        if (threshold <= 0.0f) {
+            continue;
+        }
+        for (int step = 0; step < pattern.totalSteps; ++step) {
+            if (pattern.lanes[lane].steps[step].velocity > 0 && hitScore(pattern, lane, step) < threshold) {
+                clearStepHit(pattern, lane, step);
             }
         }
     }
@@ -2327,6 +2411,8 @@ void cleanupPattern(PatternState& pattern, const Controls& controls) {
             }
         }
     }
+
+    thinByAmounts(pattern, controls);
 }
 
 }  // namespace
@@ -2359,9 +2445,9 @@ Controls clampControls(const Controls& raw) {
 }
 
 bool structuralControlsChanged(const Controls& a, const Controls& b) {
+    // Channel only routes the output; it never changes the pattern.
     return a.genre != b.genre ||
            a.styleMode != b.styleMode ||
-           a.channel != b.channel ||
            a.kitMap != b.kitMap ||
            a.bars != b.bars ||
            a.resolution != b.resolution ||
@@ -2374,7 +2460,8 @@ bool structuralControlsChanged(const Controls& a, const Controls& b) {
            std::fabs(a.hatAmt - b.hatAmt) >= 0.0001f ||
            std::fabs(a.auxAmt - b.auxAmt) >= 0.0001f ||
            std::fabs(a.tomAmt - b.tomAmt) >= 0.0001f ||
-           std::fabs(a.metalAmt - b.metalAmt) >= 0.0001f;
+           std::fabs(a.metalAmt - b.metalAmt) >= 0.0001f ||
+           a.voiceLinksEnabled != b.voiceLinksEnabled;
 }
 
 int stepsPerBeatForResolution(ResolutionId resolution) {
@@ -2394,14 +2481,17 @@ int stepsPerBeatForResolution(ResolutionId resolution) {
 void regeneratePattern(PatternState& pattern,
                        const Controls& rawControls,
                        const ::downspout::Meter& meter,
-                       bool fillOnlyRefresh) {
+                       bool fillOnlyRefresh,
+                       const bool advanceSerial) {
     const Controls controls = clampControls(rawControls);
     const PatternState previousPattern = pattern;
     const bool hadPreviousPattern = previousPattern.totalSteps > 0;
     PatternState nextPattern {};
     clearPattern(nextPattern, controls, meter);
 
-    const std::int32_t nextSerial = nextGenerationSerial(previousPattern.generationSerial);
+    const std::int32_t nextSerial = advanceSerial || previousPattern.generationSerial <= 0
+        ? nextGenerationSerial(previousPattern.generationSerial)
+        : previousPattern.generationSerial;
     nextPattern.generationSerial = nextSerial;
 
     const bool compatibleShape = hadPreviousPattern &&
@@ -2490,6 +2580,7 @@ void refreshBar(PatternState& pattern,
     }
     applyDiddleyStyleOverlay(nextPattern, controls);
     cleanupPattern(nextPattern, controls);
+    applyVoiceLinks(nextPattern, controls);
     pattern = nextPattern;
 }
 
@@ -2519,9 +2610,13 @@ void applyVoiceLinks(PatternState& pattern, const Controls& controls)
     }
 
     // 2. Gap fill: kick (lane 0) -> clave (lane 10). Add clave on weak slots where
-    //    kick is silent and clave is empty.
+    //    kick is silent and clave is empty, as many as the Percussion amount asks
+    //    (it used to fill every one: half of all steps). The choice is a hash of the
+    //    seed and the step, so moving a control and back gives the same fills.
+    const std::uint32_t threshold = static_cast<std::uint32_t>(std::clamp(controls.auxAmt, 0.0f, 1.0f) * 0.5f * 1024.0f);
     for (int pos = 0; pos < steps; ++pos) {
-        if (weak(pos) && !hasHit(pattern, 0, pos) && !hasHit(pattern, 10, pos)) {
+        const std::uint32_t pick = ((static_cast<std::uint32_t>(pos) + 1u) * 2654435761u ^ (controls.seed * 2246822519u)) >> 22;
+        if (weak(pos) && pick < threshold && !hasHit(pattern, 0, pos) && !hasHit(pattern, 10, pos)) {
             pattern.lanes[10].steps[pos].velocity = 80;
         }
     }
@@ -2589,6 +2684,7 @@ void refreshFillBar(PatternState& pattern,
     applyDiddleyStyleOverlayToBar(nextPattern, controls, clampedBar);
     PatternState cleanedPattern = nextPattern;
     cleanupPattern(cleanedPattern, controls);
+    applyVoiceLinks(cleanedPattern, controls);
 
     const int barStart = clampedBar * nextPattern.stepsPerBar;
     const int barEnd = clampi(barStart + nextPattern.stepsPerBar, 0, nextPattern.totalSteps);

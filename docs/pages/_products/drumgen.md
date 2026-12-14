@@ -22,15 +22,21 @@ create new patterns, mutate the current pattern, target fills, and switch
 between straight, folk-oriented, breakbeat-inspired, Jazz, and sparse Fugue
 metrical vocabularies.
 
-### Pattern Mix
+### Mix
 
-The right-hand **Pattern Mix** sliders place hits or change their probability;
+The **Mix** sliders place hits or change their probability;
 none are audio levels. **Kick Hits**, **Snare/Clap Hits**, **Hat Hits**,
 **Percussion Hits** (bell/clave/bash), **Fill Tom Hits** and **Crash/Bash Hits**
 shape the corresponding lanes, alongside Density, Variation, Fill Amount, Vary
-and Seed. **New**, **Mutate** and **Fill** regenerate the pattern: the panel
-flashes `UPDATED` and shows a local `Gen N` count so a change is visible even
-when only MIDI out is connected.
+and Seed. Moving any of them re-fits the current beat, so moving it back
+brings the beat back, and each amount changes only its own drums: below its
+default it strips hits from the least important (16ths) to the most (the
+downbeat and backbeat), down to silence at 0. **New** draws a new beat,
+**Mutate** re-rolls one bar, **Fill** writes a fill and **Randomise** draws a
+new genre, mix and seed. The Pattern panel shows every drum's hits with a
+playhead, so a change is visible even when only MIDI out is connected. **Voice
+links** (default Off) make a clap answer the snare, add a few claves in the
+kick's gaps and keep the open and closed hats apart.
 
 ### Conductor integration
 

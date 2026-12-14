@@ -5,6 +5,7 @@
 #include "drumgen_transport.hpp"
 #include "drumgen_variation.hpp"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdint>
 
@@ -81,6 +82,8 @@ void emitNoteOff(BlockResult& result, const EngineState& /*state*/, std::uint32_
 void resetTransportState(EngineState& state) {
     state.wasPlaying = false;
     state.lastTransportStep = -1;
+    state.hasProcessedBoundary = false;
+    state.expectedTransportBeat = -1.0;
 }
 
 void enqueueNoteOff(EngineState& state, int note, int channel, int remainingSamples) {
@@ -154,11 +157,24 @@ UpdateDecision updatePatternIfNeeded(EngineState& state,
     const bool varyChanged = std::fabs(current.vary - state.previousControls.vary) >= 0.0001f;
     const bool meterChanged = !state.patternValid || !::downspout::metersEqual(state.pattern.meter, targetMeter);
 
-    if (!state.patternValid || controlsChanged || meterChanged || newChanged || mutateChanged) {
+    if (!state.patternValid || newChanged) {
         regeneratePattern(state.pattern, current, targetMeter, false);
         state.patternValid = true;
         resetVariationProgress(state.variation);
-    } else if (varyChanged) {
+    } else if (controlsChanged || meterChanged) {
+        // Re-fit the same generation: moving a control and moving it back restores the beat.
+        regeneratePattern(state.pattern, current, targetMeter, false, false);
+        resetVariationProgress(state.variation);
+    }
+    if (state.patternValid && mutateChanged && !newChanged) {
+        // Mutate re-rolls one bar (any bar of a multi-bar pattern, chosen from the serial and the press) and
+        // keeps the rest; New redraws everything.
+        const int bars = std::max(1, state.pattern.bars);
+        const std::uint32_t pick = static_cast<std::uint32_t>(state.pattern.generationSerial) * 2654435761u ^
+                                   static_cast<std::uint32_t>(current.actionMutate) * 2246822519u;
+        refreshBar(state.pattern, current, targetMeter, static_cast<int>((pick >> 7) % static_cast<std::uint32_t>(bars)));
+    }
+    if (varyChanged && !newChanged && !controlsChanged && !meterChanged) {
         resetVariationProgress(state.variation);
     }
 
@@ -341,18 +357,33 @@ BlockResult processBlock(EngineState& state,
     const double samplesPerStep = sampleRate * 60.0 / (transport.bpm * static_cast<double>(stepsPerBeat));
     const std::int64_t startStepFloor = static_cast<std::int64_t>(std::floor(absStepsStart + 1e-9));
 
-    if (transportRestartDetected(state.wasPlaying, state.lastTransportStep, startStepFloor)) {
+    // A seek (forward or back) breaks the transport's continuity by more than half a step: treat it as a
+    // restart, so the new position plays from where it lands.
+    const bool seeked = state.expectedTransportBeat >= 0.0 &&
+        std::fabs(absBeatsStart - state.expectedTransportBeat) > 0.5 / static_cast<double>(stepsPerBeat);
+    state.expectedTransportBeat = absBeatsStart + absBeatsStep;
+    if (seeked || transportRestartDetected(state.wasPlaying, state.lastTransportStep, startStepFloor)) {
         handleTransportRestart(state, result, absStepsStart, samplesPerStep, nframes, sampleRate);
+        // The restart played the step it landed on, if it landed on one.
+        state.lastProcessedBoundary = static_cast<std::int64_t>(std::floor(absStepsStart + 1e-6));
+        state.hasProcessedBoundary = true;
     }
 
     state.wasPlaying = true;
     state.lastTransportStep = startStepFloor;
 
     std::int64_t boundary = static_cast<std::int64_t>(std::floor(absStepsStart)) + 1;
+    // Continue after the last boundary played when it is at most a step behind (a block-edge boundary is
+    // reached by both blocks after rounding); further back is a seek, handled above.
+    if (state.hasProcessedBoundary && state.lastProcessedBoundary >= boundary - 2) {
+        boundary = state.lastProcessedBoundary + 1;
+    }
     const std::int64_t boundaryEnd = static_cast<std::int64_t>(std::floor(absStepsEnd + 1e-9));
 
     while (boundary <= boundaryEnd) {
         processBoundary(state, result, nframes, absStepsStart, absStepsEnd, boundary, samplesPerStep, sampleRate);
+        state.lastProcessedBoundary = boundary;
+        state.hasProcessedBoundary = true;
         boundary += 1;
     }
 

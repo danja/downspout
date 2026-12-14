@@ -1,23 +1,27 @@
-#include "DistrhoUI.hpp"
-#include "downspout/look_and_feel.hpp"
+#include "downspout/dpf/MagnetoKit.hpp"
 
+#include "drumgen_grid.hpp"
+#include "drumgen_randomise.hpp"
 #include "drumgen_serialization.hpp"
 #include "drumgen_status_params.hpp"
 #include "drumgen_template.hpp"
-#include "drumgen_ui_layout.hpp"
 
 #include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstdio>
+#include <cstdlib>
+#include <initializer_list>
 #include <string>
 
 START_NAMESPACE_DISTRHO
 
-namespace laf = downspout::laf;
+namespace grid = downspout::drumgen::grid;
+namespace status = downspout::drumgen::status_params;
 
 namespace {
 
+// Must match DrumgenPlugin.cpp.
 enum ParameterIndex : uint32_t {
     kParamGenre = 0,
     kParamStyleMode,
@@ -44,1236 +48,780 @@ enum ParameterIndex : uint32_t {
     kParamCaTarget,
     kParamCaEvery,
     kParamConductorScene,
-    // Same read-only mirrors as DrumgenPlugin.cpp; the UI draws the live value.
-    kParamStatusDensity   = downspout::drumgen::status_params::kDensity,
-    kParamStatusVariation = downspout::drumgen::status_params::kVariation,
-    kParamStatusVary      = downspout::drumgen::status_params::kVary,
-    kParameterCount       = downspout::drumgen::status_params::kParameterCount
+    kParamStatusDensity = status::kDensity,
+    kParamStatusVariation = status::kVariation,
+    kParamStatusVary = status::kVary,
+    kParamVoiceLinks = status::kVoiceLinks,
+    kParamPlayStep = status::kPlayStep,
+    kParamGridLayout = status::kGridLayout,
+    kParamGrid0 = status::kGrid0,
+    kParamGridLast = status::kGridLast,
+    kParameterCount = status::kParameterCount
 };
 
 constexpr const char* kStateKeyTemplateLoad = "template_load";
 
-// Matches DrumgenPlugin.cpp. New/Mutate/Fill are request counters, not trigger
-// parameters, so VST3 hosts actually forward clicks from the UI to the DSP.
-constexpr int kMaxActionCount = 1048576;
+constexpr kit::Accent kPatternAccent {120, 126, 170};  // slate violet
+constexpr kit::Accent kMixAccent {198, 120, 64};       // copper
+constexpr kit::Accent kLinkAccent {92, 140, 156};      // cold steel
+constexpr kit::Accent kGrooveAccent {94, 158, 112};    // leaf green
 
-namespace ui_layout = downspout::drumgen::ui_layout;
-using Rect = ui_layout::Rect;
-constexpr float kSelectorItemHeight = ui_layout::kSelectorItemHeight;
+constexpr int kActionNew = 1;
+constexpr int kActionMutate = 2;
+constexpr int kActionFill = 3;
+constexpr int kActionRandomise = 4;
+constexpr int kActionDice = 5;
+constexpr int kActionLoadTemplate = 6;
+constexpr int kActionPreviewTemplate = 7;
 
-struct SliderDef {
-    uint32_t index;
-    const char* label;
-    float min;
-    float max;
-    bool integer;
-};
+// New/Mutate/Fill are request counters, not trigger parameters: DPF's VST3 bridge drops trigger writes.
+constexpr int kMaxCounter = 1048576;
 
-struct SelectorDef {
-    uint32_t index;
-    const char* label;
-    const char* const* items;
-    int count;
-    int valueOffset;
-};
-
-struct ButtonDef {
-    uint32_t index;
-    const char* label;
-    int red;
-    int green;
-    int blue;
-};
-
-constexpr std::array<SliderDef, 11> kSliders = {{
-    {kParamDensity, "Density", 0.0f, 1.0f, false},
-    {kParamVariation, "Variation", 0.0f, 1.0f, false},
-    {kParamFillAmount, "Fill Amount", 0.0f, 1.0f, false},
-    {kParamVary, "Vary", 0.0f, 100.0f, true},
-    {kParamKickAmount, "Kick Hits", 0.0f, 1.0f, false},
-    {kParamBackbeatAmount, "Snare/Clap Hits", 0.0f, 1.0f, false},
-    {kParamHatAmount, "Hat Hits", 0.0f, 1.0f, false},
-    {kParamAuxAmount, "Percussion Hits", 0.0f, 1.0f, false},
-    {kParamTomAmount, "Fill Tom Hits", 0.0f, 1.0f, false},
-    {kParamMetalAmount, "Crash/Bash Hits", 0.0f, 1.0f, false},
-    {kParamSeed, "Seed", 0.0f, 65535.0f, true},
-}};
-
-constexpr const char* kGenreNames[] = {
-    "Rock", "Disco", "Shuffle", "Electro", "Dub", "Motorik", "Bossa", "Afro",
-    "Breakbeat", "Amen", "Jungle", "Hip Hop", "Jazz", "Fugue",
-    "Rumba", "Samba", "Township Jive"
-};
-
-constexpr const char* kStyleNames[] = {
-    "Auto", "Straight", "Reel", "Waltz", "Jig", "Slip Jig", "Diddley"
-};
-
-constexpr const char* kKitMapNames[] = {
-    "Flues Drumkit", "GM"
-};
-
-constexpr const char* kResolutionNames[] = {
-    "1/8", "1/16", "1/16T", "1/4"
-};
-
-constexpr const char* kBarNames[] = {
-    "1 Bar", "2 Bars", "3 Bars", "4 Bars"
-};
-
-constexpr const char* kChannelNames[] = {
-    "1", "2", "3", "4", "5", "6", "7", "8",
-    "9", "10", "11", "12", "13", "14", "15", "16"
-};
-
-constexpr const char* kConductorChNames[] = {
-    "Off",
-    "1", "2", "3", "4", "5", "6", "7", "8",
-    "9", "10", "11", "12", "13", "14", "15", "16"
-};
-
-constexpr const char* kCaRuleNames[] = {
-    "Off", "Rule 30", "Rule 90", "Rule 110", "Rule 150", "Rule 18",
-    "Rule 54", "Rule 60", "Rule 22", "Rule 105", "Rule 126"
-};
-
-constexpr const char* kCaTargetNames[] = {
-    "Hats", "Percussion", "Toms", "Hats + perc + toms", "All lanes"
-};
-
-constexpr const char* kCaEveryNames[] = {
-    "1 loop", "2 loops", "3 loops", "4 loops", "5 loops", "6 loops", "7 loops", "8 loops"
-};
-
-constexpr const char* kOffOnNames[] = {"Off", "On"};
-
-constexpr std::array<SelectorDef, 11> kSelectors = {{
-    {kParamGenre, "Genre", kGenreNames, 17, 0},
-    {kParamStyleMode, "Style", kStyleNames, 7, 0},
-    {kParamKitMap, "Kit Map", kKitMapNames, 2, 0},
-    {kParamResolution, "Resolution", kResolutionNames, 4, 0},
-    {kParamBars, "Bars", kBarNames, 4, 1},
-    {kParamChannel, "Channel", kChannelNames, 16, 1},
-    {kParamCaRule, "Automaton rule", kCaRuleNames, 11, 0},
-    {kParamCaTarget, "Automaton plays on", kCaTargetNames, 5, 0},
-    {kParamCaEvery, "Generation every", kCaEveryNames, 8, 1},
-    {kParamConductorChannel, "Conductor Ch", kConductorChNames, 17, 0},
-    {kParamConductorScene, "Scene map (fill)", kOffOnNames, 2, 0},
-}};
-
-constexpr std::size_t kAutomatonRuleSelector = 6;
-constexpr std::size_t kAutomatonEverySelector = 8;
-constexpr std::size_t kConductorChannelSelector = 9;
-
-constexpr std::array<ButtonDef, 3> kButtons = {{
-    {kParamActionNew, "New", 62, 148, 112},
-    {kParamActionMutate, "Mutate", 192, 127, 57},
-    {kParamActionFill, "Fill", 74, 126, 188},
-}};
-
-[[nodiscard]] float clampf(const float value, const float minValue, const float maxValue)
-{
-    return std::max(minValue, std::min(value, maxValue));
-}
-
-[[nodiscard]] int clampi(const int value, const int minValue, const int maxValue)
-{
-    return std::max(minValue, std::min(value, maxValue));
-}
-
-[[nodiscard]] std::string formatSliderValue(const uint32_t index, const float value)
-{
-    char buf[64];
-    switch (index) {
-    case kParamSeed:
-        std::snprintf(buf, sizeof(buf), "%u", static_cast<unsigned>(std::lround(value)));
-        break;
-    case kParamVary:
-        std::snprintf(buf, sizeof(buf), "%d%%", static_cast<int>(std::lround(value)));
-        break;
-    default:
-        std::snprintf(buf, sizeof(buf), "%d%%", static_cast<int>(std::lround(value * 100.0f)));
-        break;
+struct Tables {
+    std::array<kit::Range, kParameterCount> ranges {};
+    std::array<float, kParameterCount> defaults {};
+    Tables()
+    {
+        const auto set = [this](const uint32_t i, const float lo, const float hi, const bool integer, const float def) {
+            ranges[i] = {lo, hi, integer};
+            defaults[i] = def;
+        };
+        const downspout::drumgen::Controls d;
+        set(kParamGenre, 0.0f, 16.0f, true, 0.0f);
+        set(kParamStyleMode, 0.0f, 6.0f, true, 0.0f);
+        set(kParamChannel, 1.0f, 16.0f, true, 10.0f);
+        set(kParamKitMap, 0.0f, 1.0f, true, 0.0f);
+        set(kParamBars, 1.0f, 4.0f, true, 2.0f);
+        set(kParamResolution, 0.0f, 3.0f, true, 1.0f);
+        set(kParamDensity, 0.0f, 1.0f, false, d.density);
+        set(kParamVariation, 0.0f, 1.0f, false, d.variation);
+        set(kParamFillAmount, 0.0f, 1.0f, false, d.fill);
+        set(kParamSeed, 0.0f, 65535.0f, true, 1.0f);
+        set(kParamKickAmount, 0.0f, 1.0f, false, d.kickAmt);
+        set(kParamBackbeatAmount, 0.0f, 1.0f, false, d.backbeatAmt);
+        set(kParamHatAmount, 0.0f, 1.0f, false, d.hatAmt);
+        set(kParamAuxAmount, 0.0f, 1.0f, false, d.auxAmt);
+        set(kParamActionNew, 0.0f, static_cast<float>(kMaxCounter), true, 0.0f);
+        set(kParamActionMutate, 0.0f, static_cast<float>(kMaxCounter), true, 0.0f);
+        set(kParamActionFill, 0.0f, static_cast<float>(kMaxCounter), true, 0.0f);
+        set(kParamTomAmount, 0.0f, 1.0f, false, d.tomAmt);
+        set(kParamMetalAmount, 0.0f, 1.0f, false, d.metalAmt);
+        set(kParamVary, 0.0f, 100.0f, true, 0.0f);
+        set(kParamConductorChannel, 0.0f, 16.0f, true, 0.0f);
+        set(kParamCaRule, 0.0f, 10.0f, true, 0.0f);
+        set(kParamCaTarget, 0.0f, 4.0f, true, 0.0f);
+        set(kParamCaEvery, 1.0f, 8.0f, true, 1.0f);
+        set(kParamConductorScene, 0.0f, 1.0f, true, 0.0f);
+        set(kParamStatusDensity, 0.0f, 1.0f, false, d.density);
+        set(kParamStatusVariation, 0.0f, 1.0f, false, d.variation);
+        set(kParamStatusVary, 0.0f, 100.0f, true, 0.0f);
+        set(kParamVoiceLinks, 0.0f, 1.0f, true, 0.0f);
+        set(kParamPlayStep, -1.0f, 127.0f, true, -1.0f);
+        set(kParamGridLayout, 0.0f, grid::kMaxPackedValue, true, 0.0f);
+        for (uint32_t i = kParamGrid0; i <= kParamGridLast; ++i)
+            set(i, 0.0f, grid::kMaxPackedValue, true, 0.0f);
     }
-    return buf;
+};
+
+const Tables& tables()
+{
+    static const Tables t;
+    return t;
 }
 
-[[nodiscard]] std::string formatSelectorValue(const SelectorDef& def, const float value)
-{
-    const int item = clampi(static_cast<int>(std::lround(value)) - def.valueOffset, 0, def.count - 1);
-    return def.items[item];
-}
+constexpr const char* kGenreNames[] = {"Rock", "Disco", "Shuffle", "Electro", "Dub", "Motorik", "Bossa", "Afro", "Breakbeat",
+                                       "Amen", "Jungle", "Hip Hop", "Jazz", "Fugue", "Rumba", "Samba", "Township Jive"};
+constexpr const char* kStyleNames[] = {"Auto", "Straight", "Reel", "Waltz", "Jig", "Slip Jig", "Diddley"};
+constexpr const char* kResolutionNames[] = {"1/8", "1/16", "1/16 triplet", "1/4"};
+constexpr const char* kCaRuleNames[] = {"Off", "Rule 30", "Rule 90", "Rule 110", "Rule 150", "Rule 18",
+                                        "Rule 54", "Rule 60", "Rule 22", "Rule 105", "Rule 126"};
+constexpr const char* kCaTargetNames[] = {"Hats", "Percussion", "Toms", "Hats, perc, toms", "Every lane"};
+constexpr const char* kKitNames[] = {"Flues kit", "GM"};
+constexpr const char* kOffOn[] = {"Off", "On"};
 
-[[nodiscard]] const SliderDef* sliderDefForIndex(const uint32_t index)
-{
-    for (const SliderDef& def : kSliders) {
-        if (def.index == index) {
-            return &def;
-        }
-    }
-    return nullptr;
-}
-
-[[nodiscard]] bool isPatternMixControl(const uint32_t index) noexcept
-{
-    switch (index) {
-    case kParamDensity:
-    case kParamVariation:
-    case kParamFillAmount:
-    case kParamSeed:
-    case kParamKickAmount:
-    case kParamBackbeatAmount:
-    case kParamHatAmount:
-    case kParamAuxAmount:
-    case kParamTomAmount:
-    case kParamMetalAmount:
-    case kParamActionNew:
-    case kParamActionMutate:
-    case kParamActionFill:
-        return true;
-    default:
-        return false;
-    }
-}
+// The grid, top to bottom: cymbals, hats, toms, percussion, backbeat, kick. Colours follow the Mix sliders.
+struct LaneRow {
+    downspout::drumgen::LaneId lane;
+    const char* name;
+    kit::Accent colour;
+};
+constexpr kit::Accent kKickColour {214, 128, 70};
+constexpr kit::Accent kBackbeatColour {222, 170, 92};
+constexpr kit::Accent kHatColour {110, 176, 128};
+constexpr kit::Accent kTomColour {140, 146, 196};
+constexpr kit::Accent kPercColour {96, 160, 178};
+constexpr kit::Accent kMetalColour {200, 190, 120};
+constexpr LaneRow kRows[] = {
+    {downspout::drumgen::LaneId::crash, "Crash", kMetalColour},
+    {downspout::drumgen::LaneId::bash, "Bash", kMetalColour},
+    {downspout::drumgen::LaneId::openHat, "Open hat", kHatColour},
+    {downspout::drumgen::LaneId::closedHat, "Closed hat", kHatColour},
+    {downspout::drumgen::LaneId::highTom, "High tom", kTomColour},
+    {downspout::drumgen::LaneId::lowTom, "Low tom", kTomColour},
+    {downspout::drumgen::LaneId::cowbell, "Cowbell", kPercColour},
+    {downspout::drumgen::LaneId::clave, "Clave", kPercColour},
+    {downspout::drumgen::LaneId::clap, "Clap", kBackbeatColour},
+    {downspout::drumgen::LaneId::snare, "Snare", kBackbeatColour},
+    {downspout::drumgen::LaneId::kick, "Kick", kKickColour},
+};
 
 }  // namespace
 
-class DrumgenUI : public UI
-{
+class DrumgenUI : public MagnetoUI {
 public:
-    DrumgenUI()
-        : UI(DISTRHO_UI_DEFAULT_WIDTH, DISTRHO_UI_DEFAULT_HEIGHT)
+    DrumgenUI() : MagnetoUI(tables().ranges.data(), kParameterCount, tables().defaults.data())
     {
-        values_.fill(0.0f);
-        buttonPulse_.fill(0);
-
-       #ifdef DGL_NO_SHARED_RESOURCES
-        createFontFromFile("sans", "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf");
-       #else
-        loadSharedResources();
-       #endif
-
-        // Scan bundled and user patterns directories.
-        // getBundlePath() returns nullptr outside a VST2/LV2 bundle (notably the
-        // standalone jack app used for screenshots), so it must not be fed
-        // straight into std::string.
+        // getBundlePath() is null outside a bundle (the standalone app used for screenshots).
         const char* const bundlePath = getBundlePath();
-        const std::string bundle = bundlePath != nullptr ? bundlePath : "";
-        if (!bundle.empty()) {
-            templateLibrary_.scan(bundle + "/Contents/Resources/patterns");
-        }
-        templateLibrary_.scan(std::string(getenv("HOME") != nullptr ? getenv("HOME") : "")
-                              + "/.vst3/drumgen-data/patterns");
-
-        values_[kParamGenre] = 0.0f;
-        values_[kParamStyleMode] = 0.0f;
-        values_[kParamChannel] = 10.0f;
-        values_[kParamKitMap] = 0.0f;
-        values_[kParamBars] = 2.0f;
-        values_[kParamResolution] = 1.0f;
-        values_[kParamCaEvery] = 1.0f;
-        values_[kParamConductorScene] = 0.0f;
-        values_[kParamDensity] = 0.58f;
-        values_[kParamVariation] = 0.35f;
-        values_[kParamFillAmount] = 0.30f;
-        values_[kParamSeed] = 1.0f;
-        values_[kParamKickAmount] = 0.78f;
-        values_[kParamBackbeatAmount] = 0.28f;
-        values_[kParamHatAmount] = 0.82f;
-        values_[kParamAuxAmount] = 0.28f;
-        values_[kParamTomAmount] = 0.30f;
-        values_[kParamMetalAmount] = 0.26f;
-        values_[kParamVary] = 0.0f;
+        if (bundlePath != nullptr)
+            templates_.scan(std::string(bundlePath) + "/Contents/Resources/patterns");
+        const char* const home = std::getenv("HOME");
+        templates_.scan(std::string(home != nullptr ? home : "") + "/.vst3/drumgen-data/patterns");
     }
 
 protected:
-    void parameterChanged(uint32_t index, float value) override
+    void parameterChanged(const uint32_t index, const float value) override
     {
-        // Output parameters are the only reliable DSP->UI channel in VST3.
-        // Conductor CCs move the live mirrors, not the ordinary parameters, so
-        // draw their values on the matching Pattern Mix slider.
-        const uint32_t displayIndex = downspout::drumgen::status_params::displayControlFor(index);
-        if (displayIndex < values_.size()) {
-            const bool externalChange = std::fabs(values_[displayIndex] - value) > 0.0001f;
-            values_[displayIndex] = value;
-            // Host automation of a Mix control also regenerates the pattern;
-            // UI-originated writes already set values_ and marked it.
-            if (externalChange && isPatternMixControl(displayIndex)) {
-                markPatternUpdated();
-            }
+        if (index >= kParamGrid0 && index <= kParamGridLast) {
+            grid::decodeValue(bits_, static_cast<int>(index - kParamGrid0), value);
             repaint();
+            return;
         }
+        if (index == kParamGridLayout) {
+            layout_ = grid::decodeLayout(value);
+            repaint();
+            return;
+        }
+        // Conductor CCs move the live mirrors, not the ordinary parameters: draw them on the matching slider.
+        const uint32_t shown = status::displayControlFor(index);
+        if (shown != index) {
+            setValue(shown, value);
+            return;
+        }
+        MagnetoUI::parameterChanged(index, value);
     }
 
-    void uiIdle() override
+    void onAction(const int id) override
     {
-        bool needsRepaint = false;
-        for (int& pulse : buttonPulse_) {
-            if (pulse > 0) {
-                --pulse;
-                needsRepaint = true;
-            }
-        }
-        if (regenPulse_ > 0) {
-            --regenPulse_;
-            needsRepaint = true;
-        }
-        if (needsRepaint) {
+        switch (id) {
+        case kActionNew: bump(kParamActionNew); loadedTemplate_ = false; break;
+        case kActionMutate: bump(kParamActionMutate); loadedTemplate_ = false; break;
+        case kActionFill: bump(kParamActionFill); break;
+        case kActionRandomise: randomise(); loadedTemplate_ = false; break;
+        case kActionDice:
+            diceState_ = diceState_ * 1664525u + 1013904223u + static_cast<uint32_t>(intValue(kParamSeed));
+            commit(kParamSeed, static_cast<float>(1u + (diceState_ >> 8) % 65535u));
+            break;
+        case kActionLoadTemplate: loadTemplate(); break;
+        case kActionPreviewTemplate:
+            previewing_ = selectedTemplate_ >= 0 && !previewing_;
             repaint();
-        }
-    }
-
-    void onNanoDisplay() override
-    {
-        const float width = static_cast<float>(getWidth());
-        const float height = static_cast<float>(getHeight());
-        const float pad = 22.0f;
-        const float headerH = 52.0f;
-
-        drawBackground(width, height);
-        drawHeader(pad, pad, width - pad * 2.0f, headerH);
-
-        const float contentY = pad + headerH + 18.0f;
-        const float contentH = height - contentY - pad;
-        const float leftW = width * 0.38f;
-        const float rightW = width - leftW - pad * 3.0f;
-
-        drawPatternPanel(pad, contentY, leftW, contentH);
-        drawMacroPanel(pad * 2.0f + leftW, contentY, rightW, contentH);
-
-        if (openSelector_ >= 0) {
-            drawOpenSelectorMenu(openSelector_);
-        }
-
-        if (showTemplateMenu_ && templateLibrary_.count() > 0) {
-            drawTemplatePopup();
-        }
-
-        if (showPreview_ && selectedTemplate_ >= 0) {
-            if (const auto* tmpl = templateLibrary_.get(selectedTemplate_)) {
-                drawStepGridOverlay(*tmpl, pad, contentY, width - pad * 2.0f, contentH);
-            }
+            break;
+        default: break;
         }
     }
 
     bool onMouse(const MouseEvent& ev) override
     {
-        if (ev.button != 1) {
-            return false;
-        }
-
-        const float x = static_cast<float>(ev.pos.getX());
-        const float y = static_cast<float>(ev.pos.getY());
-
-        if (!ev.press) {
-            draggingSlider_ = -1;
-            return false;
-        }
-
-        if (showPreview_) {
-            if (previewOverlayLoadRect_.contains(x, y)) {
-                loadSelectedTemplate();
-            } else if (previewOverlayCloseRect_.contains(x, y) ||
-                       !previewOverlayLoadRect_.contains(x, y)) {
-                showPreview_ = false;
-                repaint();
-            }
-            return true;
-        }
-
-        if (showTemplateMenu_) {
-            if (handleTemplateMenuClick(x, y)) {
+        if (ev.press && ev.button == 1) {
+            const float mx = static_cast<float>(ev.pos.getX());
+            const float my = static_cast<float>(ev.pos.getY());
+            if (handleTemplateMouse(mx, my) || handleDropdownMouse(mx, my))
                 return true;
-            }
-            showTemplateMenu_ = false;
-            repaint();
         }
-
-        if (openSelector_ >= 0) {
-            if (handleOpenSelectorClick(x, y)) {
-                return true;
-            }
-            openSelector_ = -1;
-        }
-
-        for (std::size_t i = 0; i < sliderRects_.size(); ++i) {
-            if (sliderRects_[i].contains(x, y)) {
-                draggingSlider_ = static_cast<int>(i);
-                updateSliderFromPosition(draggingSlider_, x);
-                return true;
-            }
-        }
-
-        for (std::size_t i = 0; i < selectorRects_.size(); ++i) {
-            if (selectorRects_[i].contains(x, y)) {
-                openSelector_ = static_cast<int>(i);
-                repaint();
-                return true;
-            }
-        }
-
-        for (std::size_t i = 0; i < buttonRects_.size(); ++i) {
-            if (buttonRects_[i].contains(x, y)) {
-                triggerButton(static_cast<int>(i));
-                return true;
-            }
-        }
-
-        if (templateLibrary_.count() > 0) {
-            if (templateSelectorRect_.contains(x, y)) {
-                showTemplateMenu_ = !showTemplateMenu_;
-                repaint();
-                return true;
-            }
-            if (templateLoadRect_.contains(x, y)) {
-                loadSelectedTemplate();
-                return true;
-            }
-            if (templatePreviewRect_.contains(x, y) && selectedTemplate_ >= 0) {
-                showPreview_ = !showPreview_;
-                repaint();
-                return true;
-            }
-        }
-
-        return false;
+        return MagnetoUI::onMouse(ev);
     }
 
-    bool onMotion(const MotionEvent& ev) override
-    {
-        if (draggingSlider_ >= 0) {
-            updateSliderFromPosition(draggingSlider_, static_cast<float>(ev.pos.getX()));
-            return true;
-        }
-
-        return false;
-    }
-
+    // The wheel steps a closed drop-down list.
     bool onScroll(const ScrollEvent& ev) override
     {
-        const float x = static_cast<float>(ev.pos.getX());
-        const float y = static_cast<float>(ev.pos.getY());
-
-        for (std::size_t i = 0; i < sliderRects_.size(); ++i) {
-            if (sliderRects_[i].contains(x, y)) {
-                nudgeSlider(static_cast<int>(i), ev.delta.getY() > 0.0f ? 1.0f : -1.0f);
-                return true;
-            }
+        if (openDropdown_ >= 0 || templateMenuOpen_)
+            return false;
+        const float mx = static_cast<float>(ev.pos.getX());
+        const float my = static_cast<float>(ev.pos.getY());
+        for (std::size_t i = 0; i < dropdownCount_; ++i) {
+            const Dropdown& d = dropdowns_[i];
+            if (!d.box.contains(mx, my))
+                continue;
+            const int item = itemFor(d.parameter) + (ev.delta.getY() > 0.0f ? -1 : 1);
+            if (item >= 0 && item < itemCount(d.parameter))
+                commit(d.parameter, static_cast<float>(item + itemOffset(d.parameter)));
+            return true;
         }
-
-        for (std::size_t i = 0; i < selectorRects_.size(); ++i) {
-            if (selectorRects_[i].contains(x, y)) {
-                if (openSelector_ == static_cast<int>(i)) {
-                    openSelector_ = -1;
-                    repaint();
-                } else {
-                    cycleSelector(static_cast<int>(i), ev.delta.getY() > 0.0f ? -1 : 1);
-                }
-                return true;
-            }
-        }
-
         return false;
+    }
+
+    void onNanoDisplay() override
+    {
+        beginFrame();
+        dropdownCount_ = 0;
+        drawHeader("DrumGen", DOWNSPOUT_PLUGIN_VERSION_STRING "  transport-synced drum pattern generator",
+                   "Genre, Style and Seed draw a looping beat. Mix controls re-fit it (move one back and it returns); "
+                   "New and Randomise draw a new one, Mutate re-rolls one bar.");
+
+        drawPatternPanel({24.0f, 108.0f, 952.0f, 300.0f});
+
+        const float y = 420.0f, h = 384.0f, gap = 12.0f;
+        const float w = (952.0f - 2.0f * gap) / 3.0f;
+        drawGroovePanel({24.0f, y, w, h});
+        drawMixPanel({24.0f + w + gap, y, w, h});
+        drawLinkPanel({24.0f + 2.0f * (w + gap), y, w, h});
+        drawOpenDropdown();
+        drawTemplateMenu();
     }
 
 private:
-    const laf::Theme& t_ { laf::defaultTheme() };
-    void fc(const laf::Colour& c) { fillColor(c.r, c.g, c.b, c.a); }
-    void sc(const laf::Colour& c) { strokeColor(c.r, c.g, c.b, c.a); }
+    grid::Bits bits_ {};
+    grid::Layout layout_ {};
+    uint32_t diceState_ = 0x9e3779b9u;
 
-    std::array<float, kParameterCount> values_ {};
-    std::array<Rect, kSliders.size()> sliderRects_ {};
-    std::array<Rect, kSelectors.size()> selectorRects_ {};
-    std::array<Rect, kButtons.size()> buttonRects_ {};
-    std::array<int, kButtons.size()> buttonPulse_ {};
-    int regenPulse_ = 0;
-    int patternGeneration_ = 0;
-    int draggingSlider_ = -1;
-    int openSelector_ = -1;
+    downspout::drumgen::TemplateLibrary templates_ {};
+    int selectedTemplate_ = -1;
+    bool templateMenuOpen_ = false;
+    bool previewing_ = false;
+    bool loadedTemplate_ = false;
+    Rect templateBox_ {};
 
-    downspout::drumgen::TemplateLibrary templateLibrary_ {};
-    int selectedTemplate_ = -1;       // -1 = none selected
-    bool showTemplateMenu_ = false;
-    bool templateIsLoaded_ = false;    // visual indicator
-    bool showPreview_ = false;
-    Rect templateSelectorRect_ {};
-    Rect templateLoadRect_ {};
-    Rect templatePreviewRect_ {};
-    Rect previewOverlayLoadRect_ {};
-    Rect previewOverlayCloseRect_ {};
-
-    static constexpr float kSelectorItemHeight = 30.0f;
-
-    void drawBackground(const float width, const float height)
+    // A counter parameter: any change is one press of the action.
+    void bump(const uint32_t parameter)
     {
-        beginPath();
-        fc(t_.background);
-        rect(0.0f, 0.0f, width, height);
-        fill();
-        closePath();
-
-        beginPath();
-        fc(t_.surface);
-        rect(0.0f, 0.0f, width, height * 0.34f);
-        fill();
-        closePath();
-
-        beginPath();
-        fillColor(168, 128, 58, 20);
-        roundedRect(width - 290.0f, 28.0f, 240.0f, 240.0f, 42.0f);
-        fill();
-        closePath();
+        const int next = intValue(parameter) >= kMaxCounter ? 1 : intValue(parameter) + 1;
+        commit(parameter, static_cast<float>(next));
     }
 
-    void drawHeader(const float x, const float y, const float w, const float h)
+    // Randomise: the core picks a new genre, mix and seed from the panel's values; each changed control is
+    // committed as an ordinary parameter change.
+    void randomise()
     {
-        beginPath();
-        roundedRect(x, y, w, h, 16.0f);
-        fc(t_.panel.withAlpha(236));
-        fill();
-        closePath();
-
-        fontSize(28.0f);
-        textAlign(ALIGN_LEFT | ALIGN_MIDDLE);
-        fc(t_.textPrimary);
-        text(x + 22.0f, y + h * 0.5f + 1.0f, "DrumGen", nullptr);
-    }
-
-    void drawPill(float x, float y, float w, float h, const char* label, int r, int g, int b)
-    {
-        beginPath();
-        roundedRect(x, y, w, h, h * 0.5f);
-        fillColor(r, g, b, 34);
-        fill();
-        strokeColor(r, g, b, 180);
-        strokeWidth(1.0f);
-        stroke();
-        closePath();
-
-        fontSize(h >= 26.0f ? 13.0f : 11.0f);
-        textAlign(ALIGN_CENTER | ALIGN_MIDDLE);
-        fillColor(r, g, b, 255);
-        text(x + w * 0.5f, y + h * 0.5f + 1.0f, label, nullptr);
-    }
-
-    void drawPatternPanel(float x, float y, float w, float h)
-    {
-        beginPath();
-        roundedRect(x, y, w, h, 20.0f);
-        fc(t_.panel.withAlpha(244));
-        fill();
-        closePath();
-
-        fontSize(15.0f);
-        textAlign(ALIGN_LEFT | ALIGN_TOP);
-        fc(t_.textPrimary);
-        text(x + 20.0f, y + 18.0f, "Pattern", nullptr);
-
-        // Distribute the pattern selectors across the full panel height. The
-        // old fixed step left a large empty band below Actions in the 940 px
-        // layout; derive the step from the panel so shorter hosts stay sane.
-        constexpr float kTopInset = 48.0f;
-        // Keep a generous lower margin: some hosts/viewers crop the last few
-        // pixels of a fixed-size UI, and half-clipped action buttons are easy
-        // to miss.
-        constexpr float kBottomInset = 64.0f;
-        constexpr float kSelectorHeight = 46.0f;
-        constexpr float kConductorHeader = 18.0f;
-        constexpr float kActionsHeader = 30.0f;
-        constexpr float kButtonHeight = 50.0f;
-        constexpr int kPatternSelectorCount = 8;  // indices 0-5, 9-10
-        const float selectorStep = clampf(
-            (h - kTopInset - kBottomInset - kConductorHeader - kActionsHeader - kButtonHeight)
-                / static_cast<float>(kPatternSelectorCount),
-            57.0f, 86.0f);
-
-        float cy = y + kTopInset;
-        for (std::size_t i = 0; i < kSelectors.size(); ++i) {
-            if (i >= kAutomatonRuleSelector && i <= kAutomatonEverySelector) {
-                continue;  // Drawn in the right-hand Automaton section.
-            }
-            if (i == kConductorChannelSelector) {
-                cy += 4.0f;
-                fontSize(11.0f);
-                textAlign(ALIGN_LEFT | ALIGN_TOP);
-                fillColor(180, 150, 220, 200);
-                text(x + 20.0f, cy, "Conductor \xc2\xb7 CC 20\xe2\x80\x93" "24", nullptr);
-                cy += 14.0f;
-            }
-            selectorRects_[i] = {x + 20.0f, cy, w - 40.0f, kSelectorHeight};
-            drawSelector(static_cast<int>(i), kSelectors[i], selectorRects_[i]);
-            cy += selectorStep;
-        }
-
-        fontSize(15.0f);
-        textAlign(ALIGN_LEFT | ALIGN_TOP);
-        fc(t_.textPrimary);
-        text(x + 20.0f, cy + 2.0f, "Actions", nullptr);
-        cy += kActionsHeader;
-
-        const float buttonGap = 10.0f;
-        const float buttonW = (w - 40.0f - buttonGap * 2.0f) / 3.0f;
-        for (std::size_t i = 0; i < kButtons.size(); ++i) {
-            buttonRects_[i] = {x + 20.0f + static_cast<float>(i) * (buttonW + buttonGap),
-                               cy, buttonW, kButtonHeight};
-            drawButton(static_cast<int>(i), kButtons[i], buttonRects_[i]);
-        }
-    }
-
-    void drawSelector(const int selectorIndex, const SelectorDef& def, const Rect& rect)
-    {
-        beginPath();
-        roundedRect(rect.x, rect.y, rect.w, rect.h, 16.0f);
-        fc(t_.surface);
-        fill();
-        closePath();
-
-        fontSize(12.0f);
-        textAlign(ALIGN_LEFT | ALIGN_TOP);
-        fc(t_.textDim);
-        text(rect.x + 16.0f, rect.y + 11.0f, def.label, nullptr);
-
-        fontSize(18.0f);
-        fc(t_.textPrimary);
-        const std::string current = formatSelectorValue(def, values_[def.index]);
-        text(rect.x + 16.0f, rect.y + 30.0f, current.c_str(), nullptr);
-
-        fontSize(18.0f);
-        textAlign(ALIGN_RIGHT | ALIGN_MIDDLE);
-        fc(t_.textDim);
-        text(rect.x + rect.w - 18.0f,
-             rect.y + rect.h * 0.5f + 1.0f,
-             openSelector_ == selectorIndex ? "^" : "v",
-             nullptr);
-    }
-
-    void drawButton(const int buttonIndex, const ButtonDef& def, const Rect& rect)
-    {
-        const float pulse = static_cast<float>(buttonPulse_[buttonIndex]) / 8.0f;
-        const int fillR = static_cast<int>(def.red + (228 - def.red) * pulse);
-        const int fillG = static_cast<int>(def.green + (214 - def.green) * pulse);
-        const int fillB = static_cast<int>(def.blue + (184 - def.blue) * pulse);
-
-        beginPath();
-        roundedRect(rect.x, rect.y, rect.w, rect.h, 16.0f);
-        fillColor(fillR, fillG, fillB, 255);
-        fill();
-        closePath();
-
-        beginPath();
-        roundedRect(rect.x + 1.0f, rect.y + 1.0f, rect.w - 2.0f, rect.h - 2.0f, 15.0f);
-        strokeColor(241, 244, 246, static_cast<int>(75 + pulse * 90.0f));
-        strokeWidth(1.0f);
-        stroke();
-        closePath();
-
-        fontSize(16.0f);
-        textAlign(ALIGN_CENTER | ALIGN_MIDDLE);
-        fc(t_.textPrimary);
-        text(rect.x + rect.w * 0.5f, rect.y + rect.h * 0.5f, def.label, nullptr);
-    }
-
-    void drawMacroPanel(float x, float y, float w, float h)
-    {
-        beginPath();
-        roundedRect(x, y, w, h, 20.0f);
-        fc(t_.panel.withAlpha(244));
-        fill();
-        closePath();
-
-        fontSize(15.0f);
-        textAlign(ALIGN_LEFT | ALIGN_TOP);
-        fc(t_.textPrimary);
-        text(x + 20.0f, y + 18.0f, "Pattern Mix", nullptr);
-
-        // Sliders and actions change which notes are emitted, which is easy to
-        // miss when only MIDI out is wired to a drum instrument. Show a short
-        // flash and a local generation count whenever the pattern regenerates.
-        const bool justUpdated = regenPulse_ > 0;
-        drawPill(x + w - 156.0f, y + 14.0f, 80.0f, 22.0f,
-                 justUpdated ? "UPDATED" : "LIVE",
-                 justUpdated ? 62 : 108, justUpdated ? 148 : 122, justUpdated ? 112 : 138);
-
-        char status[48];
-        std::snprintf(status, sizeof(status), "Gen %d", patternGeneration_);
-        fontSize(11.0f);
-        textAlign(ALIGN_RIGHT | ALIGN_TOP);
-        fc(t_.textDim);
-        text(x + w - 20.0f, y + 19.0f, status, nullptr);
-
-        const float innerX = x + 20.0f;
-        const float innerY = y + 52.0f;
-        const float innerW = w - 40.0f;
-        const float colGap = 18.0f;
-        const float colW = (innerW - colGap) * 0.5f;
-        const float rowH = 52.0f;
-        const float rowGap = 18.0f;
-
-        for (std::size_t i = 0; i < kSliders.size(); ++i) {
-            Rect rect;
-            if (i == kSliders.size() - 1) {
-                rect = {innerX, innerY + 5.0f * (rowH + rowGap), innerW, 22.0f};
-            } else {
-                const int col = static_cast<int>(i % 2);
-                const int row = static_cast<int>(i / 2);
-                rect = {innerX + static_cast<float>(col) * (colW + colGap),
-                        innerY + static_cast<float>(row) * (rowH + rowGap) + 18.0f,
-                        colW,
-                        22.0f};
-            }
-
-            sliderRects_[i] = rect;
-            drawSlider(kSliders[i], rect, values_[kSliders[i].index], draggingSlider_ == static_cast<int>(i));
-        }
-
-        // Seed slider bottom: innerY + 5*(rowH+rowGap) + 22
-        const float templateY = innerY + 5.0f * (rowH + rowGap) + 22.0f + 22.0f;
-        // Always draw the section. With no saved patterns it renders an empty
-        // state, so Automaton does not float in the middle of a blank band.
-        drawTemplateSection(x, templateY, w);
-        drawAutomatonSection(x, templateY + 135.0f, w);
-    }
-
-    void drawAutomatonSection(const float x, float y, const float w)
-    {
-        beginPath();
-        sc(t_.border.withAlpha(180));
-        strokeWidth(1.0f);
-        moveTo(x + 20.0f, y);
-        lineTo(x + w - 20.0f, y);
-        stroke();
-        closePath();
-        y += 14.0f;
-
-        fontSize(15.0f);
-        textAlign(ALIGN_LEFT | ALIGN_MIDDLE);
-        fc(t_.textPrimary);
-        text(x + 20.0f, y, "Automaton", nullptr);
-
-        fontSize(11.0f);
-        fc(t_.textDim);
-        text(x + 116.0f, y + 1.0f, "CA rewrites selected lanes every N loops", nullptr);
-
-        y += 26.0f;
-        for (std::size_t i = kAutomatonRuleSelector; i <= kAutomatonEverySelector; ++i) {
-            selectorRects_[i] = {x + 20.0f, y, w - 40.0f, 46.0f};
-            drawSelector(static_cast<int>(i), kSelectors[i], selectorRects_[i]);
-            y += 50.0f;
-        }
-    }
-
-    void drawSlider(const SliderDef& def, const Rect& rect, const float value, const bool active)
-    {
-        fontSize(13.0f);
-        textAlign(ALIGN_LEFT | ALIGN_TOP);
-        fc(t_.textDim);
-        text(rect.x, rect.y - 18.0f, def.label, nullptr);
-
-        textAlign(ALIGN_RIGHT | ALIGN_TOP);
-        fc(t_.textPrimary);
-        const std::string valueText = formatSliderValue(def.index, value);
-        text(rect.x + rect.w, rect.y - 18.0f, valueText.c_str(), nullptr);
-
-        beginPath();
-        roundedRect(rect.x, rect.y, rect.w, rect.h, 11.0f);
-        fc(t_.controlTrack);
-        fill();
-        closePath();
-
-        const float t = clampf((value - def.min) / (def.max - def.min), 0.0f, 1.0f);
-        beginPath();
-        roundedRect(rect.x, rect.y, std::max(14.0f, rect.w * t), rect.h, 11.0f);
-        fillColor(active ? 219 : 179, active ? 153 : 121, 74, 255);
-        fill();
-        closePath();
-    }
-
-    void drawOpenSelectorMenu(const int selectorIndex)
-    {
-        const SelectorDef& def = kSelectors[selectorIndex];
-        const int columns = selectorMenuColumnCount(def);
-        const int rows = selectorMenuRowCount(def);
-        const Rect menuRect = selectorMenuRect(selectorIndex);
-        const float columnW = menuRect.w / static_cast<float>(columns);
-
-        beginPath();
-        roundedRect(menuRect.x, menuRect.y, menuRect.w, menuRect.h, 16.0f);
-        fc(t_.panel.withAlpha(252));
-        fill();
-        closePath();
-
-        const int selected = clampi(static_cast<int>(std::lround(values_[def.index])) - def.valueOffset, 0, def.count - 1);
-
-        for (int i = 0; i < def.count; ++i) {
-            const int col = i / rows;
-            const int row = i % rows;
-            const float itemX = menuRect.x + static_cast<float>(col) * columnW;
-            const float rowY = menuRect.y + static_cast<float>(row) * kSelectorItemHeight;
-            if (i == selected) {
-                beginPath();
-                roundedRect(itemX + 4.0f, rowY + 3.0f, columnW - 8.0f, kSelectorItemHeight - 6.0f, 10.0f);
-                fc(t_.buttonFace);
-                fill();
-                closePath();
-            }
-
-            fontSize(13.0f);
-            textAlign(ALIGN_LEFT | ALIGN_MIDDLE);
-            fc(t_.textPrimary);
-            text(itemX + 14.0f, rowY + kSelectorItemHeight * 0.5f + 1.0f, def.items[i], nullptr);
-        }
-    }
-
-    bool handleOpenSelectorClick(const float x, const float y)
-    {
-        const Rect& base = selectorRects_[openSelector_];
-        if (base.contains(x, y)) {
-            openSelector_ = -1;
-            repaint();
-            return true;
-        }
-
-        const SelectorDef& def = kSelectors[openSelector_];
-        const int columns = selectorMenuColumnCount(def);
-        const int rows = selectorMenuRowCount(def);
-        const Rect menuRect = selectorMenuRect(openSelector_);
-        if (!menuRect.contains(x, y)) {
-            return false;
-        }
-
-        const float columnW = menuRect.w / static_cast<float>(columns);
-        const int col = clampi(static_cast<int>((x - menuRect.x) / columnW), 0, columns - 1);
-        const int row = clampi(static_cast<int>((y - menuRect.y) / kSelectorItemHeight), 0, rows - 1);
-        const int item = col * rows + row;
-        if (item >= def.count) {
-            return true;
-        }
-        setParameter(def.index, static_cast<float>(item + def.valueOffset));
-        openSelector_ = -1;
-        repaint();
-        return true;
-    }
-
-    [[nodiscard]] int selectorMenuColumnCount(const SelectorDef& def) const
-    {
-        return ui_layout::selectorColumnCount(def.count);
-    }
-
-    [[nodiscard]] int selectorMenuRowCount(const SelectorDef& def) const
-    {
-        return ui_layout::selectorRowCount(def.count);
-    }
-
-    [[nodiscard]] Rect selectorMenuRect(const int selectorIndex) const
-    {
-        return ui_layout::selectorMenuRect(selectorRects_[selectorIndex],
-                                           kSelectors[selectorIndex].count,
-                                           static_cast<float>(getHeight()));
-    }
-
-    void updateSliderFromPosition(const int sliderIndex, const float mouseX)
-    {
-        const SliderDef& def = kSliders[sliderIndex];
-        const Rect& rect = sliderRects_[sliderIndex];
-        const float t = clampf((mouseX - rect.x) / rect.w, 0.0f, 1.0f);
-        float value = def.min + t * (def.max - def.min);
-        if (def.integer) {
-            value = std::round(value);
-        }
-        setParameter(def.index, value);
-    }
-
-    void nudgeSlider(const int sliderIndex, const float direction)
-    {
-        const SliderDef& def = kSliders[sliderIndex];
-        const float step = def.integer ? 1.0f : ((def.max - def.min) / 100.0f);
-        setParameter(def.index, values_[def.index] + direction * step);
-    }
-
-    void cycleSelector(const int selectorIndex, const int direction)
-    {
-        const SelectorDef& def = kSelectors[selectorIndex];
-        const int current = clampi(static_cast<int>(std::lround(values_[def.index])) - def.valueOffset, 0, def.count - 1);
-        const int next = clampi(current + direction, 0, def.count - 1);
-        setParameter(def.index, static_cast<float>(next + def.valueOffset));
-    }
-
-    void markPatternUpdated()
-    {
-        ++patternGeneration_;
-        regenPulse_ = 30;
-    }
-
-    void triggerButton(const int buttonIndex)
-    {
-        const uint32_t index = kButtons[buttonIndex].index;
-
-        // DPF's VST3 bridge suppresses kParameterIsTrigger writes from the UI.
-        // Write an ordinary integer request counter instead; each increment is
-        // the one-shot and the core sees a fresh New/Mutate/Fill request.
-        const int current = static_cast<int>(std::lround(values_[index]));
-        int next = current + 1;
-        if (next > kMaxActionCount)
-            next = 1;
-
-        editParameter(index, true);
-        setParameterValue(index, static_cast<float>(next));
-        editParameter(index, false);
-        values_[index] = static_cast<float>(next);
-        buttonPulse_[buttonIndex] = 8;
-        markPatternUpdated();
-        if (index == kParamActionNew) {
-            templateIsLoaded_ = false;
-        }
-        repaint();
-    }
-
-    void setParameter(const uint32_t index, float value)
-    {
-        if (const SliderDef* def = sliderDefForIndex(index)) {
-            value = clampf(value, def->min, def->max);
-            if (def->integer) {
-                value = std::round(value);
-            }
-        }
-
-        editParameter(index, true);
-        setParameterValue(index, value);
-        editParameter(index, false);
-        values_[index] = value;
-        if (isPatternMixControl(index)) {
-            markPatternUpdated();
-        }
-        repaint();
-    }
-
-    void drawTemplateSection(float x, float tmplY, float w)
-    {
-        // Separator
-        beginPath();
-        sc(t_.border.withAlpha(180));
-        strokeWidth(1.0f);
-        moveTo(x + 20.0f, tmplY);
-        lineTo(x + w - 20.0f, tmplY);
-        stroke();
-        closePath();
-        tmplY += 14.0f;
-
-        fontSize(15.0f);
-        textAlign(ALIGN_LEFT | ALIGN_TOP);
-        fc(t_.textPrimary);
-        text(x + 20.0f, tmplY, "Templates", nullptr);
-
-        if (templateIsLoaded_) {
-            drawPill(x + w - 92.0f, tmplY + 1.0f, 72.0f, 18.0f, "loaded", 62, 148, 112);
-        }
-        tmplY += 28.0f;
-
-        // Template selector button (opens popup when patterns exist)
-        const bool hasTemplates = templateLibrary_.count() > 0;
-        const downspout::drumgen::PatternTemplate* selected = hasTemplates && selectedTemplate_ >= 0
-            ? templateLibrary_.get(selectedTemplate_)
-            : nullptr;
-        const std::string tmplName = selected != nullptr
-            ? selected->name + "  (" + selected->timeSig + ")"
-            : (hasTemplates ? "— select —" : "— no saved patterns —");
-
-        templateSelectorRect_ = {x + 20.0f, tmplY, w - 40.0f, 40.0f};
-        {
-            const Rect& r = templateSelectorRect_;
-            beginPath();
-            roundedRect(r.x, r.y, r.w, r.h, 12.0f);
-            fillColor(showTemplateMenu_ ? 44 : 31, showTemplateMenu_ ? 54 : 40,
-                      showTemplateMenu_ ? 64 : 49, 255);
-            fill();
-            closePath();
-
-            fontSize(14.0f);
-            textAlign(ALIGN_LEFT | ALIGN_MIDDLE);
-            fc(t_.textPrimary);
-            text(r.x + 14.0f, r.y + r.h * 0.5f + 1.0f, tmplName.c_str(), nullptr);
-
-            textAlign(ALIGN_RIGHT | ALIGN_MIDDLE);
-            fc(t_.textDim);
-            text(r.x + r.w - 12.0f, r.y + r.h * 0.5f + 1.0f, "...", nullptr);
-        }
-        tmplY += 48.0f;
-
-        // Load + Preview buttons
-        const float halfW = (w - 40.0f - 10.0f) * 0.5f;
-        templateLoadRect_    = {x + 20.0f,                    tmplY, halfW, 36.0f};
-        templatePreviewRect_ = {x + 20.0f + halfW + 10.0f,   tmplY, halfW, 36.0f};
-
-        auto drawTmplBtn = [&](const Rect& r, const char* label, bool enabled, int gr, int gg, int gb) {
-            beginPath();
-            roundedRect(r.x, r.y, r.w, r.h, 11.0f);
-            fillColor(enabled ? gr : 38, enabled ? gg : 48, enabled ? gb : 58, 255);
-            fill();
-            closePath();
-            fontSize(13.0f);
-            textAlign(ALIGN_CENTER | ALIGN_MIDDLE);
-            fillColor(enabled ? 245 : 108, enabled ? 247 : 122, enabled ? 248 : 136, 255);
-            text(r.x + r.w * 0.5f, r.y + r.h * 0.5f, label, nullptr);
+        namespace dg = downspout::drumgen;
+        dg::Controls c;
+        c.genre = static_cast<dg::GenreId>(intValue(kParamGenre));
+        c.seed = static_cast<std::uint32_t>(intValue(kParamSeed));
+        diceState_ = diceState_ * 1664525u + 1013904223u;
+        const dg::Controls r = dg::randomiseControls(c, diceState_ ^ (c.seed * 40503u));
+        const auto send = [this](const uint32_t parameter, const float v) {
+            if (std::fabs(value(parameter) - v) > 1.0e-6f)
+                commit(parameter, v);
         };
-
-        const bool hasSelection = selected != nullptr;
-        drawTmplBtn(templateLoadRect_,    "Load",    hasSelection, 62, 148, 112);
-        drawTmplBtn(templatePreviewRect_, "Preview", hasSelection, 74, 126, 188);
+        send(kParamGenre, static_cast<float>(static_cast<int>(r.genre)));
+        send(kParamDensity, r.density);
+        send(kParamVariation, r.variation);
+        send(kParamFillAmount, r.fill);
+        send(kParamKickAmount, r.kickAmt);
+        send(kParamBackbeatAmount, r.backbeatAmt);
+        send(kParamHatAmount, r.hatAmt);
+        send(kParamAuxAmount, r.auxAmt);
+        send(kParamTomAmount, r.tomAmt);
+        send(kParamMetalAmount, r.metalAmt);
+        send(kParamSeed, static_cast<float>(r.seed));
     }
 
-    // Centred popup overlay for template selection
-    [[nodiscard]] Rect templatePopupRect() const
+    // ---- Pattern grid ----------------------------------------------------------------------------------------
+
+    void drawPatternPanel(const Rect b)
     {
-        const float uiW = static_cast<float>(getWidth());
-        const float uiH = static_cast<float>(getHeight());
-        constexpr float pw = 680.0f;
-        const int n = templateLibrary_.count();
-        constexpr float kItemH = 30.0f;
-        const int cols = 2;
-        const int rows = (n + cols - 1) / cols;
-        const float ph = static_cast<float>(rows) * kItemH + 60.0f;  // 60 for header+footer
-        return {(uiW - pw) * 0.5f, (uiH - ph) * 0.5f, pw, ph};
+        const downspout::drumgen::PatternTemplate* preview = previewing_ ? templates_.get(selectedTemplate_) : nullptr;
+        const int playing = intValue(kParamPlayStep);
+        char right[128];
+        int steps = 0, perBeat = 4, perBar = 16;
+        if (preview != nullptr) {
+            steps = std::clamp(preview->pattern.totalSteps, 0, downspout::drumgen::kMaxPatternSteps);
+            perBeat = std::max(1, preview->pattern.stepsPerBeat);
+            perBar = std::max(perBeat, preview->pattern.stepsPerBar);
+            std::snprintf(right, sizeof(right), "PREVIEW  %s (%s): Load plays it, Preview again returns", preview->name.c_str(),
+                          preview->timeSig.c_str());
+        } else {
+            steps = std::clamp(layout_.totalSteps, 0, downspout::drumgen::kMaxPatternSteps);
+            perBeat = std::max(1, layout_.stepsPerBeat);
+            perBar = std::max(perBeat, layout_.stepsPerBar);
+            if (steps > 0) {
+                const int bars = steps / perBar;
+                std::snprintf(right, sizeof(right), "%s%d bar%s, %d steps  |  %s", loadedTemplate_ ? "template  |  " : "", bars,
+                              bars == 1 ? "" : "s", steps, playing >= 0 ? "playing" : "stopped");
+            } else {
+                std::snprintf(right, sizeof(right), "no pattern yet");
+            }
+        }
+        drawPanel(b, "PATTERN", kPatternAccent, right);
+
+        const float buttonW = 112.0f;
+        const Rect roll {b.x + 14.0f, b.y + 44.0f, b.w - 28.0f - buttonW - 14.0f, b.h - 58.0f};
+        drawPlotFrame(roll);
+        if (steps <= 0) {
+            label(roll.x + roll.w * 0.5f, roll.y + roll.h * 0.5f, "The beat appears once the plugin is running.", true, 12.0f,
+                  ALIGN_CENTER | ALIGN_MIDDLE);
+        } else {
+            const auto hit = [&](const int lane, const int step) {
+                if (preview != nullptr)
+                    return preview->pattern.lanes[static_cast<std::size_t>(lane)].steps[static_cast<std::size_t>(step)].velocity > 0;
+                return bits_[static_cast<std::size_t>(grid::bitIndex(lane, step))];
+            };
+            drawGrid(roll, steps, perBeat, perBar, preview != nullptr ? -1 : playing, hit);
+        }
+
+        const float bx = roll.x + roll.w + 14.0f;
+        const float bh = 30.0f, pitch = (roll.h - bh) / 3.0f;
+        drawButton(kActionNew, "New", {bx, roll.y, buttonW, bh}, kPatternAccent);
+        drawButton(kActionMutate, "Mutate bar", {bx, roll.y + pitch, buttonW, bh}, kPatternAccent, false);
+        drawButton(kActionFill, "Fill", {bx, roll.y + 2.0f * pitch, buttonW, bh}, kPatternAccent, false);
+        drawButton(kActionRandomise, "Randomise", {bx, roll.y + 3.0f * pitch, buttonW, bh}, kMixAccent);
     }
 
-    void drawTemplatePopup()
+    template <typename Hit>
+    void drawGrid(const Rect roll, const int steps, const int perBeat, const int perBar, const int playing, const Hit& hit)
     {
-        // Dim everything behind
-        beginPath();
-        fc(t_.panel);
-        rect(0.0f, 0.0f, static_cast<float>(getWidth()), static_cast<float>(getHeight()));
-        fill();
-        closePath();
+        const auto& t = theme();
+        const float labelW = 74.0f;
+        const Rect area {roll.x + labelW, roll.y + 6.0f, roll.w - labelW - 8.0f, roll.h - 12.0f};
+        const int rows = static_cast<int>(std::size(kRows));
+        const float rowH = area.h / static_cast<float>(rows);
+        const float stepW = area.w / static_cast<float>(steps);
 
-        const Rect pr = templatePopupRect();
+        if (playing >= 0 && playing < steps) {
+            beginPath();
+            fillColor(255, 255, 255, 30);
+            rect(area.x + static_cast<float>(playing) * stepW, area.y, stepW, area.h);
+            fill();
+        }
+        for (int s = 0; s <= steps; s += perBeat) {
+            const bool bar = s % perBar == 0;
+            beginPath();
+            if (bar)
+                sc(t.textDim);
+            else
+                sc(t.border);
+            strokeWidth(bar ? 1.2f : 1.0f);
+            moveTo(area.x + static_cast<float>(s) * stepW, area.y);
+            lineTo(area.x + static_cast<float>(s) * stepW, area.y + area.h);
+            stroke();
+        }
+        const float pad = std::min(2.0f, stepW * 0.15f);
+        for (int r = 0; r < rows; ++r) {
+            const LaneRow& row = kRows[r];
+            const float y = area.y + static_cast<float>(r) * rowH;
+            label(roll.x + 8.0f, y + rowH * 0.5f, row.name, true, 10.5f, ALIGN_LEFT | ALIGN_MIDDLE);
+            const int lane = static_cast<int>(row.lane);
+            for (int s = 0; s < steps; ++s) {
+                const bool on = hit(lane, s);
+                beginPath();
+                if (on)
+                    fillColor(row.colour.r, row.colour.g, row.colour.b, s == playing ? 255 : 215);
+                else
+                    fillColor(t.controlTrack.r, t.controlTrack.g, t.controlTrack.b, 110);
+                roundedRect(area.x + static_cast<float>(s) * stepW + pad, y + 2.0f, std::max(1.0f, stepW - 2.0f * pad),
+                            std::max(2.0f, rowH - 4.0f), 2.0f);
+                fill();
+            }
+        }
+    }
+
+    // ---- Panels ----------------------------------------------------------------------------------------------
+
+    [[nodiscard]] static Rect cellOf(const Rect panel, const int column, const int row)
+    {
+        const float colW = (panel.w - 28.0f - 12.0f) * 0.5f;
+        return {panel.x + 14.0f + static_cast<float>(column) * (colW + 12.0f), panel.y + 46.0f + static_cast<float>(row) * 54.0f, colW, 40.0f};
+    }
+
+    [[nodiscard]] static Rect wideCellOf(const Rect panel, const int row)
+    {
+        Rect r = cellOf(panel, 0, row);
+        r.w = panel.w - 28.0f;
+        return r;
+    }
+
+    void notes(const Rect b, const int afterRows, std::initializer_list<const char*> lines)
+    {
+        float y = b.y + 46.0f + static_cast<float>(afterRows) * 54.0f + 2.0f;
+        for (const char* line : lines) {
+            label(b.x + 14.0f, y, line, true, 10.5f);
+            y += 14.0f;
+        }
+    }
+
+    void drawGroovePanel(const Rect b)
+    {
+        drawPanel(b, "GROOVE", kGrooveAccent, "what is drawn");
+        char buf[48];
+        drawDropdown(kParamGenre, "Genre", cellOf(b, 0, 0));
+        drawDropdown(kParamStyleMode, "Style (meter feel)", cellOf(b, 1, 0));
+        drawDropdown(kParamResolution, "Step grid", cellOf(b, 0, 1));
+        const int bars = intValue(kParamBars);
+        std::snprintf(buf, sizeof(buf), "%d bar%s", bars, bars == 1 ? "" : "s");
+        drawStepper(kParamBars, "Loop length", buf, cellOf(b, 1, 1));
+
+        Rect seed = cellOf(b, 0, 2);
+        seed.w -= 48.0f;
+        std::snprintf(buf, sizeof(buf), "%d", intValue(kParamSeed));
+        drawStepper(kParamSeed, "Seed", buf, seed);
+        drawButton(kActionDice, "Dice", {seed.x + seed.w + 6.0f, seed.y + 15.0f, 42.0f, 22.0f}, kGrooveAccent, false);
+        const Rect kit = cellOf(b, 1, 2);
+        label(kit.x, kit.y, "Kit map (notes)");
+        drawSegments(kParamKitMap, kKitNames, 2, {kit.x, kit.y + 15.0f, kit.w, 22.0f}, kGrooveAccent);
+
+        const int vary = intValue(kParamVary);
+        if (vary == 0)
+            std::snprintf(buf, sizeof(buf), "Off");
+        else
+            std::snprintf(buf, sizeof(buf), "%d%% a loop", vary);
+        drawSlider(kParamVary, "Vary (new bars as it loops)", buf, wideCellOf(b, 3), kGrooveAccent);
+        drawDropdown(kParamChannel, "MIDI output channel", wideCellOf(b, 4));
+
+        notes(b, 5, {"Fill writes a fill into the bar that is playing.", "Style forces a meter feel; Auto follows the host.",
+                     "Channel only routes notes: the beat stays."});
+    }
+
+    void drawMixPanel(const Rect b)
+    {
+        drawPanel(b, "MIX", kMixAccent, "re-fits the same beat");
+        char buf[32];
+        const auto percent = [&buf](const float v) {
+            std::snprintf(buf, sizeof(buf), "%d%%", static_cast<int>(std::lround(v * 100.0f)));
+            return buf;
+        };
+        drawSlider(kParamDensity, "Density", percent(value(kParamDensity)), cellOf(b, 0, 0), kMixAccent);
+        drawSlider(kParamVariation, "Variation", percent(value(kParamVariation)), cellOf(b, 1, 0), kMixAccent);
+        drawSlider(kParamKickAmount, "Kick", percent(value(kParamKickAmount)), cellOf(b, 0, 1), kKickColour);
+        drawSlider(kParamBackbeatAmount, "Snare / clap", percent(value(kParamBackbeatAmount)), cellOf(b, 1, 1), kBackbeatColour);
+        drawSlider(kParamHatAmount, "Hats", percent(value(kParamHatAmount)), cellOf(b, 0, 2), kHatColour);
+        drawSlider(kParamAuxAmount, "Percussion", percent(value(kParamAuxAmount)), cellOf(b, 1, 2), kPercColour);
+        drawSlider(kParamTomAmount, "Fill toms", percent(value(kParamTomAmount)), cellOf(b, 0, 3), kTomColour);
+        drawSlider(kParamMetalAmount, "Crash / bash", percent(value(kParamMetalAmount)), cellOf(b, 1, 3), kMetalColour);
+        drawSlider(kParamFillAmount, "Fill amount", percent(value(kParamFillAmount)), cellOf(b, 0, 4), kMixAccent);
+        const Rect links = cellOf(b, 1, 4);
+        label(links.x, links.y, "Voice links");
+        drawSegments(kParamVoiceLinks, kOffOn, 2, {links.x, links.y + 15.0f, links.w, 22.0f}, kMixAccent);
+
+        notes(b, 5, {"Below its default an amount strips hits, 16ths first", "and the downbeat last; 0 is silent.",
+                     "Voice links: a clap answers the snare, claves fill", "kick gaps, open and closed hats take turns."});
+    }
+
+    void drawLinkPanel(const Rect b)
+    {
+        drawPanel(b, "CONDUCTOR AND AUTOMATON", kLinkAccent);
+        drawDropdown(kParamConductorChannel, "Conductor channel", cellOf(b, 0, 0));
+        setDim(intValue(kParamConductorChannel) == 0);
+        const Rect scene = cellOf(b, 1, 0);
+        label(scene.x, scene.y, "Scene CC 20 to Fill");
+        drawSegments(kParamConductorScene, kOffOn, 2, {scene.x, scene.y + 15.0f, scene.w, 22.0f}, kLinkAccent);
+        setDim(false);
+
+        drawDropdown(kParamCaRule, "Automaton", cellOf(b, 0, 1));
+        setDim(intValue(kParamCaRule) == 0);
+        drawDropdown(kParamCaTarget, "Plays on", cellOf(b, 1, 1));
+        drawDropdown(kParamCaEvery, "New row every", cellOf(b, 0, 2));
+        setDim(false);
+
+        drawTemplateBox(wideCellOf(b, 3));
+        const Rect buttons = wideCellOf(b, 4);
+        const float half = (buttons.w - 12.0f) * 0.5f;
+        setDim(selectedTemplate_ < 0);
+        drawButton(kActionLoadTemplate, "Load", {buttons.x, buttons.y + 2.0f, half, 24.0f}, kLinkAccent);
+        drawButton(kActionPreviewTemplate, previewing_ ? "End preview" : "Preview", {buttons.x + half + 12.0f, buttons.y + 2.0f, half, 24.0f},
+                   kLinkAccent, false);
+        setDim(false);
+
+        notes(b, 5, {"Conductor: CC 21 density, 22 variation, 23 vary,", "24 (127) new beat.",
+                     "Automaton replays the chosen lanes as a cellular", "automaton row; the stored beat is untouched."});
+    }
+
+    // ---- Templates -------------------------------------------------------------------------------------------
+
+    void drawTemplateBox(const Rect b)
+    {
+        const auto& t = theme();
+        char title[48];
+        std::snprintf(title, sizeof(title), "Template (%d found)", templates_.count());
+        label(b.x, b.y, title);
+        templateBox_ = {b.x, b.y + 15.0f, b.w, 22.0f};
         beginPath();
-        roundedRect(pr.x, pr.y, pr.w, pr.h, 18.0f);
-        fc(t_.panel);
+        fc(t.buttonFace);
+        roundedRect(templateBox_.x, templateBox_.y, templateBox_.w, templateBox_.h, laf::kRadiusSmall);
         fill();
-        sc(t_.border.withAlpha(220));
+        beginPath();
+        sc(t.border);
         strokeWidth(1.0f);
+        roundedRect(templateBox_.x, templateBox_.y, templateBox_.w, templateBox_.h, laf::kRadiusSmall);
         stroke();
-        closePath();
-
-        // Title bar
-        beginPath();
-        roundedRect(pr.x, pr.y, pr.w, 40.0f, 18.0f);
-        // only round top corners — cover bottom two with a rect
-        rect(pr.x, pr.y + 22.0f, pr.w, 18.0f);
-        fc(t_.panel);
-        fill();
-        closePath();
-
-        fontSize(15.0f);
+        std::string shown = "none in ~/.vst3/drumgen-data/patterns";
+        if (const auto* tmpl = templates_.get(selectedTemplate_))
+            shown = tmpl->name + "  (" + tmpl->timeSig + ")";
+        else if (templates_.count() > 0)
+            shown = "choose...";
+        fc(templates_.count() > 0 ? t.textPrimary : t.textDim);
+        fontSize(12.0f);
         textAlign(ALIGN_LEFT | ALIGN_MIDDLE);
-        fc(t_.textPrimary);
-        text(pr.x + 20.0f, pr.y + 20.0f, "Select Template", nullptr);
+        text(templateBox_.x + 8.0f, templateBox_.y + templateBox_.h * 0.5f, shown.c_str(), nullptr);
+        if (templates_.count() > 0) {
+            fc(t.textDim);
+            textAlign(ALIGN_RIGHT | ALIGN_MIDDLE);
+            text(templateBox_.x + templateBox_.w - 8.0f, templateBox_.y + templateBox_.h * 0.5f, "v", nullptr);
+        }
+    }
 
-        fontSize(18.0f);
-        textAlign(ALIGN_RIGHT | ALIGN_MIDDLE);
-        fc(t_.textDim);
-        text(pr.x + pr.w - 18.0f, pr.y + 20.0f, "×", nullptr);
+    static constexpr int kTemplateRows = 18;
+    static constexpr float kTemplateItemH = 22.0f;
+    static constexpr float kTemplateColumnW = 180.0f;
 
-        // Template grid
-        const int n = templateLibrary_.count();
-        constexpr int cols = 2;
-        const int rows = (n + cols - 1) / cols;
-        constexpr float kItemH = 30.0f;
-        const float colW = pr.w / static_cast<float>(cols);
-        const float gridY = pr.y + 42.0f;
+    [[nodiscard]] Rect templateMenuRect() const
+    {
+        const int n = templates_.count();
+        const int columns = std::max(1, (n + kTemplateRows - 1) / kTemplateRows);
+        const int rows = std::min(n, kTemplateRows);
+        const float w = kTemplateColumnW * static_cast<float>(columns);
+        const float h = kTemplateItemH * static_cast<float>(rows) + 8.0f;
+        const float x = std::clamp(templateBox_.x + templateBox_.w - w, 8.0f, static_cast<float>(getWidth()) - w - 8.0f);
+        const float y = std::max(8.0f, templateBox_.y - 3.0f - h);
+        return {x, y, w, h};
+    }
 
-        for (int i = 0; i < n; ++i) {
-            const auto* tmpl = templateLibrary_.get(i);
-            if (!tmpl) continue;
-            const int col = i / rows;
-            const int row = i % rows;
-            const float ix = pr.x + static_cast<float>(col) * colW;
-            const float iy = gridY + static_cast<float>(row) * kItemH;
-
+    void drawTemplateMenu()
+    {
+        if (!templateMenuOpen_)
+            return;
+        const auto& t = theme();
+        const Rect m = templateMenuRect();
+        beginPath();
+        fc(t.surface);
+        roundedRect(m.x, m.y, m.w, m.h, laf::kRadiusSmall);
+        fill();
+        beginPath();
+        sc(t.border);
+        strokeWidth(1.0f);
+        roundedRect(m.x, m.y, m.w, m.h, laf::kRadiusSmall);
+        stroke();
+        fontSize(12.0f);
+        textAlign(ALIGN_LEFT | ALIGN_MIDDLE);
+        for (int i = 0; i < templates_.count(); ++i) {
+            const auto* tmpl = templates_.get(i);
+            if (tmpl == nullptr)
+                continue;
+            const Rect item {m.x + static_cast<float>(i / kTemplateRows) * kTemplateColumnW + 4.0f,
+                             m.y + 4.0f + static_cast<float>(i % kTemplateRows) * kTemplateItemH, kTemplateColumnW - 8.0f, kTemplateItemH};
             if (i == selectedTemplate_) {
                 beginPath();
-                roundedRect(ix + 6.0f, iy + 3.0f, colW - 12.0f, kItemH - 6.0f, 8.0f);
-                fc(t_.buttonFace);
+                fillColor(kLinkAccent.r, kLinkAccent.g, kLinkAccent.b, 255);
+                roundedRect(item.x, item.y + 1.0f, item.w, item.h - 2.0f, 4.0f);
                 fill();
-                closePath();
+                fillColor(250, 248, 242, 255);
+            } else {
+                fc(t.textPrimary);
             }
-
-            char label[64];
-            std::snprintf(label, sizeof(label), "%s  (%s)",
-                          tmpl->name.c_str(), tmpl->timeSig.c_str());
-            fontSize(13.0f);
-            textAlign(ALIGN_LEFT | ALIGN_MIDDLE);
-            fillColor(i == selectedTemplate_ ? 245 : 220,
-                      i == selectedTemplate_ ? 247 : 234,
-                      i == selectedTemplate_ ? 248 : 238, 255);
-            text(ix + 16.0f, iy + kItemH * 0.5f + 1.0f, label, nullptr);
+            const std::string name = tmpl->name + "  " + tmpl->timeSig;
+            text(item.x + 8.0f, item.y + item.h * 0.5f, name.c_str(), nullptr);
         }
     }
 
-    bool handleTemplateMenuClick(float mx, float my)
+    bool handleTemplateMouse(const float mx, const float my)
     {
-        const Rect pr = templatePopupRect();
-
-        // Close button (top-right corner)
-        if (mx >= pr.x + pr.w - 40.0f && my <= pr.y + 42.0f) {
-            showTemplateMenu_ = false;
+        if (templateMenuOpen_) {
+            templateMenuOpen_ = false;
+            const Rect m = templateMenuRect();
+            if (m.contains(mx, my)) {
+                const int column = static_cast<int>((mx - m.x) / kTemplateColumnW);
+                const int row = std::clamp(static_cast<int>((my - m.y - 4.0f) / kTemplateItemH), 0, kTemplateRows - 1);
+                const int index = column * kTemplateRows + row;
+                if (index >= 0 && index < templates_.count()) {
+                    selectedTemplate_ = index;
+                    previewing_ = true;   // choosing one shows it; Load plays it
+                }
+            }
             repaint();
             return true;
         }
-
-        // Outside popup → close
-        if (!pr.contains(mx, my)) {
-            showTemplateMenu_ = false;
+        if (templates_.count() > 0 && templateBox_.contains(mx, my)) {
+            openDropdown_ = -1;
+            templateMenuOpen_ = true;
             repaint();
-            return false;
+            return true;
         }
-
-        // Grid click
-        const int n = templateLibrary_.count();
-        constexpr int cols = 2;
-        const int rows = (n + cols - 1) / cols;
-        constexpr float kItemH = 30.0f;
-        const float colW = pr.w / static_cast<float>(cols);
-        const float gridY = pr.y + 42.0f;
-
-        if (my < gridY) {
-            return true;  // clicked title bar
-        }
-
-        const int col = clampi(static_cast<int>((mx - pr.x) / colW), 0, cols - 1);
-        const int row = clampi(static_cast<int>((my - gridY) / kItemH), 0, rows - 1);
-        const int item = col * rows + row;
-        if (item >= 0 && item < n) {
-            selectedTemplate_ = item;
-        }
-        showTemplateMenu_ = false;
-        repaint();
-        return true;
+        return false;
     }
 
-    void loadSelectedTemplate()
+    void loadTemplate()
     {
-        if (selectedTemplate_ < 0) return;
-        const auto* tmpl = templateLibrary_.get(selectedTemplate_);
-        if (!tmpl) return;
-
-        // Apply MIDI notes from current kit map before sending to DSP
+        const auto* tmpl = templates_.get(selectedTemplate_);
+        if (tmpl == nullptr)
+            return;
         downspout::drumgen::PatternState pattern = tmpl->pattern;
-        const auto kitMap = static_cast<downspout::drumgen::KitMapId>(
-            static_cast<int>(std::lround(values_[kParamKitMap])));
-        downspout::drumgen::applyKitNotes(pattern, kitMap);
-
-        const std::string serialized = downspout::drumgen::serializePatternState(pattern);
-        setState(kStateKeyTemplateLoad, serialized.c_str());
-        templateIsLoaded_ = true;
-        showPreview_ = false;
+        downspout::drumgen::applyKitNotes(pattern, static_cast<downspout::drumgen::KitMapId>(intValue(kParamKitMap)));
+        setState(kStateKeyTemplateLoad, downspout::drumgen::serializePatternState(pattern).c_str());
+        loadedTemplate_ = true;
+        previewing_ = false;
         repaint();
     }
 
-    void drawStepGridOverlay(const downspout::drumgen::PatternTemplate& tmpl,
-                             float ox, float oy, float ow, float oh)
+    // ---- Drop-down lists (the kit has none; this follows bassgen's) --------------------------------------------
+
+    struct Dropdown {
+        uint32_t parameter = 0;
+        Rect box {};
+    };
+    std::array<Dropdown, 16> dropdowns_ {};
+    std::size_t dropdownCount_ = 0;
+    int openDropdown_ = -1;
+
+    static int itemCount(const uint32_t parameter)
     {
-        // Dim background
-        beginPath();
-        fc(t_.panel);
-        rect(ox, oy, ow, oh);
-        fill();
-        closePath();
+        switch (parameter) {
+        case kParamGenre: return static_cast<int>(std::size(kGenreNames));
+        case kParamStyleMode: return static_cast<int>(std::size(kStyleNames));
+        case kParamResolution: return static_cast<int>(std::size(kResolutionNames));
+        case kParamCaRule: return static_cast<int>(std::size(kCaRuleNames));
+        case kParamCaTarget: return static_cast<int>(std::size(kCaTargetNames));
+        case kParamCaEvery: return 8;
+        case kParamChannel: return 16;
+        case kParamConductorChannel: return 17;
+        default: return 1;
+        }
+    }
 
-        const float pw = ow * 0.88f;
-        const float ph = oh * 0.72f;
-        const float px = ox + (ow - pw) * 0.5f;
-        const float py = oy + (oh - ph) * 0.5f;
+    // The parameter value of the first item.
+    static int itemOffset(const uint32_t parameter) { return parameter == kParamChannel || parameter == kParamCaEvery ? 1 : 0; }
 
-        beginPath();
-        roundedRect(px, py, pw, ph, 18.0f);
-        fc(t_.panel.withAlpha(252));
-        fill();
-        closePath();
+    [[nodiscard]] int itemFor(const uint32_t parameter) const
+    {
+        return std::clamp(intValue(parameter) - itemOffset(parameter), 0, itemCount(parameter) - 1);
+    }
 
-        // Title
-        fontSize(16.0f);
-        textAlign(ALIGN_CENTER | ALIGN_TOP);
-        fc(t_.textPrimary);
-        char title[64];
-        std::snprintf(title, sizeof(title), "Preview: %s (%s)",
-                      tmpl.name.c_str(), tmpl.timeSig.c_str());
-        text(px + pw * 0.5f, py + 16.0f, title, nullptr);
-
-        // Draw step grid for lanes that have any hits
-        constexpr int kLanesToShow[] = {0, 1, 2, 4, 5, 6, 7, 9, 10};
-        constexpr const char* kLaneShortNames[] = {
-            "Kick", "Clap", "Snare", "Hat", "LTom", "OHat", "HTom", "Cowb", "Clav"
+    static const char* itemText(const uint32_t parameter, const int index, char* buffer, const std::size_t size)
+    {
+        const auto pick = [index](const auto& names) -> const char* {
+            return names[std::clamp(index, 0, static_cast<int>(std::size(names)) - 1)];
         };
-        constexpr int kNumShow = 9;
+        switch (parameter) {
+        case kParamGenre: return pick(kGenreNames);
+        case kParamStyleMode: return pick(kStyleNames);
+        case kParamResolution: return pick(kResolutionNames);
+        case kParamCaRule: return pick(kCaRuleNames);
+        case kParamCaTarget: return pick(kCaTargetNames);
+        case kParamCaEvery:
+            std::snprintf(buffer, size, index == 0 ? "1 loop" : "%d loops", index + 1);
+            return buffer;
+        case kParamConductorChannel:
+            if (index == 0)
+                return "Off";
+            std::snprintf(buffer, size, "Ch %d", index);
+            return buffer;
+        default: break;
+        }
+        std::snprintf(buffer, size, "Ch %d", index + itemOffset(parameter));
+        return buffer;
+    }
 
-        const int total = tmpl.pattern.totalSteps;
-        if (total <= 0) return;
+    void drawDropdown(const uint32_t parameter, const char* name, const Rect b)
+    {
+        const auto& t = theme();
+        label(b.x, b.y, name);
+        const Rect box {b.x, b.y + 15.0f, b.w, 22.0f};
+        char buffer[24];
+        beginPath();
+        fc(t.buttonFace);
+        roundedRect(box.x, box.y, box.w, box.h, laf::kRadiusSmall);
+        fill();
+        beginPath();
+        sc(t.border);
+        strokeWidth(1.0f);
+        roundedRect(box.x, box.y, box.w, box.h, laf::kRadiusSmall);
+        stroke();
+        fc(t.textPrimary);
+        fontSize(12.0f);
+        textAlign(ALIGN_LEFT | ALIGN_MIDDLE);
+        text(box.x + 8.0f, box.y + box.h * 0.5f, itemText(parameter, itemFor(parameter), buffer, sizeof(buffer)), nullptr);
+        fc(t.textDim);
+        textAlign(ALIGN_RIGHT | ALIGN_MIDDLE);
+        text(box.x + box.w - 8.0f, box.y + box.h * 0.5f, "v", nullptr);
+        if (dropdownCount_ < dropdowns_.size())
+            dropdowns_[dropdownCount_++] = {parameter, box};
+    }
 
-        const float gridX     = px + 60.0f;
-        const float gridW     = pw - 80.0f;
-        const float gridY     = py + 46.0f;
-        const float rowH      = (ph - 80.0f) / static_cast<float>(kNumShow);
-        const float cellW     = gridW / static_cast<float>(total);
+    [[nodiscard]] static int columnsFor(const int count) { return count > 12 ? 2 : 1; }
 
-        for (int ri = 0; ri < kNumShow; ++ri) {
-            const int laneIdx = kLanesToShow[ri];
-            const float ry = gridY + static_cast<float>(ri) * rowH;
+    [[nodiscard]] Rect dropdownPopup(const Dropdown& d) const
+    {
+        const int count = itemCount(d.parameter);
+        const int columns = columnsFor(count);
+        const int rows = (count + columns - 1) / columns;
+        const float columnW = std::max(d.box.w, 120.0f);
+        const float w = columnW * static_cast<float>(columns);
+        const float h = 24.0f * static_cast<float>(rows) + 8.0f;
+        const float x = std::clamp(d.box.x, 8.0f, static_cast<float>(getWidth()) - w - 8.0f);
+        const float below = d.box.y + d.box.h + 3.0f;
+        const float y = below + h <= static_cast<float>(getHeight()) - 8.0f ? below : std::max(8.0f, d.box.y - 3.0f - h);
+        return {x, y, w, h};
+    }
 
-            fontSize(11.0f);
-            textAlign(ALIGN_RIGHT | ALIGN_MIDDLE);
-            fc(t_.textDim);
-            text(gridX - 6.0f, ry + rowH * 0.5f, kLaneShortNames[ri], nullptr);
+    void drawOpenDropdown()
+    {
+        if (openDropdown_ < 0 || openDropdown_ >= static_cast<int>(dropdownCount_))
+            return;
+        const auto& t = theme();
+        const Dropdown& d = dropdowns_[static_cast<std::size_t>(openDropdown_)];
+        const Rect popup = dropdownPopup(d);
+        const int count = itemCount(d.parameter);
+        const int columns = columnsFor(count);
+        const int rows = (count + columns - 1) / columns;
+        const float columnW = popup.w / static_cast<float>(columns);
+        const int selected = itemFor(d.parameter);
 
-            for (int step = 0; step < total; ++step) {
-                const auto& cell = tmpl.pattern.lanes[laneIdx].steps[step];
-                const float cx2 = gridX + static_cast<float>(step) * cellW;
-                const float cw2 = std::max(1.0f, cellW - 1.5f);
-                const float ch2 = rowH - 2.0f;
+        beginPath();
+        fc(t.surface);
+        roundedRect(popup.x, popup.y, popup.w, popup.h, laf::kRadiusSmall);
+        fill();
+        beginPath();
+        sc(t.border);
+        strokeWidth(1.0f);
+        roundedRect(popup.x, popup.y, popup.w, popup.h, laf::kRadiusSmall);
+        stroke();
 
-                if (cell.velocity > 0) {
-                    const float bright = static_cast<float>(cell.velocity) / 127.0f;
-                    const int r2 = static_cast<int>(100 + bright * 128);
-                    const int g2 = static_cast<int>(80  + bright * 100);
-                    const int b2 = static_cast<int>(40  + bright * 40);
-                    beginPath();
-                    roundedRect(cx2, ry + 1.0f, cw2, ch2, 3.0f);
-                    fillColor(r2, g2, b2, 255);
-                    fill();
-                    closePath();
-                } else {
-                    beginPath();
-                    roundedRect(cx2, ry + 1.0f, cw2, ch2, 3.0f);
-                    fc(t_.surface);
-                    fill();
-                    closePath();
-                }
+        char buffer[24];
+        fontSize(12.0f);
+        textAlign(ALIGN_LEFT | ALIGN_MIDDLE);
+        for (int i = 0; i < count; ++i) {
+            const Rect item {popup.x + static_cast<float>(i / rows) * columnW + 4.0f, popup.y + 4.0f + static_cast<float>(i % rows) * 24.0f,
+                             columnW - 8.0f, 24.0f};
+            if (i == selected) {
+                beginPath();
+                fillColor(kPatternAccent.r, kPatternAccent.g, kPatternAccent.b, 255);
+                roundedRect(item.x, item.y + 1.0f, item.w, item.h - 2.0f, 4.0f);
+                fill();
+                fillColor(250, 248, 242, 255);
+            } else {
+                fc(t.textPrimary);
+            }
+            text(item.x + 8.0f, item.y + item.h * 0.5f, itemText(d.parameter, i, buffer, sizeof(buffer)), nullptr);
+        }
+    }
+
+    // A click while a list is open picks an item or closes it; a click on a closed box opens its list.
+    bool handleDropdownMouse(const float mx, const float my)
+    {
+        if (openDropdown_ >= 0 && openDropdown_ < static_cast<int>(dropdownCount_)) {
+            const Dropdown d = dropdowns_[static_cast<std::size_t>(openDropdown_)];
+            const Rect popup = dropdownPopup(d);
+            openDropdown_ = -1;
+            if (popup.contains(mx, my)) {
+                const int count = itemCount(d.parameter);
+                const int columns = columnsFor(count);
+                const int rows = (count + columns - 1) / columns;
+                const float columnW = popup.w / static_cast<float>(columns);
+                const int column = std::clamp(static_cast<int>((mx - popup.x) / columnW), 0, columns - 1);
+                const int row = std::clamp(static_cast<int>((my - popup.y - 4.0f) / 24.0f), 0, rows - 1);
+                const int index = column * rows + row;
+                if (index < count)
+                    commit(d.parameter, static_cast<float>(index + itemOffset(d.parameter)));
+            }
+            repaint();
+            return true;  // the click that closes a list does nothing else
+        }
+        for (std::size_t i = 0; i < dropdownCount_; ++i) {
+            if (dropdowns_[i].box.contains(mx, my)) {
+                openDropdown_ = static_cast<int>(i);
+                repaint();
+                return true;
             }
         }
-
-        // "Load" and "Close" buttons
-        const float btnY  = py + ph - 46.0f;
-        const float btnW  = 110.0f;
-        const float btnH  = 34.0f;
-        const float btnGap = 14.0f;
-        const float btnX1 = px + pw * 0.5f - btnW - btnGap * 0.5f;
-        const float btnX2 = px + pw * 0.5f + btnGap * 0.5f;
-
-        previewOverlayLoadRect_  = {btnX1, btnY, btnW, btnH};
-        previewOverlayCloseRect_ = {btnX2, btnY, btnW, btnH};
-
-        auto drawOvBtn = [&](float bx, const char* label, int r2, int g2, int b2) {
-            beginPath();
-            roundedRect(bx, btnY, btnW, btnH, 12.0f);
-            fillColor(r2, g2, b2, 255);
-            fill();
-            closePath();
-            fontSize(14.0f);
-            textAlign(ALIGN_CENTER | ALIGN_MIDDLE);
-            fc(t_.textPrimary);
-            text(bx + btnW * 0.5f, btnY + btnH * 0.5f, label, nullptr);
-        };
-        drawOvBtn(btnX1, "Load",  62, 148, 112);
-        drawOvBtn(btnX2, "Close", 52,  66,  80);
+        return false;
     }
 
     DISTRHO_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(DrumgenUI)

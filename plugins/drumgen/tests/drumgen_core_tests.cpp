@@ -1,6 +1,8 @@
 #include "drumgen_automaton.hpp"
 #include "drumgen_conductor_scene.hpp"
 #include "drumgen_engine.hpp"
+#include "drumgen_grid.hpp"
+#include "drumgen_randomise.hpp"
 #include "drumgen_pattern.hpp"
 #include "drumgen_serialization.hpp"
 #include "drumgen_state.hpp"
@@ -1446,6 +1448,298 @@ void testVaryChangesEmittedNotesAcrossLoops() {
     assert(unchanged != mutated && "Vary did not change emitted MIDI notes at the loop boundary");
 }
 
+// ---- Engine timing, re-fit and amount behaviour --------------------------------------------------------------
+
+// Plays `beats` of continuous transport and returns (absolute frame, note) of every note-on.
+std::vector<std::pair<long, int>> playContinuous(EngineState& state, const Controls& controls, double bpm, double sampleRate,
+                                                 std::uint32_t block, double beats) {
+    std::vector<std::pair<long, int>> ons;
+    const double framesPerBeat = sampleRate * 60.0 / bpm;
+    const long total = static_cast<long>(beats * framesPerBeat);
+    for (long frames = 0; frames < total; frames += block) {
+        const double beat = static_cast<double>(frames) / framesPerBeat;
+        TransportSnapshot t = makePlayingTransport(0.0);
+        t.bpm = bpm;
+        t.bar = std::floor(beat / 4.0);
+        t.barBeat = beat - t.bar * 4.0;
+        const auto r = processBlock(state, controls, t, block, sampleRate);
+        for (int i = 0; i < r.eventCount; ++i)
+            if (r.events[i].type == MidiEventType::noteOn) ons.emplace_back(frames + static_cast<long>(r.events[i].frame), r.events[i].data1);
+    }
+    return ons;
+}
+
+// A step on a block edge plays once, at every tempo, rate and block size (174 bpm doubled some before).
+void testBlockEdgeStepsPlayOnce() {
+    for (const double bpm : {120.0, 141.7, 174.0})
+        for (const double sr : {44100.0, 48000.0, 96000.0})
+            for (const std::uint32_t block : {64u, 100u, 256u}) {
+                Controls controls;
+                EngineState state;
+                activate(state, controls);
+                const int hits = countAllHits(state.pattern);
+                const double loopBeats = state.pattern.bars * 4.0;
+                const auto ons = playContinuous(state, controls, bpm, sr, block, 2.0 * loopBeats - 0.125);
+                assert(static_cast<int>(ons.size()) == 2 * hits);
+                const double halfStep = sr * 60.0 / bpm / 8.0;
+                for (std::size_t i = 0; i < ons.size(); ++i)
+                    for (std::size_t j = i + 1; j < ons.size() && ons[j].first - ons[i].first < halfStep; ++j)
+                        assert(ons[j].second != ons[i].second);
+            }
+}
+
+// A forward seek onto a step plays that step (it used to be skipped, as playback continued from the old place).
+void testForwardSeekPlaysTheStepItLandsOn() {
+    Controls controls;
+    EngineState state;
+    state.controls = clampControls(controls);
+    state.previousControls = state.controls;
+    state.pattern = makeSingleHitPattern(4, 36, 100);
+    state.patternValid = true;
+    (void)processBlock(state, controls, makePlayingTransport(0.0), 256, 48000.0);
+    const auto seek = processBlock(state, controls, makePlayingTransport(1.0), 256, 48000.0);   // step 4 exactly
+    assert(seek.eventCount >= 1 && seek.events[0].type == MidiEventType::noteOn && seek.events[0].frame == 0 &&
+           seek.events[0].data1 == 36);
+}
+
+// Moving a control and moving it back gives the same beat; the MIDI channel never touches the pattern.
+void testControlMovesRefitTheBeat() {
+    float Controls::* const fields[] = {&Controls::density, &Controls::variation, &Controls::fill, &Controls::kickAmt,
+                                        &Controls::backbeatAmt, &Controls::hatAmt, &Controls::auxAmt, &Controls::tomAmt,
+                                        &Controls::metalAmt};
+    for (const GenreId genre : {GenreId::rock, GenreId::disco, GenreId::jazz, GenreId::samba}) {
+        for (float Controls::* field : fields) {
+            Controls controls;
+            controls.genre = genre;
+            controls.seed = 4242u;
+            EngineState state;
+            activate(state, controls);
+            const PatternState original = state.pattern;
+            Controls moved = controls;
+            moved.*field = std::min(1.0f, controls.*field + 0.2f);
+            (void)processBlock(state, moved, makePlayingTransport(0.0), 256, 48000.0);
+            (void)processBlock(state, controls, makePlayingTransport(0.01), 256, 48000.0);
+            assert(!patternsDiffer(state.pattern, original));
+            assert(state.pattern.generationSerial == original.generationSerial);
+        }
+        Controls controls;
+        controls.genre = genre;
+        EngineState state;
+        activate(state, controls);
+        const PatternState original = state.pattern;
+        Controls rerouted = controls;
+        rerouted.channel = 3;
+        (void)processBlock(state, rerouted, makePlayingTransport(0.0), 256, 48000.0);
+        assert(!patternsDiffer(state.pattern, original));
+    }
+}
+
+// Each mix amount changes only its own lanes (each lane draws from its own random stream).
+void testMixAmountsOnlyTouchTheirLanes() {
+    struct Case {
+        float Controls::* field;
+        std::vector<LaneId> lanes;
+    };
+    const Case cases[] = {{&Controls::kickAmt, {LaneId::kick}},
+                          {&Controls::hatAmt, {LaneId::closedHat, LaneId::openHat}},
+                          {&Controls::backbeatAmt, {LaneId::snare, LaneId::clap}}};
+    for (const GenreId genre : {GenreId::rock, GenreId::disco, GenreId::electro, GenreId::breakbeat}) {
+        for (const Case& c : cases) {
+            for (std::uint32_t seed = 1; seed <= 10; ++seed) {
+                Controls base;
+                base.genre = genre;
+                base.seed = seed;
+                Controls moved = base;
+                moved.*(c.field) = base.*(c.field) * 0.6f;
+                PatternState a, b;
+                regeneratePattern(a, base, ::downspout::Meter {}, false);
+                regeneratePattern(b, moved, ::downspout::Meter {}, false);
+                for (int lane = 0; lane < kLaneCount; ++lane) {
+                    if (std::find(c.lanes.begin(), c.lanes.end(), static_cast<LaneId>(lane)) != c.lanes.end()) continue;
+                    for (int step = 0; step < a.totalSteps; ++step)
+                        assert(a.lanes[lane].steps[step].velocity == b.lanes[lane].steps[step].velocity);
+                }
+            }
+        }
+    }
+}
+
+// Below their defaults the amounts thin a lane by metrical weight down to silence at 0; Density 0 leaves a
+// sparser skeleton that keeps the downbeat; written figures (Diddley, the clave genres) are left alone.
+void testAmountsThinDownToSilence() {
+    const auto hitsWith = [](float Controls::* field, float value, LaneId lane) {
+        int hits = 0;
+        for (int g = 0; g < static_cast<int>(GenreId::count); ++g) {
+            if (static_cast<GenreId>(g) == GenreId::fugue || static_cast<GenreId>(g) == GenreId::rumba ||
+                static_cast<GenreId>(g) == GenreId::samba || static_cast<GenreId>(g) == GenreId::townshipJive)
+                continue;
+            for (std::uint32_t seed = 1; seed <= 5; ++seed) {
+                Controls c;
+                c.genre = static_cast<GenreId>(g);
+                c.seed = seed;
+                c.*field = value;
+                PatternState p;
+                regeneratePattern(p, c, ::downspout::Meter {}, false);
+                hits += countHits(p, lane);
+            }
+        }
+        return hits;
+    };
+    const Controls d;
+    struct Case {
+        float Controls::* field;
+        LaneId lane;
+    };
+    for (const Case& c : {Case {&Controls::kickAmt, LaneId::kick}, Case {&Controls::hatAmt, LaneId::closedHat},
+                          Case {&Controls::backbeatAmt, LaneId::snare}}) {
+        const float def = d.*(c.field);
+        const int full = hitsWith(c.field, def, c.lane);
+        const int half = hitsWith(c.field, def * 0.5f, c.lane);
+        const int none = hitsWith(c.field, 0.0f, c.lane);
+        assert(full > half && half > none && none == 0);
+    }
+    // Density: monotonic below the default, and every bar still starts with a kick at 0.
+    int previous = 1 << 30;
+    for (const float density : {d.density, 0.4f, 0.2f, 0.0f}) {
+        int total = 0;
+        for (std::uint32_t seed = 1; seed <= 10; ++seed) {
+            Controls c;
+            c.seed = seed;
+            c.density = density;
+            PatternState p;
+            regeneratePattern(p, c, ::downspout::Meter {}, false);
+            total += countAllHits(p);
+            if (density == 0.0f)
+                for (int bar = 0; bar < p.bars; ++bar) assert(hasHit(p, LaneId::kick, bar * p.stepsPerBar));
+        }
+        assert(total < previous);
+        previous = total;
+    }
+    // A written clave figure survives a zero amount.
+    Controls rumba;
+    rumba.genre = GenreId::rumba;
+    rumba.auxAmt = 0.0f;
+    rumba.density = 0.0f;
+    PatternState p;
+    regeneratePattern(p, rumba, ::downspout::Meter {}, false);
+    assert(countHits(p, LaneId::clave) >= 5);
+}
+
+// Mutate re-rolls one bar and keeps the rest; New redraws.
+void testMutateRerollsOneBar() {
+    for (std::uint32_t seed = 1; seed <= 8; ++seed) {
+        Controls controls;
+        controls.bars = 4;
+        controls.seed = seed;
+        EngineState state;
+        activate(state, controls);
+        const PatternState before = state.pattern;
+        Controls press = controls;
+        press.actionMutate = 1;
+        (void)processBlock(state, press, makePlayingTransport(0.0), 256, 48000.0);
+        int changedBars = 0;
+        for (int bar = 0; bar < before.bars; ++bar) {
+            bool changed = false;
+            for (int lane = 0; lane < kLaneCount; ++lane)
+                for (int s = bar * before.stepsPerBar; s < (bar + 1) * before.stepsPerBar; ++s)
+                    changed = changed || !equalStep(before.lanes[lane].steps[s], state.pattern.lanes[lane].steps[s]);
+            changedBars += changed ? 1 : 0;
+        }
+        assert(changedBars <= 1);
+        assert(state.pattern.generationSerial != before.generationSerial);
+    }
+}
+
+// The panel's grid survives the trip through 24-bit parameter values and the host's normalised double.
+void testGridRoundTrip() {
+    for (const GenreId genre : {GenreId::rock, GenreId::amen, GenreId::samba}) {
+        Controls c;
+        c.genre = genre;
+        c.bars = 4;
+        c.resolution = ResolutionId::sixteenthTriplet;
+        PatternState p;
+        regeneratePattern(p, c, ::downspout::Meter {}, false);
+        const grid::Values values = grid::encodePattern(p);
+        grid::Bits bits {};
+        for (int i = 0; i < grid::kValueCount; ++i) {
+            const double normalised = static_cast<double>(values[static_cast<std::size_t>(i)]) / grid::kMaxPackedValue;
+            grid::decodeValue(bits, i, static_cast<float>(normalised * grid::kMaxPackedValue));
+        }
+        for (int lane = 0; lane < kLaneCount; ++lane)
+            for (int step = 0; step < kMaxPatternSteps; ++step)
+                assert(bits[static_cast<std::size_t>(grid::bitIndex(lane, step))] ==
+                       (step < p.totalSteps && p.lanes[lane].steps[step].velocity > 0));
+        const grid::Layout layout = grid::decodeLayout(grid::encodeLayout(grid::layoutOf(p)));
+        assert(layout.totalSteps == p.totalSteps && layout.stepsPerBeat == p.stepsPerBeat && layout.stepsPerBar == p.stepsPerBar);
+    }
+    static_assert(grid::kValueCount * grid::kBitsPerValue >= grid::kBitCount, "grid values must cover every lane step");
+}
+
+// Randomise draws a new groove from usable ranges and leaves the session settings alone.
+void testRandomiseKeepsSessionSettings() {
+    Controls current;
+    current.styleMode = StyleModeId::waltz;
+    current.bars = 3;
+    current.resolution = ResolutionId::eighth;
+    current.channel = 4;
+    current.kitMap = KitMapId::gm;
+    current.vary = 0.4f;
+    current.caRule = 2;
+    std::set<int> genres;
+    for (std::uint32_t entropy = 1; entropy <= 200; ++entropy) {
+        const Controls r = randomiseControls(current, entropy);
+        assert(r.styleMode == current.styleMode && r.bars == current.bars && r.resolution == current.resolution &&
+               r.channel == current.channel && r.kitMap == current.kitMap && r.vary == current.vary && r.caRule == current.caRule);
+        assert(r.seed >= 1u && r.seed <= 65535u && r.seed != current.seed);
+        for (const float v : {r.density, r.variation, r.fill, r.kickAmt, r.backbeatAmt, r.hatAmt, r.auxAmt, r.tomAmt, r.metalAmt})
+            assert(v >= 0.0f && v <= 1.0f);
+        assert(r.kickAmt >= 0.6f && r.hatAmt >= 0.55f);
+        genres.insert(static_cast<int>(r.genre));
+        const Controls again = randomiseControls(current, entropy);
+        assert(again.seed == r.seed && again.genre == r.genre && again.density == r.density);
+        PatternState p;
+        regeneratePattern(p, r, ::downspout::Meter {}, false);
+        assert(countHits(p, LaneId::kick) > 0);
+    }
+    assert(static_cast<int>(genres.size()) == static_cast<int>(GenreId::count));
+}
+
+// Voice links answer the snare with a clap, fill kick gaps with a few claves (as many as Percussion asks) and
+// keep the hats apart; toggling them re-fits the beat, and Mutate keeps them.
+void testVoiceLinks() {
+    Controls off;
+    off.seed = 77u;
+    off.bars = 2;
+    Controls on = off;
+    on.voiceLinksEnabled = true;
+    PatternState a, b;
+    regeneratePattern(a, off, ::downspout::Meter {}, false);
+    regeneratePattern(b, on, ::downspout::Meter {}, false);
+    assert(patternsDiffer(a, b));
+    for (int step = 0; step + 2 < b.totalSteps; ++step)
+        if (hasHit(b, LaneId::snare, step)) assert(hasHit(b, LaneId::clap, step + 2));
+    const int claveFills = countHits(b, LaneId::clave) - countHits(a, LaneId::clave);
+    assert(claveFills > 0 && claveFills <= b.totalSteps / 4);
+    Controls noPerc = on;
+    noPerc.auxAmt = 0.0f;
+    PatternState c;
+    regeneratePattern(c, noPerc, ::downspout::Meter {}, false);
+    assert(countHits(c, LaneId::clave) == 0);
+
+    EngineState state;
+    activate(state, off);
+    const PatternState before = state.pattern;
+    (void)processBlock(state, on, makePlayingTransport(0.0), 256, 48000.0);
+    assert(patternsDiffer(state.pattern, before) && state.pattern.generationSerial == before.generationSerial);
+    (void)processBlock(state, off, makePlayingTransport(0.01), 256, 48000.0);
+    assert(!patternsDiffer(state.pattern, before));
+
+    PatternState mutated = b;
+    refreshBar(mutated, on, ::downspout::Meter {}, 0);
+    for (int step = 0; step + 2 < mutated.stepsPerBar; ++step)
+        if (hasHit(mutated, LaneId::snare, step)) assert(hasHit(mutated, LaneId::clap, step + 2));
+}
+
 void testActionCountersRetriggerNotesAndFill() {
     Controls base = clampControls(Controls {});
     base.bars = 2;
@@ -1510,6 +1804,15 @@ int main() {
     testEngineSchedulesBoundaryHitsWithinBlock();
     testEngineFillTriggerTargetsCurrentBar();
     testEngineFillTriggerUsesLastPulseInCompoundMeter();
+    testBlockEdgeStepsPlayOnce();
+    testForwardSeekPlaysTheStepItLandsOn();
+    testControlMovesRefitTheBeat();
+    testMixAmountsOnlyTouchTheirLanes();
+    testAmountsThinDownToSilence();
+    testMutateRerollsOneBar();
+    testGridRoundTrip();
+    testRandomiseKeepsSessionSettings();
+    testVoiceLinks();
 
     // Template library
     {

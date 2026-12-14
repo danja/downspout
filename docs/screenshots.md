@@ -209,6 +209,11 @@ remove the overlapping parameter-box footer. A fresh 720x680 capture is in
 pixel-checked, but this agent cannot view PNG pixels, so catalog acceptance is
 pending. The catalog `spliff.png` is still the previous accepted capture.
 
+DrumGen v0.2 moved to the Magneto look (1000x880): a Pattern grid of all
+eleven lanes with a playhead and four action buttons, then Groove, Mix and
+Conductor-and-Automaton panels. The capture was inspected at full resolution
+and copied into the catalog; the notes below describe the earlier panel.
+
 DrumGen's Mix panel was renamed to **Pattern Mix** and gained a `UPDATED`/`LIVE`
 pill plus a `Gen N` indicator. The left selectors were spread over the full
 panel height and the Templates section now renders an empty state, removing the

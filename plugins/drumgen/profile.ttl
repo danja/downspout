@@ -64,4 +64,7 @@ or another drum instrument.""" ;
     trn:parameter [ rdfs:label "Live Density" ; trn:symbol "status_density" ; trn:range "0-1" ; rdfs:comment "Read-only: effective Density, including Conductor CC 21. Mirrored on the Density slider." ] ;
     trn:parameter [ rdfs:label "Live Variation" ; trn:symbol "status_variation" ; trn:range "0-1" ; rdfs:comment "Read-only: effective Variation, including Conductor CC 22. Mirrored on the Variation slider." ] ;
     trn:parameter [ rdfs:label "Live Vary" ; trn:symbol "status_vary" ; trn:range "0-100%" ; rdfs:comment "Read-only: effective Vary, including Conductor CC 23. Mirrored on the Vary slider." ] ;
+    trn:parameter [ rdfs:label "Voice Links" ; trn:symbol "voice_links" ; trn:range "0-1" ; rdfs:comment "Appended in v0.2 (index 28, default Off). On: a clap answers each snare two steps later, claves fill some kick gaps (as many as Percussion asks), open and closed hats take turns. Re-fits the beat; Mutate and Fill keep it." ] ;
+    trn:parameter [ rdfs:label "Play Step" ; trn:symbol "play_step" ; trn:range "-1-127" ; rdfs:comment "Read-only: the step playing, -1 when stopped. Drives the panel's playhead." ] ;
+    trn:parameter [ rdfs:label "Grid Layout / Grid 0-58" ; trn:symbol "grid_layout, grid_0 ... grid_58" ; rdfs:comment "Read-only: the live pattern for the panel's grid (pattern length and grid, then one bit per lane step, 24 bits per value), because DPF's VST3 bridge has no DSP-to-UI state path." ] ;
     pu:supportedPlatform pu:Windows, pu:MacOS, pu:Linux .

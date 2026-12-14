@@ -2,6 +2,7 @@
 
 #include "drumgen_conductor_scene.hpp"
 #include "drumgen_engine.hpp"
+#include "drumgen_grid.hpp"
 #include "drumgen_pattern.hpp"
 #include "drumgen_serialization.hpp"
 #include "drumgen_status_params.hpp"
@@ -45,6 +46,11 @@ enum ParameterIndex : uint32_t {
     kParamStatusDensity   = downspout::drumgen::status_params::kDensity,
     kParamStatusVariation = downspout::drumgen::status_params::kVariation,
     kParamStatusVary      = downspout::drumgen::status_params::kVary,
+    kParamVoiceLinks      = downspout::drumgen::status_params::kVoiceLinks,
+    kParamPlayStep        = downspout::drumgen::status_params::kPlayStep,
+    kParamGridLayout      = downspout::drumgen::status_params::kGridLayout,
+    kParamGrid0           = downspout::drumgen::status_params::kGrid0,
+    kParamGridLast        = downspout::drumgen::status_params::kGridLast,
     kParameterCount       = downspout::drumgen::status_params::kParameterCount
 };
 
@@ -259,7 +265,7 @@ protected:
             parameter.symbol = "backbeat_amt";
             parameter.ranges.min = 0.0f;
             parameter.ranges.max = 1.0f;
-            parameter.ranges.def = 0.76f;
+            parameter.ranges.def = 0.28f;   // the core's default (it said 0.76, which a host reset would apply)
             break;
         case kParamHatAmount:
             parameter.name = "Hat Hits";
@@ -385,6 +391,41 @@ protected:
             parameter.ranges.max = 100.0f;
             parameter.ranges.def = 0.0f;
             break;
+        case kParamVoiceLinks:
+            parameter.name = "Voice Links";
+            parameter.symbol = "voice_links";
+            parameter.hints |= kParameterIsBoolean | kParameterIsInteger;
+            parameter.ranges.min = 0.0f;
+            parameter.ranges.max = 1.0f;
+            parameter.ranges.def = 0.0f;
+            break;
+        case kParamPlayStep:
+            parameter.name = "Play Step";
+            parameter.symbol = "play_step";
+            parameter.hints = kParameterIsOutput | kParameterIsInteger;
+            parameter.ranges.min = -1.0f;
+            parameter.ranges.max = static_cast<float>(downspout::drumgen::kMaxPatternSteps - 1);
+            parameter.ranges.def = -1.0f;
+            break;
+        case kParamGridLayout:
+            parameter.name = "Grid Layout";
+            parameter.symbol = "grid_layout";
+            parameter.hints = kParameterIsOutput | kParameterIsInteger;
+            parameter.ranges.min = 0.0f;
+            parameter.ranges.max = downspout::drumgen::grid::kMaxPackedValue;
+            parameter.ranges.def = 0.0f;
+            break;
+        default:
+            if (index >= kParamGrid0 && index <= kParamGridLast) {
+                const int n = static_cast<int>(index - kParamGrid0);
+                parameter.name = String("Grid ") + String(n);
+                parameter.symbol = String("grid_") + String(n);
+                parameter.hints = kParameterIsOutput | kParameterIsInteger;
+                parameter.ranges.min = 0.0f;
+                parameter.ranges.max = downspout::drumgen::grid::kMaxPackedValue;
+                parameter.ranges.def = 0.0f;
+            }
+            break;
         }
     }
 
@@ -448,7 +489,12 @@ protected:
         case kParamStatusDensity: return controls_.density;
         case kParamStatusVariation: return controls_.variation;
         case kParamStatusVary: return controls_.vary * 100.0f;
+        case kParamVoiceLinks: return controls_.voiceLinksEnabled ? 1.0f : 0.0f;
+        case kParamPlayStep: return static_cast<float>(playStep_);
+        case kParamGridLayout: return gridLayout_;
         default:
+            if (index >= kParamGrid0 && index <= kParamGridLast)
+                return gridValues_[index - kParamGrid0];
             return 0.0f;
         }
     }
@@ -461,8 +507,12 @@ protected:
         case kParamStatusDensity:
         case kParamStatusVariation:
         case kParamStatusVary:
+        case kParamPlayStep:
+        case kParamGridLayout:
             return;
         default:
+            if (index >= kParamGrid0 && index <= kParamGridLast)
+                return;
             break;
         }
 
@@ -493,6 +543,7 @@ protected:
         case kParamActionNew: controls_.actionNew = static_cast<int>(std::lround(value)); break;
         case kParamActionMutate: controls_.actionMutate = static_cast<int>(std::lround(value)); break;
         case kParamActionFill: controls_.actionFill = static_cast<int>(std::lround(value)); break;
+        case kParamVoiceLinks: controls_.voiceLinksEnabled = value >= 0.5f; break;
         }
 
         controls_ = downspout::drumgen::clampControls(controls_);
@@ -559,6 +610,7 @@ protected:
     void activate() override
     {
         downspout::drumgen::activate(engine_, controls_);
+        publishGrid();
     }
 
     void deactivate() override
@@ -614,12 +666,35 @@ protected:
             const MidiEvent midiEvent = toDpfMidiEvent(result.events[index]);
             writeMidiEvent(midiEvent);
         }
+
+        publishGrid();
+    }
+
+    // The panel's grid and playhead, as output parameters (the only DSP-to-UI path in DPF's VST3 bridge).
+    void publishGrid()
+    {
+        const auto& pattern = engine_.pattern;
+        const int total = engine_.patternValid ? pattern.totalSteps : 0;
+        if (total > 0 && engine_.wasPlaying && engine_.lastTransportStep >= 0)
+            playStep_ = static_cast<int>(engine_.lastTransportStep % total);
+        else
+            playStep_ = -1;
+        if (!engine_.patternValid)
+        {
+            gridLayout_ = 0.0f;
+            return;
+        }
+        gridLayout_ = downspout::drumgen::grid::encodeLayout(downspout::drumgen::grid::layoutOf(pattern));
+        gridValues_ = downspout::drumgen::grid::encodePattern(pattern);
     }
 
 private:
     CoreControls controls_ {};
     CoreEngineState engine_ {};
     int conductorChannel_ = 0;
+    int playStep_ = -1;
+    float gridLayout_ = 0.0f;
+    downspout::drumgen::grid::Values gridValues_ {};
     int conductorScene_ = downspout::drumgen::conductor_scene::kDefaultEnabled ? 1 : 0;
 
     DISTRHO_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(DrumgenPlugin)

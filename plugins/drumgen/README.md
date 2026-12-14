@@ -59,6 +59,47 @@ Current wrapper behavior note:
   to hear the fill, otherwise it targets the next bar, and it forces a stronger
   fill amount than the passive fill slider alone.
 
+## Control behaviour (v0.2)
+
+- Moving a pattern control (Genre, Style, Kit Map, Bars, Resolution, Density,
+  Variation, Fill Amount, Seed or any Mix amount) re-fits the current
+  generation instead of drawing a new one: the beat is a function of the
+  controls and the generation, so a control moved and moved back gives the same
+  beat. `Channel` only routes the output and never touches the pattern. `New`,
+  `Vary` and the Conductor's CC 24 draw new beats.
+- `Mutate` re-rolls one bar of the pattern (chosen from the generation and the
+  press) and keeps the others; it used to redraw everything, exactly like New.
+- Each lane draws from its own random stream, so a mix amount changes only its
+  own lanes: raising Hat no longer reshuffles the kick. Lanes still interact on
+  purpose in the cleanup pass (hats make room for fill toms, open/closed hat
+  interlock, clap/snare doubling).
+- Below its default, an amount thins its lanes by metrical weight: 16ths go
+  first, then offbeats, then beats, and the downbeat and backbeats last; 0 is
+  silent. Density does the same for every lane (Density 0 keeps a quarter-note
+  skeleton with the kick on every downbeat). At the defaults and above nothing
+  is removed, so the default beats keep their character. Lanes carrying a
+  written figure (the clave genres in Auto style, and Diddley's clave, kick,
+  snare and hats) are never thinned. Before this the lower half of Kick,
+  Backbeat, Hat and Percussion, and most of Density, had no audible effect
+  (measured: Kick 0 to 0.5 moved a 2-bar pattern from 5.4 to 5.7 kicks; Hat 0
+  still played 15 hats; Density 0 to 1 moved 40 to 48 hits).
+- Panel: the Magneto look (header, a PATTERN grid of all eleven lanes with a
+  playhead, and GROOVE, MIX and CONDUCTOR AND AUTOMATON panels), 1000x880.
+  The grid comes from read-only outputs (`play_step`, `grid_layout`,
+  `grid_0`..`grid_58`). Choosing a template previews it in the grid; Load plays it.
+- Randomise (a fourth action button) draws a new genre, mix and seed from
+  ranges that keep a usable groove, and leaves Style, bars, grid, kit, channel,
+  Vary, the Conductor and the Automaton alone. Each change is an ordinary
+  parameter write, so hosts record it.
+- Voice Links is a real parameter (appended, default Off). It previously existed
+  only in saved state. It now re-fits the beat when toggled, survives Mutate and
+  Fill, and its kick-gap claves follow the Percussion amount (it used to put a
+  clave on every free odd step: half the pattern).
+- The Snare/Clap parameter advertised a 0.76 default while the core and panel
+  used 0.28, so a host's reset-to-default changed the beat; it now says 0.28.
+- A step on a block edge plays once (at 174 bpm some steps were sent twice), and
+  a seek forward or back plays the step it lands on.
+
 ## Host compatibility
 
 The DPF/VST3 wrapper exposes a silent stereo output bus for compatibility with

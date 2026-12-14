@@ -1,5 +1,7 @@
 #pragma once
 
+#include "drumgen_grid.hpp"
+
 #include <cstdint>
 
 namespace downspout::drumgen::status_params {
@@ -10,7 +12,13 @@ enum : std::uint32_t {
     kDensity = 25,
     kVariation = 26,
     kVary = 27,
-    kParameterCount = 28,
+    // v0.2: an ordinary input (appended, so saved indices keep their meaning), then the panel's live grid.
+    kVoiceLinks = 28,
+    kPlayStep = 29,      // output: the step playing, -1 when stopped
+    kGridLayout = 30,    // output: grid::encodeLayout
+    kGrid0 = 31,         // outputs: grid::kValueCount packed lane bits
+    kGridLast = kGrid0 + downspout::drumgen::grid::kValueCount - 1,
+    kParameterCount = kGridLast + 1,
 };
 
 // The Pattern Mix sliders that show the effective (post-Conductor) values.
