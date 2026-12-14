@@ -97,14 +97,6 @@ static_assert((sizeof(kScales) / sizeof(kScales[0])) == static_cast<int>(ScaleId
     return currentSerial >= std::numeric_limits<std::int32_t>::max() ? 1 : currentSerial + 1;
 }
 
-[[nodiscard]] std::uint32_t seedMixForSerial(const Controls& controls, const std::int32_t serial)
-{
-    return controls.seed ^
-           (static_cast<std::uint32_t>(static_cast<int>(controls.period) + 1) * 2246822519u) ^
-           (static_cast<std::uint32_t>(static_cast<int>(controls.contour) + 3) * 3266489917u) ^
-           (static_cast<std::uint32_t>(serial) * 2654435761u);
-}
-
 [[nodiscard]] ::downspout::Meter resolveMeter(const ::downspout::Meter& meter)
 {
     return ::downspout::sanitizeMeter(meter);
@@ -182,6 +174,8 @@ static_assert((sizeof(kScales) / sizeof(kScales[0])) == static_cast<int>(ScaleId
     return false;
 }
 
+// Chromatic colour: a weak-beat note may become a chromatic approach to the next one. Every call draws the
+// same three values, so the stream (and every later note) is the same whatever Color is set to.
 [[nodiscard]] int applyColorToNote(Rng& rng,
                                    const Controls& controls,
                                    const PatternState& pattern,
@@ -190,6 +184,9 @@ static_assert((sizeof(kScales) / sizeof(kScales[0])) == static_cast<int>(ScaleId
                                    const int nextNote,
                                    const bool protectCadence)
 {
+    const float chanceRoll = rng.nextFloat();
+    const float directionRoll = rng.nextFloat();
+    const float enclosureRoll = rng.nextFloat();
     const float color = clampf(controls.color, 0.0f, 1.0f);
     if (color <= 0.001f || protectCadence) {
         return baseNote;
@@ -204,8 +201,7 @@ static_assert((sizeof(kScales) / sizeof(kScales[0])) == static_cast<int>(ScaleId
     if (isJazzColorScale(controls.scale)) {
         chance += color * 0.08f;
     }
-
-    if (rng.nextFloat() >= clampf(chance, 0.0f, 0.82f)) {
+    if (chanceRoll >= clampf(chance, 0.0f, 0.82f)) {
         return baseNote;
     }
 
@@ -216,16 +212,14 @@ static_assert((sizeof(kScales) / sizeof(kScales[0])) == static_cast<int>(ScaleId
         } else if (baseNote > nextNote) {
             note = nextNote + 1;
         } else {
-            note = nextNote + (rng.nextFloat() < 0.5f ? -1 : 1);
+            note = nextNote + (directionRoll < 0.5f ? -1 : 1);
         }
-
-        if (color > 0.78f && weakStep && rng.nextFloat() < 0.35f) {
+        if (color > 0.78f && weakStep && enclosureRoll < 0.35f) {
             note = nextNote + (note < nextNote ? 1 : -1);
         }
     } else {
-        note += rng.nextFloat() < 0.5f ? -1 : 1;
+        note += directionRoll < 0.5f ? -1 : 1;
     }
-
     return clampi(note, 0, 127);
 }
 
@@ -296,19 +290,54 @@ void appendMotifEvent(Motif& motif, const MotifEvent& event)
     motif.events[motif.eventCount++] = event;
 }
 
-[[nodiscard]] int chooseDuration(Rng& rng, const Controls& controls, const PatternState& pattern)
+[[nodiscard]] int maxDegreeFor(const Controls& controls)
 {
-    const int shortDur = std::max(1, pattern.stepsPerBeat / 2);
-    const int beatDur = std::max(1, pattern.stepsPerBeat);
-    if (rng.nextFloat() < controls.hold) {
-        return rng.nextFloat() < 0.35f ? beatDur * 2 : beatDur;
+    const ScaleDef& scale = kScales[static_cast<int>(controls.scale)];
+    return clampi(scale.count - 1 + static_cast<int>(std::lround(controls.range * 17.0f)), 3, scale.count * 4 - 1);
+}
+
+// The scale degree nearest `from` whose pitch class is closest to `interval` semitones above the root:
+// 0 the tonic, 7 the dominant (or the scale's nearest note to it), 3.5 the mediant.
+[[nodiscard]] int nearestFunctionDegree(const Controls& controls, const int from, const float interval, const int maxDegree)
+{
+    const ScaleDef& scale = kScales[static_cast<int>(controls.scale)];
+    float bestFit = 99.0f;
+    for (int d = 0; d < scale.count; ++d) {
+        bestFit = std::min(bestFit, std::fabs(static_cast<float>(scale.intervals[d]) - interval));
     }
-    return shortDur;
+    int best = -1;
+    for (int degree = 0; degree <= maxDegree; ++degree) {
+        const float fit = std::fabs(static_cast<float>(scale.intervals[degree % scale.count]) - interval);
+        if (fit > bestFit + 1.0e-3f) {
+            continue;
+        }
+        if (best < 0 || std::abs(degree - from) < std::abs(best - from)) {
+            best = degree;
+        }
+    }
+    return best < 0 ? 0 : best;
+}
+
+[[nodiscard]] ContourId mirroredContour(const ContourId contour)
+{
+    switch (contour) {
+    case ContourId::rising: return ContourId::falling;
+    case ContourId::falling: return ContourId::rising;
+    case ContourId::arch: return ContourId::invertedArch;
+    case ContourId::invertedArch: return ContourId::arch;
+    case ContourId::flat:
+    case ContourId::wandering:
+    case ContourId::count:
+        break;
+    }
+    return contour;
 }
 
 // A scale-degree interval of this size or larger counts as a leap for Inertia.
 constexpr int kInertiaLeapDegrees = 3;
 
+// Every call draws the same values whatever the controls say, so moving a control changes the line by its
+// own amount instead of reshuffling every note after the first decision it touches.
 [[nodiscard]] int chooseNextDegree(Rng& rng,
                                    const Controls& controls,
                                    const int previous,
@@ -316,46 +345,56 @@ constexpr int kInertiaLeapDegrees = 3;
                                    const int maxDegree,
                                    const int previousInterval)
 {
+    const float leapRoll = rng.nextFloat();
+    const int jumpDraw = rng.nextInt(0, 1023);
+    const float jumpDirection = rng.nextFloat();
+    const int wander = rng.nextInt(-1, 1);
+    const float colorRoll = rng.nextFloat();
+    const float colorDirection = rng.nextFloat();
+    const float followRoll = rng.nextFloat();
+    const float pullRoll = rng.nextFloat();
+    const float jitterRoll = rng.nextFloat();
+    const int jitter = rng.nextInt(-2, 2);
+    const float inertiaLeapRoll = rng.nextFloat();
+    const float inertiaStepRoll = rng.nextFloat();
+
     const float structure = clampf(controls.structure, 0.0f, 1.0f);
     const float color = clampf(controls.color, 0.0f, 1.0f);
     const float leapChance = clampf(controls.leap * (1.15f - structure * 0.55f) + color * 0.08f, 0.0f, 1.0f);
     int degree = previous;
 
-    if (rng.nextFloat() < leapChance) {
-        const int jump = rng.nextInt(2, std::max(2, 2 + static_cast<int>(std::lround(controls.range * 7.0f))));
-        degree += rng.nextFloat() < 0.5f ? -jump : jump;
+    if (leapRoll < leapChance) {
+        const int maxJump = std::max(2, 2 + static_cast<int>(std::lround(controls.range * 7.0f)));
+        const int jump = 2 + jumpDraw % (maxJump - 1);
+        degree += jumpDirection < 0.5f ? -jump : jump;
     } else {
         const int direction = target > previous ? 1 : (target < previous ? -1 : 0);
-        const int wander = rng.nextInt(-1, 1);
-        if (rng.nextFloat() < color * 0.18f) {
-            degree += rng.nextFloat() < 0.5f ? -1 : 1;
+        if (colorRoll < color * 0.18f) {
+            degree += colorDirection < 0.5f ? -1 : 1;
         } else {
-            degree += rng.nextFloat() < structure ? direction : wander;
+            degree += followRoll < structure ? direction : wander;
         }
     }
 
-    if (rng.nextFloat() < structure * 0.35f) {
+    if (pullRoll < structure * 0.35f) {
         degree = static_cast<int>(std::lround(static_cast<float>(degree) * 0.7f + static_cast<float>(target) * 0.3f));
     }
-
-    if (rng.nextFloat() < color * (1.0f - structure) * 0.20f) {
-        degree += rng.nextInt(-2, 2);
+    if (jitterRoll < color * (1.0f - structure) * 0.20f) {
+        degree += jitter;
     }
 
-    // Narmour-style inertia: a leap tends to be followed by a move back the other
-    // way, a step tends to be followed by another step in the same direction. The
-    // generator draws from the RNG only when Inertia is on, so Inertia = 0 gives
-    // exactly the pre-existing note sequences.
+    // Narmour-style inertia: a leap tends to be followed by a move back the other way, a step by another
+    // step in the same direction.
     if (controls.inertia > 0.0f && previousInterval != 0) {
         const int move = degree - previous;
         const int sign = previousInterval > 0 ? 1 : -1;
         if (std::abs(previousInterval) >= kInertiaLeapDegrees) {
-            if (rng.nextFloat() < controls.inertia * 0.85f) {
+            if (inertiaLeapRoll < controls.inertia * 0.85f) {
                 const int size = move == 0 ? 1 : std::min(std::abs(move), std::abs(previousInterval) - 1);
                 degree = previous - sign * std::max(1, size);
             }
         } else if (std::abs(previousInterval) == 1 && move != 0 && move * sign < 0) {
-            if (rng.nextFloat() < controls.inertia * 0.6f) {
+            if (inertiaStepRoll < controls.inertia * 0.6f) {
                 degree = previous + sign * std::min(std::abs(move), 2);
             }
         }
@@ -364,169 +403,163 @@ constexpr int kInertiaLeapDegrees = 3;
     return clampi(degree, 0, maxDegree);
 }
 
-[[nodiscard]] Motif generateFreshMotif(Rng& rng, const Controls& controls, const PatternState& pattern, const int phraseIndex)
+// ---- Rhythm ---------------------------------------------------------------------------------------------------
+// Onsets move by the grid's eighth (an eighth-note triplet on 1/16T), by a beat, or (on 1/16 and 1/16T, more
+// often as Density rises) by one step. Every candidate position draws the same four values. Durations are not
+// drawn: Hold sets each note's share of the gap to the next onset, so Hold changes lengths and nothing else.
+void generateRhythm(Rng& rng, const Controls& controls, const PatternState& pattern, Motif& motif)
 {
-    Motif motif;
-    motif.lengthSteps = phraseLengthStepsFor(controls, pattern);
-
-    const ScaleDef& scale = kScales[static_cast<int>(controls.scale)];
-    const int maxDegree = clampi(scale.count - 1 + static_cast<int>(std::lround(controls.range * 17.0f)), 3, scale.count * 4 - 1);
-
-    if (strictFugueMode(controls)) {
-        constexpr int kSubjectDegrees[] = {0, 1, 2, 4, 3, 2, 1, 0};
-        const int beatSteps = std::max(1, pattern.stepsPerBeat);
-        const int spacing = controls.density >= 0.78f ? std::max(1, beatSteps / 2) : beatSteps;
-        const int duration = clampi(static_cast<int>(std::lround(static_cast<float>(spacing) * (0.72f + controls.hold * 0.32f))),
-                                    1,
-                                    std::max(1, beatSteps));
-        const int phraseLift = (phraseIndex % 2) == 0 ? 0 : 4;
-
-        for (int step = 0, subjectIndex = 0; step < motif.lengthSteps; step += spacing, ++subjectIndex) {
-            if (controls.density < 0.95f &&
-                subjectIndex > 0 &&
-                (subjectIndex % 5) == 4 &&
-                rng.nextFloat() > controls.density) {
-                continue;
-            }
-            const int degree = clampi(kSubjectDegrees[subjectIndex % static_cast<int>(sizeof(kSubjectDegrees) / sizeof(kSubjectDegrees[0]))] + phraseLift,
-                                      0,
-                                      maxDegree);
-            const bool strong = (step % beatSteps) == 0;
-            const int accent = strong ? static_cast<int>(std::lround(controls.accent * 22.0f)) : 0;
-            appendMotifEvent(motif, {step, duration, degree, 86 + accent});
-        }
-
-        if (motif.eventCount == 0) {
-            appendMotifEvent(motif, {0, beatSteps, 0, 96});
-        }
-        return motif;
-    }
-
-    int degree = contourTargetDegree(controls, phraseIndex % 2 == 0 ? 0.12f : 0.36f, maxDegree);
-    int lastInterval = 0;
+    const int spb = std::max(1, pattern.stepsPerBeat);
+    const bool triplet = spb % 3 == 0;
+    const int unit = spb == 1 ? 1 : (triplet ? spb / 3 : spb / 2);
+    const int fine = unit > 1 ? unit / 2 : 0;
+    const float density = clampf(controls.density, 0.0f, 1.0f);
+    const float fineChance = fine > 0 ? 0.55f * density * density : 0.0f;
+    const float beatChance = clampf(0.45f - 0.40f * density, 0.05f, 0.45f);
 
     for (int step = 0; step < motif.lengthSteps;) {
-        const float progress = motif.lengthSteps > 1 ? static_cast<float>(step) / static_cast<float>(motif.lengthSteps - 1) : 0.0f;
-        const bool strong = (step % std::max(1, pattern.stepsPerBeat)) == 0;
+        const float restRoll = rng.nextFloat();
+        const float hitRoll = rng.nextFloat();
+        const float moveRoll = rng.nextFloat();
+        const int velocityJitter = rng.nextInt(-6, 9);
+
+        const bool strong = (step % spb) == 0;
         const float restChance = clampf(controls.rest * (strong ? 0.45f : 1.15f), 0.0f, 0.9f);
-        const float hitChance = clampf(controls.density * (strong ? 1.35f : 0.85f), 0.02f, 0.98f);
-        const int duration = chooseDuration(rng, controls, pattern);
-
-        if (rng.nextFloat() >= restChance && rng.nextFloat() < hitChance) {
-            const int target = contourTargetDegree(controls, progress, maxDegree);
-            const int before = degree;
-            degree = chooseNextDegree(rng, controls, degree, target, maxDegree, lastInterval);
-            lastInterval = degree - before;
+        const float hitChance = clampf(density * (strong ? 1.35f : 0.85f), 0.02f, 0.98f);
+        // A phrase starts on its downbeat unless Rest is high.
+        const bool onset = (step == 0 && controls.rest < 0.6f) || (restRoll >= restChance && hitRoll < hitChance);
+        if (onset) {
             const int accent = strong ? static_cast<int>(std::lround(controls.accent * 22.0f)) : 0;
-            appendMotifEvent(motif, {step, duration, degree, 82 + accent + rng.nextInt(-6, 9)});
+            appendMotifEvent(motif, {step, 1, 0, 82 + accent + velocityJitter});
         }
-
-        const int move = rng.nextFloat() < 0.70f ? std::max(1, pattern.stepsPerBeat / 2) : std::max(1, pattern.stepsPerBeat);
-        step += move;
+        step += moveRoll < fineChance ? fine : (moveRoll < fineChance + beatChance ? spb : unit);
     }
-
     if (motif.eventCount == 0) {
-        appendMotifEvent(motif, {0, std::max(1, pattern.stepsPerBeat), contourTargetDegree(controls, 0.0f, maxDegree), 96});
+        appendMotifEvent(motif, {0, 1, 0, 96});
     }
-
-    return motif;
 }
 
-[[nodiscard]] Motif deriveMotif(Rng& rng,
-                                const Controls& controls,
-                                const PatternState& pattern,
-                                const Motif& source,
-                                const PhraseRole role)
+// The strict fugue subject: even spacing, a fixed degree line.
+void generateFugueSubject(Rng& rng, const Controls& controls, const PatternState& pattern, const int phraseIndex, const int maxDegree,
+                          Motif& motif)
+{
+    constexpr int kSubjectDegrees[] = {0, 1, 2, 4, 3, 2, 1, 0};
+    const int beatSteps = std::max(1, pattern.stepsPerBeat);
+    const int spacing = controls.density >= 0.78f ? std::max(1, beatSteps / 2) : beatSteps;
+    const int phraseLift = (phraseIndex % 2) == 0 ? 0 : 4;
+    for (int step = 0, subjectIndex = 0; step < motif.lengthSteps; step += spacing, ++subjectIndex) {
+        const float skipRoll = rng.nextFloat();
+        if (controls.density < 0.95f && subjectIndex > 0 && (subjectIndex % 5) == 4 && skipRoll > controls.density) {
+            continue;
+        }
+        const int degree = clampi(kSubjectDegrees[subjectIndex % static_cast<int>(std::size(kSubjectDegrees))] + phraseLift, 0, maxDegree);
+        const bool strong = (step % beatSteps) == 0;
+        const int accent = strong ? static_cast<int>(std::lround(controls.accent * 22.0f)) : 0;
+        appendMotifEvent(motif, {step, 1, degree, 86 + accent});
+    }
+    if (motif.eventCount == 0) {
+        appendMotifEvent(motif, {0, 1, 0, 96});
+    }
+}
+
+// ---- Pitch ----------------------------------------------------------------------------------------------------
+
+void generatePitches(Rng& rng, const Controls& controls, Motif& motif, const int phraseIndex, const ContourId contour)
+{
+    Controls shaped = controls;
+    shaped.contour = contour;
+    const int maxDegree = maxDegreeFor(controls);
+    int degree = contourTargetDegree(shaped, phraseIndex % 2 == 0 ? 0.12f : 0.36f, maxDegree);
+    int lastInterval = 0;
+    for (int i = 0; i < motif.eventCount; ++i) {
+        MotifEvent& event = motif.events[static_cast<std::size_t>(i)];
+        const float progress = motif.lengthSteps > 1 ? static_cast<float>(event.startStep) / static_cast<float>(motif.lengthSteps - 1) : 0.0f;
+        const int target = contourTargetDegree(shaped, progress, maxDegree);
+        const int before = degree;
+        degree = chooseNextDegree(rng, controls, degree, target, maxDegree, lastInterval);
+        lastInterval = degree - before;
+        event.degree = degree;
+    }
+}
+
+// Repeat, variation and answer phrases: the source's rhythm (compressed or expanded for those answers) and its
+// degrees, shifted, inverted or nudged. Pitch draws come from `pitch`, so New rhythm keeps them.
+[[nodiscard]] Motif deriveMotif(Rng& pitch, const Controls& controls, const PatternState& pattern, const Motif& source, const PhraseRole role)
 {
     Motif motif = source;
     motif.lengthSteps = phraseLengthStepsFor(controls, pattern);
 
-    const ScaleDef& scale = kScales[static_cast<int>(controls.scale)];
-    const int maxDegree = clampi(scale.count - 1 + static_cast<int>(std::lround(controls.range * 17.0f)), 3, scale.count * 4 - 1);
+    const int maxDegree = maxDegreeFor(controls);
     const bool strictFugueAnswer = strictFugueMode(controls) && role == PhraseRole::answer;
+    const int transposeDraw = pitch.nextInt(1, 3);
+    const float invertRoll = pitch.nextFloat();
     const int shift = strictFugueAnswer ? 4 :
-        (controls.answer == AnswerId::transpose ? rng.nextInt(1, 3) :
-            (role == PhraseRole::answer ? 2 : 0));
+        (controls.answer == AnswerId::transpose ? transposeDraw : (role == PhraseRole::answer ? 2 : 0));
     const bool invert = controls.answer == AnswerId::invert ||
-                        (strictFugueAnswer
-                            ? controls.color >= 0.75f
-                            : (role == PhraseRole::answer && rng.nextFloat() < controls.structure * 0.25f));
-    const float mutation = strictFugueAnswer
-        ? clampf(controls.color * 0.08f, 0.0f, 1.0f)
-        : clampf(1.0f - controls.structure + controls.color * 0.25f, 0.0f, 1.0f);
+                        (strictFugueAnswer ? controls.color >= 0.75f
+                                           : (role == PhraseRole::answer && invertRoll < controls.structure * 0.25f));
+    const float mutation = strictFugueAnswer ? clampf(controls.color * 0.08f, 0.0f, 1.0f)
+                                             : clampf(1.0f - controls.structure + controls.color * 0.25f, 0.0f, 1.0f);
     const int center = maxDegree / 2;
 
     for (int i = 0; i < motif.eventCount; ++i) {
-        MotifEvent& event = motif.events[i];
-        if (controls.answer == AnswerId::compress && role == PhraseRole::answer) {
+        const float mutateRoll = pitch.nextFloat();
+        const int nudge = pitch.nextInt(-2, 2);
+        const int velocityJitter = pitch.nextInt(-5, 5);
+        MotifEvent& event = motif.events[static_cast<std::size_t>(i)];
+        if (role == PhraseRole::answer && controls.answer == AnswerId::compress) {
             event.startStep = event.startStep / 2;
-            event.durationSteps = std::max(1, event.durationSteps / 2);
-        } else if (controls.answer == AnswerId::expand && role == PhraseRole::answer) {
+        } else if (role == PhraseRole::answer && controls.answer == AnswerId::expand) {
             event.startStep = std::min(motif.lengthSteps - 1, event.startStep * 2);
-            event.durationSteps = std::max(1, event.durationSteps * 2);
         }
-
         if (invert) {
             event.degree = center - (event.degree - center);
         }
         event.degree += shift;
-
         if (role == PhraseRole::variation && i >= motif.eventCount - 2) {
-            event.degree += rng.nextInt(-2, 2);
-        } else if (role == PhraseRole::contrast) {
-            event.degree = contourTargetDegree(controls, 1.0f - (static_cast<float>(event.startStep) / static_cast<float>(std::max(1, motif.lengthSteps))), maxDegree);
-        } else if (rng.nextFloat() < mutation * 0.35f) {
-            event.degree += rng.nextInt(-2, 2);
+            event.degree += nudge;
+        } else if (mutateRoll < mutation * 0.35f) {
+            event.degree += nudge;
         }
-
         event.degree = clampi(event.degree, 0, maxDegree);
-        event.velocity = clampi(event.velocity + rng.nextInt(-5, 5), 1, 127);
+        event.velocity = clampi(event.velocity + velocityJitter, 1, 127);
     }
-
+    // Compressing or expanding can put two onsets on one step: keep the first.
+    int kept = 0;
+    for (int i = 0; i < motif.eventCount; ++i) {
+        if (kept > 0 && motif.events[static_cast<std::size_t>(i)].startStep <= motif.events[static_cast<std::size_t>(kept - 1)].startStep) {
+            continue;
+        }
+        motif.events[static_cast<std::size_t>(kept++)] = motif.events[static_cast<std::size_t>(i)];
+    }
+    motif.eventCount = kept;
     return motif;
 }
 
+// The phrase's last note lands on the tonic, dominant or mediant nearest the note before it (it used to drop to
+// degree 0, the lowest tonic in the range, and "degree 4" is not the fifth of a pentatonic or blues scale).
 void applyCadence(const Controls& controls, Motif& motif, const PhraseRole role)
 {
     if (motif.eventCount <= 0 || controls.cadence <= 0.001f) {
         return;
     }
-
-    MotifEvent& last = motif.events[motif.eventCount - 1];
-    const bool strongEnding = role == PhraseRole::answer ||
-                              role == PhraseRole::variation ||
-                              role == PhraseRole::cadence ||
+    const bool strongEnding = role == PhraseRole::answer || role == PhraseRole::variation || role == PhraseRole::cadence ||
                               controls.period == PeriodId::aa;
-    const float targetStrength = strongEnding ? controls.cadence : controls.cadence * 0.45f;
-    if (targetStrength < 0.15f) {
+    const float strength = strongEnding ? controls.cadence : controls.cadence * 0.45f;
+    if (strength < 0.15f) {
         return;
     }
-
+    MotifEvent& last = motif.events[static_cast<std::size_t>(motif.eventCount - 1)];
+    const int from = motif.eventCount > 1 ? motif.events[static_cast<std::size_t>(motif.eventCount - 2)].degree : last.degree;
+    float function = 3.5f;
     if (strictFugueMode(controls) && role == PhraseRole::answer) {
-        last.degree = 4;
-    } else if (targetStrength > 0.74f) {
-        last.degree = 0;
-    } else if (targetStrength > 0.42f) {
-        last.degree = 4;
-    } else {
-        last.degree = 2;
+        function = 7.0f;
+    } else if (strength > 0.74f) {
+        function = 0.0f;
+    } else if (strength > 0.42f) {
+        function = 7.0f;
     }
-}
-
-void realizeMotif(PatternState& pattern, const Controls& controls, const Motif& motif, const int phraseStart, Rng& rng)
-{
-    for (int i = 0; i < motif.eventCount; ++i) {
-        const MotifEvent& event = motif.events[i];
-        const int start = phraseStart + event.startStep;
-        if (start >= pattern.patternSteps) {
-            continue;
-        }
-        const int baseNote = noteFromDegree(controls, event.degree);
-        const int nextNote = i + 1 < motif.eventCount ? noteFromDegree(controls, motif.events[i + 1].degree) : -1;
-        const bool protectCadence = i == motif.eventCount - 1 && controls.cadence > 0.20f;
-        const int note = applyColorToNote(rng, controls, pattern, event.startStep, baseNote, nextNote, protectCadence);
-        appendEvent(pattern, start, event.durationSteps, note, event.velocity);
-    }
+    last.degree = nearestFunctionDegree(controls, from, function, maxDegreeFor(controls));
 }
 
 void sortEvents(PatternState& pattern)
@@ -537,6 +570,100 @@ void sortEvents(PatternState& pattern)
         }
         return a.startStep < b.startStep;
     });
+}
+
+[[nodiscard]] std::uint32_t phraseSeed(const Controls& controls, const std::int32_t serial, const int phrase, const std::uint32_t salt)
+{
+    std::uint32_t h = controls.seed * 0x9E3779B1u ^ static_cast<std::uint32_t>(serial) * 2654435761u ^
+                      static_cast<std::uint32_t>(phrase + 1) * 2246822519u ^ salt;
+    h ^= h >> 15;
+    h *= 2246822519u;
+    h ^= h >> 13;
+    return h;
+}
+
+// Builds the whole pattern from the controls and two serials: the rhythm serial seeds every phrase's onsets,
+// the note serial every pitch choice. The same controls and serials always give the same pattern.
+void buildPattern(PatternState& pattern, const Controls& controls, const ::downspout::Meter& meter, const std::int32_t rhythmSerial,
+                  const std::int32_t noteSerial, const std::int32_t generationSerial)
+{
+    pattern = PatternState {};
+    pattern.version = kPatternStateVersion;
+    pattern.generationSerial = generationSerial;
+    pattern.rhythmSerial = rhythmSerial;
+    pattern.noteSerial = noteSerial;
+    pattern.stepsPerBeat = stepsPerBeatForSubdivision(controls.subdivision);
+    pattern.meter = resolveMeter(meter);
+    pattern.stepsPerBar = ::downspout::meterStepsPerBar(pattern.meter, pattern.stepsPerBeat);
+    pattern.patternSteps = clampi(controls.lengthBeats * pattern.stepsPerBeat, 1, kMaxPatternSteps);
+
+    const int phraseLength = phraseLengthStepsFor(controls, pattern);
+    const int phraseCount = clampi((pattern.patternSteps + phraseLength - 1) / phraseLength, 1, kMaxPhrases);
+    pattern.phraseCount = phraseCount;
+    const int maxDegree = maxDegreeFor(controls);
+    const bool fugue = strictFugueMode(controls);
+
+    std::array<Motif, kMaxPhrases> motifs {};
+    for (int phrase = 0; phrase < phraseCount; ++phrase) {
+        const int start = phrase * phraseLength;
+        const PhraseRole role = roleForPhrase(controls, phrase);
+        const int source = sourceForPhrase(controls, phrase);
+        pattern.phrases[static_cast<std::size_t>(phrase)] = {start, std::min(phraseLength, pattern.patternSteps - start), role, source};
+
+        Rng rhythm;
+        rhythm.seed(phraseSeed(controls, rhythmSerial, phrase, 0x52485954u));
+        Rng pitch;
+        pitch.seed(phraseSeed(controls, noteSerial, phrase, 0x4E4F5445u));
+        Motif& motif = motifs[static_cast<std::size_t>(phrase)];
+        if (source >= 0 && source < phrase && controls.structure > 0.05f) {
+            motif = deriveMotif(pitch, controls, pattern, motifs[static_cast<std::size_t>(source)], role);
+        } else {
+            motif = Motif {};
+            motif.lengthSteps = phraseLengthStepsFor(controls, pattern);
+            if (fugue) {
+                generateFugueSubject(rhythm, controls, pattern, phrase, maxDegree, motif);
+            } else {
+                generateRhythm(rhythm, controls, pattern, motif);
+                // A contrasting phrase runs the contour the other way.
+                generatePitches(pitch, controls, motif, phrase,
+                                role == PhraseRole::contrast ? mirroredContour(controls.contour) : controls.contour);
+            }
+        }
+        applyCadence(controls, motif, role);
+    }
+
+    for (int phrase = 0; phrase < phraseCount; ++phrase) {
+        const Motif& motif = motifs[static_cast<std::size_t>(phrase)];
+        const int phraseStart = pattern.phrases[static_cast<std::size_t>(phrase)].startStep;
+        Rng colour;
+        colour.seed(phraseSeed(controls, noteSerial, phrase, 0x434F4C52u));
+        for (int i = 0; i < motif.eventCount; ++i) {
+            const MotifEvent& event = motif.events[static_cast<std::size_t>(i)];
+            const int baseNote = noteFromDegree(controls, event.degree);
+            const int nextNote = i + 1 < motif.eventCount ? noteFromDegree(controls, motif.events[static_cast<std::size_t>(i + 1)].degree) : -1;
+            const bool protectCadence = i == motif.eventCount - 1 && controls.cadence > 0.20f;
+            const int note = applyColorToNote(colour, controls, pattern, event.startStep, baseNote, nextNote, protectCadence);
+            appendEvent(pattern, phraseStart + event.startStep, 1, note, event.velocity);
+        }
+    }
+    sortEvents(pattern);
+
+    // Lengths: Hold's share of the gap to the next onset (at most two beats of it). With Cadence above 0.4 a
+    // phrase's last note holds to the end of the phrase, up to a bar.
+    const int spb = std::max(1, pattern.stepsPerBeat);
+    for (int i = 0; i < pattern.eventCount; ++i) {
+        NoteEvent& event = pattern.events[static_cast<std::size_t>(i)];
+        const int next = i + 1 < pattern.eventCount ? pattern.events[static_cast<std::size_t>(i + 1)].startStep : pattern.patternSteps;
+        const int gap = std::max(1, next - event.startStep);
+        const int phrase = clampi(event.startStep / std::max(1, phraseLength), 0, phraseCount - 1);
+        const int phraseEnd = std::min(pattern.patternSteps, (phrase + 1) * phraseLength);
+        if (next >= phraseEnd && controls.cadence > 0.4f) {
+            event.durationSteps = clampi(std::min(gap, pattern.stepsPerBar), 1, pattern.patternSteps - event.startStep);
+        } else {
+            const float share = 0.35f + 0.65f * clampf(controls.hold, 0.0f, 1.0f);
+            event.durationSteps = clampi(static_cast<int>(std::lround(static_cast<float>(std::min(gap, 2 * spb)) * share)), 1, gap);
+        }
+    }
 }
 
 }  // namespace
@@ -654,60 +781,18 @@ void regeneratePattern(PatternState& pattern,
 {
     const Controls controls = clampControls(rawControls);
     const PatternState previous = pattern;
-    pattern = PatternState {};
-    pattern.version = kPatternStateVersion;
-    pattern.generationSerial = nextGenerationSerial(previous.generationSerial);
-    pattern.stepsPerBeat = stepsPerBeatForSubdivision(controls.subdivision);
-    pattern.meter = resolveMeter(meter);
-    pattern.stepsPerBar = ::downspout::meterStepsPerBar(pattern.meter, pattern.stepsPerBeat);
-    pattern.patternSteps = clampi(controls.lengthBeats * pattern.stepsPerBeat, 1, kMaxPatternSteps);
-
-    Rng rng;
-    rng.seed(seedMixForSerial(controls, (regenRhythm && regenNotes) ? pattern.generationSerial : previous.generationSerial));
-
-    const int phraseLength = phraseLengthStepsFor(controls, pattern);
-    const int phraseCount = clampi((pattern.patternSteps + phraseLength - 1) / phraseLength, 1, kMaxPhrases);
-    pattern.phraseCount = phraseCount;
-
-    std::array<Motif, kMaxPhrases> motifs {};
-    for (int phrase = 0; phrase < phraseCount; ++phrase) {
-        const int start = phrase * phraseLength;
-        const PhraseRole role = roleForPhrase(controls, phrase);
-        const int source = sourceForPhrase(controls, phrase);
-        pattern.phrases[phrase] = {start, std::min(phraseLength, pattern.patternSteps - start), role, source};
-
-        if (!regenRhythm && previous.eventCount > 0) {
-            continue;
-        }
-
-        if (source >= 0 && source < phrase && controls.structure > 0.05f) {
-            motifs[phrase] = deriveMotif(rng, controls, pattern, motifs[source], role);
-        } else {
-            motifs[phrase] = generateFreshMotif(rng, controls, pattern, phrase);
-        }
-        applyCadence(controls, motifs[phrase], role);
+    // Patterns saved before the serials existed carry only the generation serial.
+    std::int32_t rhythmSerial = previous.rhythmSerial > 0 ? previous.rhythmSerial : std::max(0, previous.generationSerial);
+    std::int32_t noteSerial = previous.noteSerial > 0 ? previous.noteSerial : std::max(0, previous.generationSerial);
+    if (regenRhythm || rhythmSerial <= 0) {
+        rhythmSerial = nextGenerationSerial(rhythmSerial);
     }
-
-    if (!regenRhythm && previous.eventCount > 0) {
-        pattern.eventCount = previous.eventCount;
-        for (int i = 0; i < previous.eventCount; ++i) {
-            NoteEvent event = previous.events[i];
-            if (regenNotes) {
-                const ScaleDef& scale = kScales[static_cast<int>(controls.scale)];
-                const int maxDegree = clampi(scale.count - 1 + static_cast<int>(std::lround(controls.range * 17.0f)), 3, scale.count * 4 - 1);
-                const int baseNote = noteFromDegree(controls, rng.nextInt(0, maxDegree));
-                const int nextNote = i + 1 < previous.eventCount ? previous.events[i + 1].note : -1;
-                event.note = applyColorToNote(rng, controls, pattern, event.startStep, baseNote, nextNote, false);
-            }
-            pattern.events[i] = event;
-        }
-    } else {
-        for (int phrase = 0; phrase < phraseCount; ++phrase) {
-            realizeMotif(pattern, controls, motifs[phrase], pattern.phrases[phrase].startStep, rng);
-        }
+    if (regenNotes || noteSerial <= 0) {
+        noteSerial = nextGenerationSerial(noteSerial);
     }
-
-    sortEvents(pattern);
+    const bool fresh = regenRhythm || regenNotes || previous.generationSerial <= 0;
+    const std::int32_t generation = fresh ? nextGenerationSerial(previous.generationSerial) : previous.generationSerial;
+    buildPattern(pattern, controls, meter, rhythmSerial, noteSerial, generation);
 }
 
 void partialNoteMutation(PatternState& pattern, const Controls& rawControls, const float strength)
@@ -718,23 +803,32 @@ void partialNoteMutation(PatternState& pattern, const Controls& rawControls, con
         return;
     }
 
-    Rng rng;
-    rng.seed(controls.seed ^
-             (static_cast<std::uint32_t>(pattern.generationSerial) * 747796405u) ^
-             (static_cast<std::uint32_t>(pattern.eventCount) * 2891336453u));
+    // The same rhythm with another note serial: the same phrase logic (contour, answers, cadences), so each
+    // replaced note is one the line could have had. It used to pick any degree in the range at random, which
+    // doubled the mean interval. The serials stay put, so a re-fit returns to the line before the mutation.
+    const std::int32_t rhythmSerial = pattern.rhythmSerial > 0 ? pattern.rhythmSerial : std::max(1, pattern.generationSerial);
+    const std::int32_t noteSerial = pattern.noteSerial > 0 ? pattern.noteSerial : std::max(1, pattern.generationSerial);
+    PatternState candidate;
+    buildPattern(candidate, controls, pattern.meter, rhythmSerial, noteSerial ^ (pattern.generationSerial * 7919 + 104729),
+                 pattern.generationSerial);
 
-    const ScaleDef& scale = kScales[static_cast<int>(controls.scale)];
-    const int maxDegree = clampi(scale.count - 1 + static_cast<int>(std::lround(controls.range * 17.0f)), 3, scale.count * 4 - 1);
+    Rng rng;
+    rng.seed(controls.seed ^ (static_cast<std::uint32_t>(pattern.generationSerial) * 747796405u) ^
+             (static_cast<std::uint32_t>(pattern.eventCount) * 2891336453u));
     const float chance = clampf(strength, 0.0f, 1.0f);
     for (int i = 0; i < pattern.eventCount; ++i) {
-        if (rng.nextFloat() < chance) {
-            const int baseNote = noteFromDegree(controls, rng.nextInt(0, maxDegree));
-            const int nextNote = i + 1 < pattern.eventCount ? pattern.events[i + 1].note : -1;
-            pattern.events[i].note = applyColorToNote(rng, controls, pattern, pattern.events[i].startStep, baseNote, nextNote, false);
-            pattern.events[i].velocity = clampi(pattern.events[i].velocity + rng.nextInt(-10, 10), 1, 127);
+        const float roll = rng.nextFloat();
+        const NoteEvent* replacement = nullptr;
+        for (int j = 0; j < candidate.eventCount; ++j) {
+            if (candidate.events[static_cast<std::size_t>(j)].startStep == pattern.events[static_cast<std::size_t>(i)].startStep) {
+                replacement = &candidate.events[static_cast<std::size_t>(j)];
+                break;
+            }
+        }
+        if (roll < chance && replacement != nullptr) {
+            pattern.events[static_cast<std::size_t>(i)].note = replacement->note;
         }
     }
-
     pattern.generationSerial = nextGenerationSerial(pattern.generationSerial);
 }
 

@@ -93,6 +93,8 @@ std::string serializePatternState(const PatternState& pattern)
     out << "eventCount=" << pattern.eventCount << '\n';
     out << "phraseCount=" << pattern.phraseCount << '\n';
     out << "generationSerial=" << pattern.generationSerial << '\n';
+    out << "rhythmSerial=" << pattern.rhythmSerial << '\n';
+    out << "noteSerial=" << pattern.noteSerial << '\n';
     for (int index = 0; index < pattern.phraseCount; ++index) {
         const PhraseInfo& phrase = pattern.phrases[index];
         out << "phrase=" << phrase.startStep << ','
@@ -234,6 +236,10 @@ std::optional<PatternState> deserializePatternState(const std::string& text)
             if (!parseInteger(value, pattern.phraseCount)) return std::nullopt;
         } else if (key == "generationSerial") {
             if (!parseInteger(value, pattern.generationSerial)) return std::nullopt;
+        } else if (key == "rhythmSerial") {
+            if (!parseInteger(value, pattern.rhythmSerial)) return std::nullopt;
+        } else if (key == "noteSerial") {
+            if (!parseInteger(value, pattern.noteSerial)) return std::nullopt;
         } else if (key == "phrase") {
             if (phraseIndex >= kMaxPhrases) return std::nullopt;
             const auto parts = split(value, ',');

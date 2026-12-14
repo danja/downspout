@@ -209,6 +209,11 @@ remove the overlapping parameter-box footer. A fresh 720x680 capture is in
 pixel-checked, but this agent cannot view PNG pixels, so catalog acceptance is
 pending. The catalog `spliff.png` is still the previous accepted capture.
 
+MelGen v0.2 moved to the Magneto look (1000x780): a Melody piano roll with
+a playhead and four action buttons, then Key-and-loop, Shape and
+Phrases-and-input panels. The capture was inspected at full resolution and
+copied into the catalog.
+
 DrumGen v0.2 moved to the Magneto look (1000x880): a Pattern grid of all
 eleven lanes with a playhead and four action buttons, then Groove, Mix and
 Conductor-and-Automaton panels. The capture was inspected at full resolution

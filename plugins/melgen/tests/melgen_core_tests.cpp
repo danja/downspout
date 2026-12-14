@@ -8,6 +8,8 @@
 #include <cmath>
 #include <cstdint>
 #include <cstdlib>
+#include <utility>
+#include <vector>
 
 using namespace downspout::melgen;
 
@@ -368,6 +370,225 @@ void testInertiaReversesLeaps()
     assert(legacy.has_value() && legacy->inertia == 0.0f);
 }
 
+// ---- v0.2: timing, re-fit, the two serials, grids and cadences --------------------------------------------------
+
+namespace {
+
+TransportSnapshot playingAt(const double beat, const double bpm = 120.0)
+{
+    TransportSnapshot t;
+    t.valid = true;
+    t.playing = true;
+    t.bpm = bpm;
+    t.beatsPerBar = 4.0;
+    t.beatType = 4.0;
+    t.bar = std::floor(beat / 4.0);
+    t.barBeat = beat - t.bar * 4.0;
+    return t;
+}
+
+bool sameRhythm(const PatternState& a, const PatternState& b)
+{
+    if (a.eventCount != b.eventCount) return false;
+    for (int i = 0; i < a.eventCount; ++i)
+        if (a.events[i].startStep != b.events[i].startStep) return false;
+    return true;
+}
+
+double meanInterval(const PatternState& p)
+{
+    double sum = 0.0;
+    for (int i = 1; i < p.eventCount; ++i) sum += std::abs(p.events[i].note - p.events[i - 1].note);
+    return p.eventCount > 1 ? sum / (p.eventCount - 1) : 0.0;
+}
+
+// A note starting on a block edge plays once, at every tempo, rate and block size (174 bpm doubled some).
+void testBlockEdgeNotesPlayOnce()
+{
+    for (const double bpm : {97.0, 120.0, 174.0})
+        for (const double sr : {44100.0, 48000.0})
+            for (const std::uint32_t block : {64u, 100u, 256u}) {
+                Controls controls;
+                EngineState state;
+                activate(state, controls);
+                const double framesPerBeat = sr * 60.0 / bpm;
+                const long total = static_cast<long>(2.0 * controls.lengthBeats * framesPerBeat - framesPerBeat / 8.0);
+                std::vector<long> ons;
+                for (long frames = 0; frames < total; frames += block) {
+                    const auto r = processBlock(state, controls, playingAt(frames / framesPerBeat, bpm), block, sr);
+                    for (int i = 0; i < r.eventCount; ++i)
+                        if (r.events[i].type == MidiEventType::noteOn) ons.push_back(frames + r.events[i].frame);
+                }
+                assert(static_cast<int>(ons.size()) == 2 * state.pattern.eventCount);
+                for (std::size_t i = 1; i < ons.size(); ++i) assert(ons[i] - ons[i - 1] >= framesPerBeat / 8.0);
+            }
+}
+
+// A forward seek onto a note's start plays it.
+void testForwardSeekPlaysTheNoteItLandsOn()
+{
+    Controls controls;
+    EngineState engine;
+    activate(engine, controls);
+    engine.pattern.eventCount = 2;
+    engine.pattern.events[0] = NoteEvent {0, 2, 60, 100};
+    engine.pattern.events[1] = NoteEvent {8, 2, 67, 100};
+    (void)processBlock(engine, controls, playingAt(0.0), 256, 48000.0);
+    const auto seek = processBlock(engine, controls, playingAt(2.0), 256, 48000.0);
+    bool played = false;
+    for (int i = 0; i < seek.eventCount; ++i)
+        played = played || (seek.events[i].type == MidiEventType::noteOn && seek.events[i].data1 == 67 && seek.events[i].frame == 0);
+    assert(played);
+}
+
+// Moving a control and back gives the same line; Hold changes only lengths, Accent only velocities, Color only
+// pitches.
+void testControlMovesRefitTheLine()
+{
+    float Controls::* const fields[] = {&Controls::density, &Controls::hold, &Controls::accent, &Controls::structure, &Controls::range,
+                                        &Controls::leap, &Controls::rest, &Controls::cadence, &Controls::color, &Controls::inertia};
+    for (float Controls::* field : fields) {
+        Controls controls;
+        controls.seed = 321u;
+        EngineState state;
+        activate(state, controls);
+        const PatternState original = state.pattern;
+        Controls moved = controls;
+        moved.*field = std::min(1.0f, controls.*field + 0.2f);
+        (void)processBlock(state, moved, playingAt(0.0), 256, 48000.0);
+        (void)processBlock(state, controls, playingAt(0.01), 256, 48000.0);
+        assert(patternsEqual(state.pattern, original));
+        assert(state.pattern.generationSerial == original.generationSerial);
+    }
+    for (std::uint32_t seed = 1; seed <= 10; ++seed) {
+        Controls base;
+        base.seed = seed;
+        PatternState a;
+        regeneratePattern(a, base, ::downspout::Meter {}, true, true);
+        Controls held = base;
+        held.hold = 0.95f;
+        Controls loud = base;
+        loud.accent = 1.0f;
+        Controls coloured = base;
+        coloured.color = 1.0f;
+        PatternState h, l, c;
+        regeneratePattern(h, held, ::downspout::Meter {}, true, true);
+        regeneratePattern(l, loud, ::downspout::Meter {}, true, true);
+        regeneratePattern(c, coloured, ::downspout::Meter {}, true, true);
+        assert(sameRhythm(a, h) && sameRhythm(a, l) && sameRhythm(a, c));
+        for (int i = 0; i < a.eventCount; ++i) {
+            assert(h.events[i].note == a.events[i].note && h.events[i].velocity == a.events[i].velocity);
+            assert(h.events[i].durationSteps >= a.events[i].durationSteps);
+            assert(l.events[i].note == a.events[i].note && l.events[i].durationSteps == a.events[i].durationSteps);
+        }
+    }
+}
+
+// New rhythm redraws onsets on every press; New notes keeps the onsets and redraws the pitches.
+void testRhythmAndNotesButtons()
+{
+    Controls controls;
+    EngineState state;
+    activate(state, controls);
+    for (int press = 1; press <= 3; ++press) {
+        const PatternState before = state.pattern;
+        Controls rhythm = controls;
+        rhythm.actionRhythm = press;
+        (void)processBlock(state, rhythm, playingAt(0.0), 256, 48000.0);
+        assert(!sameRhythm(before, state.pattern));
+        const PatternState afterRhythm = state.pattern;
+        Controls notes = rhythm;
+        notes.actionNotes = press;
+        (void)processBlock(state, notes, playingAt(0.01), 256, 48000.0);
+        assert(sameRhythm(afterRhythm, state.pattern) && !patternsEqual(afterRhythm, state.pattern));
+        controls = notes;
+    }
+}
+
+// New notes and Vary keep the phrase logic: the line stays as smooth as a generated one (they used to pick any
+// degree in the range, doubling the mean interval).
+void testNewNotesAndVaryStaySmooth()
+{
+    double generated = 0.0, renoted = 0.0, varied = 0.0;
+    for (std::uint32_t seed = 1; seed <= 30; ++seed) {
+        Controls c;
+        c.seed = seed;
+        PatternState p;
+        regeneratePattern(p, c, ::downspout::Meter {}, true, true);
+        generated += meanInterval(p);
+        PatternState v = p;
+        partialNoteMutation(v, c, 0.8f);
+        assert(sameRhythm(p, v));
+        varied += meanInterval(v);
+        regeneratePattern(p, c, ::downspout::Meter {}, false, true);
+        renoted += meanInterval(p);
+    }
+    assert(renoted < generated * 1.25 && varied < generated * 1.35);
+}
+
+// 1/16 uses 16th positions and 1/16T triplet positions (both used to play straight eighths).
+void testGridsUseTheirSubdivision()
+{
+    int sixteenths = 0, triplets = 0;
+    for (std::uint32_t seed = 1; seed <= 10; ++seed) {
+        Controls c;
+        c.seed = seed;
+        c.density = 0.8f;
+        c.subdivision = SubdivisionId::sixteenth;
+        PatternState p;
+        regeneratePattern(p, c, ::downspout::Meter {}, true, true);
+        for (int i = 0; i < p.eventCount; ++i) sixteenths += (p.events[i].startStep % 2) == 1;
+        c.subdivision = SubdivisionId::sixteenthTriplet;
+        regeneratePattern(p, c, ::downspout::Meter {}, true, true);
+        for (int i = 0; i < p.eventCount; ++i) triplets += (p.events[i].startStep % 6) == 2 || (p.events[i].startStep % 6) == 4;
+    }
+    assert(sixteenths > 10 && triplets > 10);
+}
+
+// A cadence resolves near the note before it (it used to drop to the lowest tonic in the range).
+void testCadencesResolveNearby()
+{
+    int phrases = 0, bigLeaps = 0;
+    for (std::uint32_t seed = 1; seed <= 40; ++seed) {
+        Controls c;
+        c.seed = seed;
+        c.cadence = 0.9f;
+        c.range = 0.8f;
+        PatternState p;
+        regeneratePattern(p, c, ::downspout::Meter {}, true, true);
+        for (int ph = 0; ph < p.phraseCount; ++ph) {
+            int last = -1, prev = -1;
+            for (int i = 0; i < p.eventCount; ++i) {
+                const int st = p.events[i].startStep;
+                if (st >= p.phrases[ph].startStep && st < p.phrases[ph].startStep + p.phrases[ph].lengthSteps) {
+                    prev = last;
+                    last = i;
+                }
+            }
+            if (prev < 0) continue;
+            ++phrases;
+            bigLeaps += std::abs(p.events[last].note - p.events[prev].note) > 7 ? 1 : 0;
+        }
+    }
+    assert(phrases > 40 && bigLeaps * 10 < phrases);
+}
+
+// The serials round-trip, and a re-fit of a loaded pattern gives the same line.
+void testSerialsRoundTrip()
+{
+    Controls c;
+    PatternState p;
+    regeneratePattern(p, c, ::downspout::Meter {}, true, true);
+    regeneratePattern(p, c, ::downspout::Meter {}, true, false);
+    const auto back = deserializePatternState(serializePatternState(p));
+    assert(back.has_value() && back->rhythmSerial == p.rhythmSerial && back->noteSerial == p.noteSerial);
+    PatternState refit = *back;
+    regeneratePattern(refit, c, ::downspout::Meter {}, false, false);
+    assert(patternsEqual(refit, p));
+}
+
+}  // namespace
+
 int main()
 {
     testDeterministicGeneration();
@@ -381,5 +602,13 @@ int main()
     testFollowInfluencesGeneratedNoteWithoutCopyingInput();
     testSerializationRoundTrip();
     testInertiaReversesLeaps();
+    testBlockEdgeNotesPlayOnce();
+    testForwardSeekPlaysTheNoteItLandsOn();
+    testControlMovesRefitTheLine();
+    testRhythmAndNotesButtons();
+    testNewNotesAndVaryStaySmooth();
+    testGridsUseTheirSubdivision();
+    testCadencesResolveNearby();
+    testSerialsRoundTrip();
     return 0;
 }

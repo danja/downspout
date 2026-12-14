@@ -32,15 +32,41 @@ Current status:
   `Phrase Structure` selectors and action buttons;
 - install script enables `melgen` by default.
 
-UI notes:
+UI notes (v0.2, Magneto look, 1000x780):
 
-- `Line Controls` contains root, register, range, leap, inertia, color, hold, accent,
-  density, rest, structure, cadence, follow, vary, length, phrase length, and
-  seed sliders.
-- `Phrase Structure` contains scale, period, contour, answer, grid, and MIDI
-  channel selectors plus `New`, `Notes`, and `Rhythm` action buttons.
-- The default UI height is intentionally taller than `bassgen` because the
-  melody surface has more shaping controls.
+- `MELODY`: a piano roll of the loop with a playhead, from read-only outputs
+  (`play_step`, `strip_layout`, `strip_0`..`strip_63`; loops over 192 steps
+  show one cell per 2 or 3 steps), plus `New`, `New notes`, `New rhythm` and
+  `Randomise`.
+- `KEY AND LOOP`: scale, step grid, root, register, loop and phrase length,
+  seed with Dice, MIDI channel, Vary.
+- `SHAPE`: density, rest, hold, accent, range, leap, inertia, color.
+- `PHRASES AND INPUT`: period, contour, answer, structure, cadence, follow,
+  Conductor channel, and a readout of whether the strict fugue region is on.
+
+## Generation contract (v0.2)
+
+- A pattern is a function of the controls and two serials: the rhythm serial
+  seeds each phrase's onsets, the note serial each pitch choice (per phrase,
+  separate streams). New advances both, New rhythm / New notes one each; any
+  other control change re-fits the current serials, so moving a control and
+  back restores the line. Every decision draws a fixed number of values, so a
+  control nudge changes only what it governs. Patterns saved before v0.2 re-fit
+  from their generation serial.
+- Rhythm: onsets move by the grid's eighth (eighth triplet on 1/16T), a beat,
+  or, increasingly with Density, a single 1/16 or 1/16T step. Durations are not
+  drawn: Hold sets the share of the gap to the next onset (up to two beats).
+  With Cadence above 0.4 a phrase's last note holds to the phrase end.
+- Pitch: contour-guided walk as before; a contrasting phrase (A B, A B A) walks
+  the mirrored contour instead of the old mechanical contour line. Cadences
+  resolve to the nearest tonic, dominant (the scale's nearest note to a fifth)
+  or mediant.
+- New notes and Vary redraw pitches through the same pipeline (Vary swaps a
+  share of notes for the alternative line's); they used to pick any degree in
+  range at random.
+- Engine: a step boundary on a block edge plays once; a seek resyncs.
+- New/Notes/Rhythm are request counters (0-1048576): DPF's VST3 bridge drops
+  trigger parameters, so the buttons did nothing in VST3 hosts.
 
 ## Host compatibility
 

@@ -248,6 +248,23 @@ Format: what happened, root cause, prevention.
   - Take wrapper and UI defaults from `Controls {}` rather than retyping them.
   - Give every state-only feature a parameter, or delete it.
 
+## 2026-12-14 melgen: buttons that VST3 dropped, and one random stream for everything
+
+- **What happened:**
+  - New, Notes and Rhythm were `kParameterIsTrigger` parameters, which DPF's VST3 bridge drops, so the buttons did nothing in VST3 hosts. CLAUDE.md already warned about this, and bassgen and drumgen had been fixed, but melgen had not.
+  - Rhythm and pitch drew from one random stream, with conditional draws. As a result:
+    - New rhythm reseeded from the previous serial, so its first press did nothing.
+    - New notes and Vary fell back to random degrees anywhere in the range.
+    - A Hold or Accent nudge reshuffled the whole line.
+  - The 1/16 and 1/16T grids only ever placed onsets on eighths.
+- **Root cause:**
+  - The trigger rule was applied plugin by plugin; nothing swept every plugin for trigger hints after the first fix.
+  - The tests checked that the buttons and controls "change the pattern", not what they keep.
+- **Prevention:**
+  - After a cross-plugin lesson, grep every plugin for the pattern (`grep -rn kParameterIsTrigger plugins/*/src/dpf`).
+  - Give independent musical dimensions (rhythm and pitch) separate seeded streams, and make every decision draw a fixed number of values.
+  - Test what an action keeps (onsets after New notes, pitches after Hold) as well as what it changes.
+
 ## Template
 
 ## <plugin/area>: <short description> (YYYY-MM-DD)

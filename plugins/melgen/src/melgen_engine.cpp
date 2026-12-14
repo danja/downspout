@@ -4,6 +4,7 @@
 #include "melgen_transport.hpp"
 #include "melgen_variation.hpp"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdint>
 
@@ -154,6 +155,8 @@ void syncNoteStateToPosition(EngineState& state, BlockResult& result, double loc
 void resetTransportState(EngineState& state) {
     state.wasPlaying = false;
     state.lastTransportStep = -1;
+    state.hasProcessedBoundary = false;
+    state.expectedTransportBeat = -1.0;
 }
 
 void handleStoppedTransport(EngineState& state, BlockResult& result) {
@@ -189,15 +192,17 @@ void updatePatternIfNeeded(EngineState& state,
 
     state.controls = fresh;
 
-    if (!state.patternValid || paramsChanged || triggerNew || meterChanged) {
+    // New draws both serials, New rhythm / New notes one each; any other change (a control, the meter) re-fits
+    // the current serials, so moving a control and moving it back gives the same line.
+    if (!state.patternValid || triggerNew) {
         regeneratePattern(state.pattern, state.controls, targetMeter, true, true);
         state.patternValid = true;
         resetVariationProgress(state.variation);
-    } else if (triggerRhythm) {
-        regeneratePattern(state.pattern, state.controls, targetMeter, true, false);
+    } else if (triggerRhythm || triggerNotes) {
+        regeneratePattern(state.pattern, state.controls, targetMeter, triggerRhythm, triggerNotes);
         resetVariationProgress(state.variation);
-    } else if (triggerNotes) {
-        regeneratePattern(state.pattern, state.controls, targetMeter, false, true);
+    } else if (paramsChanged || meterChanged) {
+        regeneratePattern(state.pattern, state.controls, targetMeter, false, false);
         resetVariationProgress(state.variation);
     } else if (varyJustEnabled) {
         resetVariationProgress(state.variation);
@@ -300,21 +305,33 @@ BlockResult processBlock(EngineState& state,
     const std::int64_t startStepFloor = static_cast<std::int64_t>(std::floor(absStepsStart + 1e-9));
     std::uint32_t inputIndex = 0;
 
-    if (transportRestartDetected(state.wasPlaying, state.lastTransportStep, startStepFloor)) {
+    // A jump of more than half a step from where this block should start is a seek: resync to the new place.
+    const bool seeked = state.expectedTransportBeat >= 0.0 &&
+                        std::fabs(absBeatsStart - state.expectedTransportBeat) > 0.5 / static_cast<double>(std::max(1, stepsPerBeat));
+    state.expectedTransportBeat = absBeatsStart + absBeatsStep;
+    if (seeked || transportRestartDetected(state.wasPlaying, state.lastTransportStep, startStepFloor)) {
         consumeInputUntil(state, midiEvents, midiEventCount, inputIndex, 0);
         handleTransportRestart(state, result, absStepsStart);
+        state.lastProcessedBoundary = startStepFloor;
+        state.hasProcessedBoundary = true;
     }
 
     state.wasPlaying = true;
     state.lastTransportStep = startStepFloor;
 
     std::int64_t boundary = static_cast<std::int64_t>(std::floor(absStepsStart)) + 1;
+    // The previous block may already have played this boundary (its end rounded up onto it).
+    if (state.hasProcessedBoundary && state.lastProcessedBoundary >= boundary - 2) {
+        boundary = state.lastProcessedBoundary + 1;
+    }
     const std::int64_t boundaryEnd = static_cast<std::int64_t>(std::floor(absStepsEnd + 1e-9));
 
     while (boundary <= boundaryEnd) {
         const std::uint32_t frame = frameForBoundary(absStepsStart, absStepsEnd, nframes, boundary);
         consumeInputUntil(state, midiEvents, midiEventCount, inputIndex, frame);
         processBoundary(state, result, nframes, absStepsStart, absStepsEnd, boundary, targetMeter, transport.beatsPerBar);
+        state.lastProcessedBoundary = boundary;
+        state.hasProcessedBoundary = true;
         boundary += 1;
     }
     consumeInputUntil(state, midiEvents, midiEventCount, inputIndex, nframes - 1);

@@ -145,6 +145,10 @@ struct PatternState {
     std::int32_t eventCount = 0;
     std::int32_t phraseCount = 0;
     std::int32_t generationSerial = 0;
+    // What the pattern is drawn from: the rhythm serial seeds the onsets, the note serial the pitches. A control
+    // change re-fits the same serials; New advances both, New rhythm / New notes one each.
+    std::int32_t rhythmSerial = 0;
+    std::int32_t noteSerial = 0;
     ::downspout::Meter meter {};
     std::array<NoteEvent, kMaxEvents> events {};
     std::array<PhraseInfo, kMaxPhrases> phrases {};

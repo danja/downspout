@@ -27,6 +27,26 @@ implication: after a leap of three scale degrees or more the next move tends to 
 back without overshooting, and after a step it tends to continue in the same direction.
 Idea from [Subsequence](https://subsystem.co/subsequence).
 
-### Status
+### v0.2
 
-Working, but the melodies generated are questionable. Algorithms under review.
+The generator was reworked after measuring it:
+
+- **New notes** used to replace every pitch with a random degree anywhere in the
+  range, which doubled the mean interval and tripled the leaps wider than a fifth.
+  Vary did the same. Both now redraw pitches through the same contour, phrase and
+  cadence logic, so the line stays as smooth as a freshly generated one.
+- **New rhythm** did nothing on its first press and replaced the notes on later
+  ones. Rhythm and pitch now come from separate random streams: New rhythm keeps
+  the tune and New notes keeps the rhythm.
+- Cadences used to drop to the lowest tonic in the range: 56 of 80 phrase endings
+  leapt more than a fifth. They now resolve to the nearest tonic, dominant or
+  mediant, and a cadence's last note is held to the end of its phrase.
+- The **1/16** and **1/16 triplet** grids played straight eighths. Dense lines
+  now use 16ths and triplets.
+- Moving any control redrew the whole melody. It now re-fits the same line, so
+  moving the control back brings the line back. Hold changes only lengths,
+  Accent only velocities, Color only pitches.
+- The New, Notes and Rhythm buttons did nothing in VST3 hosts.
+- Some notes on block edges were sent twice, and a seek did not resync.
+- The panel is now the Magneto look, with a piano-roll strip, a playhead and a
+  **Randomise** button.

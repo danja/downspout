@@ -4,8 +4,10 @@
 #include "melgen_engine.hpp"
 #include "melgen_pattern.hpp"
 #include "melgen_serialization.hpp"
+#include "melgen_strip.hpp"
 
 #include <algorithm>
+#include <cmath>
 #include <array>
 #include <cstring>
 #include <string>
@@ -42,6 +44,11 @@ enum ParameterIndex : uint32_t {
     kParamColor,
     kParamConductorChannel,
     kParamInertia,
+    // v0.2, appended read-only outputs for the panel's strip (DPF's VST3 bridge has no DSP-to-UI state path).
+    kParamPlayStep,        // the pattern step playing, -1 stopped
+    kParamStripLayout,     // strip::encodeLayout
+    kParamStrip0,          // strip::kValueCount packed cell values
+    kParamStripLast = kParamStrip0 + downspout::melgen::strip::kValueCount - 1,
     kParameterCount
 };
 
@@ -143,7 +150,7 @@ protected:
     const char* getMaker() const override { return "danja"; }
     const char* getHomePage() const override { return "https://danja.github.io/downspout/"; }
     const char* getLicense() const override { return "MIT"; }
-    uint32_t getVersion() const override { return d_version(0, 1, 0); }
+    uint32_t getVersion() const override { return d_version(DOWNSPOUT_PLUGIN_VERSION_MAJOR, DOWNSPOUT_PLUGIN_VERSION_MINOR, DOWNSPOUT_PLUGIN_VERSION_PATCH); }
     int64_t getUniqueId() const override { return d_cconst('M', 'l', 'G', 'n'); }
 
     void initAudioPort(const bool input, const uint32_t index, AudioPort& port) override
@@ -194,14 +201,33 @@ protected:
         case kParamColor: initFloat(parameter, "Color", "color", 0.0f, 1.0f, 0.5f); break;
         case kParamInertia: initFloat(parameter, "Inertia", "inertia", 0.0f, 1.0f, 0.0f); break;
         case kParamConductorChannel: initInteger(parameter, "Conductor Ch", "conductor_ch", 0.0f, 16.0f, 0.0f); break;
+        case kParamPlayStep:
+            initInteger(parameter, "Play Step", "play_step", -1.0f, static_cast<float>(downspout::melgen::kMaxPatternSteps - 1), -1.0f);
+            parameter.hints = kParameterIsOutput | kParameterIsInteger;
+            break;
+        case kParamStripLayout:
+            initInteger(parameter, "Strip Layout", "strip_layout", 0.0f, downspout::melgen::strip::kMaxLayoutValue, 0.0f);
+            parameter.hints = kParameterIsOutput | kParameterIsInteger;
+            break;
+        default:
+            if (index >= kParamStrip0 && index <= kParamStripLast) {
+                const int n = static_cast<int>(index - kParamStrip0);
+                initInteger(parameter, "Strip", "strip", 0.0f, downspout::melgen::strip::kMaxPackedValue, 0.0f);
+                parameter.name = String("Strip ") + String(n);
+                parameter.symbol = String("strip_") + String(n);
+                parameter.hints = kParameterIsOutput | kParameterIsInteger;
+            }
+            break;
         case kParamActionNew:
         case kParamActionNotes:
         case kParamActionRhythm:
             parameter.name = index == kParamActionNew ? "New" : (index == kParamActionNotes ? "Notes" : "Rhythm");
             parameter.symbol = index == kParamActionNew ? "new" : (index == kParamActionNotes ? "notes" : "rhythm");
-            parameter.hints = kParameterIsAutomatable | kParameterIsBoolean | kParameterIsInteger | kParameterIsTrigger;
+            // Request counters, not triggers: DPF's VST3 bridge drops kParameterIsTrigger writes from the UI,
+            // so the buttons did nothing in VST3 hosts. Each change of the value is one press.
+            parameter.hints = kParameterIsAutomatable | kParameterIsInteger;
             parameter.ranges.min = 0.0f;
-            parameter.ranges.max = 1.0f;
+            parameter.ranges.max = 1048576.0f;
             parameter.ranges.def = 0.0f;
             break;
         }
@@ -250,11 +276,14 @@ protected:
         case kParamColor: return controls_.color;
         case kParamInertia: return controls_.inertia;
         case kParamConductorChannel: return static_cast<float>(conductorChannel_);
-        case kParamActionNew:
-        case kParamActionNotes:
-        case kParamActionRhythm:
-            return 0.0f;
+        case kParamPlayStep: return static_cast<float>(playStep_);
+        case kParamStripLayout: return stripLayout_;
+        case kParamActionNew: return static_cast<float>(controls_.actionNew);
+        case kParamActionNotes: return static_cast<float>(controls_.actionNotes);
+        case kParamActionRhythm: return static_cast<float>(controls_.actionRhythm);
         default:
+            if (index >= kParamStrip0 && index <= kParamStripLast)
+                return stripValues_[index - kParamStrip0];
             return 0.0f;
         }
     }
@@ -286,9 +315,9 @@ protected:
         case kParamColor: controls_.color = value; break;
         case kParamInertia: controls_.inertia = value; break;
         case kParamConductorChannel: conductorChannel_ = static_cast<int>(value); break;
-        case kParamActionNew: if (value > 0.5f) ++controls_.actionNew; break;
-        case kParamActionNotes: if (value > 0.5f) ++controls_.actionNotes; break;
-        case kParamActionRhythm: if (value > 0.5f) ++controls_.actionRhythm; break;
+        case kParamActionNew: controls_.actionNew = static_cast<int>(std::lround(value)); break;
+        case kParamActionNotes: controls_.actionNotes = static_cast<int>(std::lround(value)); break;
+        case kParamActionRhythm: controls_.actionRhythm = static_cast<int>(std::lround(value)); break;
         }
 
         controls_ = downspout::melgen::clampControls(controls_);
@@ -336,7 +365,11 @@ protected:
         }
     }
 
-    void activate() override { downspout::melgen::activate(engine_, controls_); }
+    void activate() override
+    {
+        downspout::melgen::activate(engine_, controls_);
+        publishStrip();
+    }
     void deactivate() override { downspout::melgen::deactivate(engine_); }
 
     void run(const float**, float** outputs, uint32_t frames, const MidiEvent* midiEvents, uint32_t midiEventCount) override
@@ -396,12 +429,30 @@ protected:
         for (int index = 0; index < result.eventCount; ++index) {
             writeMidiEvent(toDpfMidiEvent(result.events[index]));
         }
+        publishStrip();
+    }
+
+    // The panel's strip and playhead, as output parameters.
+    void publishStrip()
+    {
+        const auto& pattern = engine_.pattern;
+        const int steps = engine_.patternValid ? pattern.patternSteps : 0;
+        playStep_ = steps > 0 && engine_.wasPlaying && engine_.lastTransportStep >= 0 ? static_cast<int>(engine_.lastTransportStep % steps) : -1;
+        if (steps <= 0) {
+            stripLayout_ = 0.0f;
+            return;
+        }
+        stripLayout_ = downspout::melgen::strip::encodeLayout(downspout::melgen::strip::layoutOf(pattern));
+        stripValues_ = downspout::melgen::strip::encodeCells(downspout::melgen::strip::cellsFor(pattern));
     }
 
 private:
     CoreControls controls_ {};
     CoreEngineState engine_ {};
     int conductorChannel_ = 0;
+    int playStep_ = -1;
+    float stripLayout_ = 0.0f;
+    downspout::melgen::strip::Values stripValues_ {};
 
     DISTRHO_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(MelgenPlugin)
 };
