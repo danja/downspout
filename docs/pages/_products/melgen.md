@@ -64,3 +64,8 @@ how often a note on a beat or a held note moves onto the chord (by one scale
 step, toward the previous note). At full Harmony about 95 % of the notes on a
 beat are chord notes, against about half with it off. The default, 0, leaves
 every melody exactly as before. The chord names show along the piano roll.
+
+Phrases now join: each phrase moves by octaves, keeping its shape, so it
+starts near where the previous one ended. Before, a phrase placed itself
+without looking back, and an inverted answer could start two octaves above
+the call. Phrase starts leaping more than an octave fell by half.

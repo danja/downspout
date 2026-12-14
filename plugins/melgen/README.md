@@ -91,6 +91,15 @@ UI notes (Magneto look since v0.2; 1000x800 since v0.3):
   out-of-key notes 2.8 / 3.9 / 6.4 / 8.4 % at Color 25 / 50 / 75 / 100 %,
   none on a beat or held. Before, at the default 50 %: 9.6 %, 29 of 66 on a
   beat, 24 held a beat or more.
+- Phrase joins (v0.3): each phrase after the first moves by whole octaves,
+  as far as the range allows, so it starts within a fifth of where the
+  previous phrase ended; the last phrase also weighs the loop's wrap back to
+  the first note. Shape and pitch classes are kept, so cadences and chords
+  stand. Strict fugue mode is left alone. Over 60 seeds and the six forms,
+  phrase starts leaping more than an octave fell from 30 to 14 of 360, and the
+  default line's mean interval from 2.96 to 2.84 st. Phrases that already
+  fill the range cannot move, so 8-9 st joins remain there. Default loops
+  whose phrases each climb an octave (Arch) still wrap with a big leap.
 - Engine: a step boundary on a block edge plays once; a seek resyncs.
 - New/Notes/Rhythm are request counters (0-1048576): DPF's VST3 bridge drops
   trigger parameters, so the buttons did nothing in VST3 hosts.

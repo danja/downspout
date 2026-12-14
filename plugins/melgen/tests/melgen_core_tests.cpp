@@ -266,18 +266,19 @@ std::uint64_t patternFingerprint(const PatternState& p)
     return h;
 }
 
-// Harmony's default is off and leaves every line exactly as it was before Harmony existed: fingerprints of 12
-// varied configurations recorded from the generator before the change.
+// Harmony's default is off and leaves every line exactly as it would be without Harmony: fingerprints of 12 varied
+// configurations. Recorded before Harmony (v0.2), re-recorded after the phrase joins (an intended change); any other
+// change to these values means a random stream moved.
 void testHarmonyDefaultIsInert()
 {
     const Controls defaults;
     assert(defaults.harmony == 0.0f);
     constexpr std::uint64_t kBefore[] = {
-        0x5f67d8a3618c3f22ull,
+        0xb9d56cf8d5320d5eull,
         0x2f005c67d50b1264ull,
         0x601df51a147b77b8ull,
         0x27d04c9313378f56ull,
-        0x53e73b0891f1419bull,
+        0x86dd268ebf2b501bull,
         0xa3aee824336e04beull,
         0x6887b072f7986de4ull,
         0x5d0b2d5400f1e007ull,
@@ -412,6 +413,47 @@ void testHarmonyPutsBeatsOnTheChords()
     assert(restored.has_value());
     assert(std::fabs(restored->harmony - 0.6f) < 1.0e-6f);
     assert(restored->progression == 3);
+}
+
+// Phrases join: a phrase moves by octaves (keeping its shape) so it starts near where the previous one ended and
+// the loop wraps back near its start. Over 60 seeds and the five non-fugue forms, phrase starts leapt by more than
+// an octave 30 times in 360 before the joins (14 after).
+void testPhrasesJoinNearTheLastNote()
+{
+    int boundaries = 0, overOctave = 0;
+    for (int period = 0; period < 6; ++period) {
+        for (std::uint32_t seed = 1; seed <= 60; ++seed) {
+            Controls c;
+            c.seed = seed;
+            c.period = static_cast<PeriodId>(period);
+            PatternState p;
+            regeneratePattern(p, c, ::downspout::Meter {}, true, true);
+            const int phraseSteps = c.phraseLengthBars * p.stepsPerBar;
+            for (int i = 1; i < p.eventCount; ++i) {
+                const NoteEvent& a = p.events[static_cast<std::size_t>(i - 1)];
+                const NoteEvent& b = p.events[static_cast<std::size_t>(i)];
+                if (a.startStep / phraseSteps == b.startStep / phraseSteps)
+                    continue;
+                ++boundaries;
+                overOctave += std::abs(b.note - a.note) > 12 ? 1 : 0;
+            }
+        }
+    }
+    assert(boundaries == 360);
+    assert(overOctave <= 20);
+
+    int intervals = 0, sum = 0;
+    for (std::uint32_t seed = 1; seed <= 60; ++seed) {
+        Controls c;
+        c.seed = seed;
+        PatternState p;
+        regeneratePattern(p, c, ::downspout::Meter {}, true, true);
+        for (int i = 1; i < p.eventCount; ++i) {
+            sum += std::abs(p.events[static_cast<std::size_t>(i)].note - p.events[static_cast<std::size_t>(i - 1)].note);
+            ++intervals;
+        }
+    }
+    assert(static_cast<double>(sum) / intervals < 2.9);  // 2.96 before the joins, 2.84 after
 }
 
 void testStrictFugueRegionAnswersAtDominant()
@@ -845,5 +887,6 @@ int main()
     testColorOnlyAddsShortApproachNotes();
     testHarmonyDefaultIsInert();
     testHarmonyPutsBeatsOnTheChords();
+    testPhrasesJoinNearTheLastNote();
     return 0;
 }

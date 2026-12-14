@@ -38,6 +38,28 @@ Implementation status:
 - `Spread` is now a continuous voicing-width control, and `Arpeggio` thins
   playback from solid chords toward rotating single-note chord tones.
 
+Chords against the input (v0.2):
+
+- Onsets and held time are weighted by metre (segment downbeat 2, other beats
+  1.5, off-beat eighths 0.7, finer 0.55; held time from the beat the note
+  started on), so passing notes no longer pull the chord choice. Comp timing
+  still follows the onsets as played.
+- Voicings keep out of the input's way: when the input sits at or above the
+  chord register (a melody), chord notes at or above its lowest note on a beat
+  cost 0.5 per semitone; when it sits below (a bass line), chord notes at or
+  below its highest beat note do. Re-voicing (Register, Spread, Vary) uses the
+  learned capture for this too.
+- `Spread` 0 leaves chords close. The width target used to start at 8
+  semitones, so a root-position triad (7) always had a voice thrown up an
+  octave at the default.
+- Comp hits snap to the sixteenth grid; bin 0 answers on the segment's start.
+- Measured on 80 melodies over written minor progressions (eighths: chord
+  notes on beats, neighbours between): beat notes in the chord chosen 80 % ->
+  93 %; beat notes with no chord note at or above them 33 % -> 92 %; voice
+  motion 1.9 -> 1.2 st with no voice moving more than a fifth. Over bass lines
+  (low register) chords clear the bass's beat notes 63 % -> 83 %. At Comp 1,
+  398 of 419 hits were off the grid; none are now.
+
 Recommended next steps:
 
 1. validate `cadence.vst3` in Reaper, especially the learn cycle, restart/rewind

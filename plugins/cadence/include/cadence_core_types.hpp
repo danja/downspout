@@ -116,6 +116,14 @@ struct SegmentCapture {
     std::array<double, 12> onset {};
     std::array<double, kTimingBins> timing_bins {};
     double onset_total = 0.0;
+    // The input's register: onset-weighted pitch, and the lowest and highest notes started (on a beat, and at all;
+    // -1 when none), so chords can be voiced under a melody or over a bass line.
+    double pitch_sum = 0.0;
+    double pitch_weight = 0.0;
+    int beat_low = -1;
+    int beat_high = -1;
+    int low = -1;
+    int high = -1;
 };
 
 struct ChordSlot {

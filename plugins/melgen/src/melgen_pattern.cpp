@@ -569,6 +569,48 @@ void applyCadence(const Controls& controls, Motif& motif, const PhraseRole role)
     last.degree = nearestFunctionDegree(controls, from, function, maxDegreeFor(controls));
 }
 
+// A phrase starts near where the previous one ended, and the loop's last phrase also ends near where the first
+// begins (the loop wraps). The whole phrase moves by octaves, as far as the range allows, to keep each join within
+// a fifth where it can: its shape and pitch classes (so its cadence and chords) are kept. Phrases used to place
+// themselves without looking back: 35 % of phrase starts at the default form leapt more than a fifth (60 % on
+// Free), against 4 % of steps within a phrase, and a quarter of default loops wrapped by more than an octave.
+void joinPhrase(const Controls& controls, const Motif& previous, Motif& motif, const Motif* wrapsInto, const int maxDegree)
+{
+    if (previous.eventCount <= 0 || motif.eventCount <= 0) {
+        return;
+    }
+    const int octave = std::max(1, kScales[static_cast<int>(controls.scale)].count);
+    const int end = noteFromDegree(controls, previous.events[static_cast<std::size_t>(previous.eventCount - 1)].degree);
+    const int start = noteFromDegree(controls, motif.events[0].degree);
+    const int last = noteFromDegree(controls, motif.events[static_cast<std::size_t>(motif.eventCount - 1)].degree);
+    const int wrapTarget = wrapsInto != nullptr && wrapsInto->eventCount > 0 ? noteFromDegree(controls, wrapsInto->events[0].degree) : -1;
+
+    int lowest = maxDegree, highest = 0;
+    for (int i = 0; i < motif.eventCount; ++i) {
+        lowest = std::min(lowest, motif.events[static_cast<std::size_t>(i)].degree);
+        highest = std::max(highest, motif.events[static_cast<std::size_t>(i)].degree);
+    }
+    const auto excess = [](const int leap) { return std::max(0, std::abs(leap) - 7); };
+    int best = 0;
+    int bestCost = std::numeric_limits<int>::max();
+    for (int k = -(lowest / octave); k <= (maxDegree - highest) / octave; ++k) {
+        int cost = excess(start + 12 * k - end);
+        if (wrapTarget >= 0) {
+            cost += excess(wrapTarget - (last + 12 * k));
+        }
+        if (cost < bestCost || (cost == bestCost && std::abs(k) < std::abs(best))) {
+            best = k;
+            bestCost = cost;
+        }
+    }
+    if (best == 0) {
+        return;
+    }
+    for (int i = 0; i < motif.eventCount; ++i) {
+        motif.events[static_cast<std::size_t>(i)].degree += best * octave;
+    }
+}
+
 void sortEvents(PatternState& pattern)
 {
     std::sort(pattern.events.begin(), pattern.events.begin() + pattern.eventCount, [](const NoteEvent& a, const NoteEvent& b) {
@@ -710,6 +752,10 @@ void buildPattern(PatternState& pattern, const Controls& controls, const ::downs
             }
         }
         applyCadence(controls, motif, role);
+        if (phrase > 0 && !fugue) {
+            const bool lastPhrase = phrase == phraseCount - 1;
+            joinPhrase(controls, motifs[static_cast<std::size_t>(phrase - 1)], motif, lastPhrase ? &motifs[0] : nullptr, maxDegree);
+        }
     }
 
     for (int phrase = 0; phrase < phraseCount; ++phrase) {

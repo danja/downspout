@@ -13,6 +13,9 @@ struct CadenceBuildOptions {
     float continuity = 0.0f;
     bool anchor_endpoints = true;
     uint32_t seed = 1u;
+    // Re-voicing has no capture of its own: when set, the learned capture whose register the voicings avoid.
+    const SegmentCapture* register_capture = nullptr;
+    int register_capture_count = 0;
 };
 
 void cadence_clear_capture(SegmentCapture* capture, int count = CADENCE_MAX_SEGMENTS);

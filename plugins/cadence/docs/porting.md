@@ -50,7 +50,7 @@ Jazz note:
   `note_count` is serialized explicitly. The new extension qualities are only
   considered when `Chord` is set to `Extended`.
 - `Spread` and `Arpeggio` are playback-facing controls. Spread changes the
-  generated voicing width, while Arpeggio leaves stored chord slots intact and
+  generated voicing width (0 = close, since v0.2), while Arpeggio leaves stored chord slots intact and
   changes which chord tones are emitted on each comp hit.
 
 Current wrapper choice:

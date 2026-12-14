@@ -424,13 +424,16 @@ CC 21 Density sets Octaves (1-4), CC 22 Energy sets Rate (1/4 up to 1/32).
 ### cadence
 Transport-aware harmoniser and comping generator that learns harmony from incoming MIDI
 (learned transition model) and emits chord/comping MIDI. No gravity control yet; a
-progression chosen by learned transitions, not a functional-harmony graph. Persistent state.
+progression chosen by learned transitions, not a functional-harmony graph. v0.2 weights beat notes over
+passing notes, voices chords under a melody or over a bass line, keeps Spread 0 close and puts comp hits on
+sixteenths. Persistent state.
 **Conductor Ch** (0 = off): CC 21 Complexity, 22 Movement, 23 Variation, CC 24 = 127 relearns.
 
 ### counterpointer
 Learns incoming MIDI and emits a monophonic counter-melody. Counterpoint mode and Bass
 Descend mode; **Inertia** (default 0 = unchanged) is a scoring term in Counterpoint mode
-only. Routing column provides Freeze and channel selectors. Persistent state. **Conductor** (0 = off):
+only. v0.2 puts notes on the grid, judges consonance against the input notes sounding (no parallel
+fifths/octaves), and draws rests from the input. Routing column provides Freeze and channel selectors. Persistent state. **Conductor** (0 = off):
 CC 21 Density, 22 Embellish, 23 Short Rnd, CC 24 = 127 relearns.
 
 ### mnemosyne

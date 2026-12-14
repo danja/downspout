@@ -130,7 +130,9 @@ bool cadence_apply_cycle_variation(const SegmentCapture* learned_capture,
     const float roll = rng.next_float();
 
     bool prefer_revoice = false;
-    const CadenceBuildOptions options = options_for_vary(vary, seed, variation->mutation_serial, roll, &prefer_revoice);
+    CadenceBuildOptions options = options_for_vary(vary, seed, variation->mutation_serial, roll, &prefer_revoice);
+    options.register_capture = learned_capture;
+    options.register_capture_count = learned_capture ? learned_segment_count : 0;
 
     if (prefer_revoice || !learned_capture || learned_segment_count != base_segment_count) {
         return cadence_revoice_progression(base_slots, base_segment_count, controls, options, out_slots);

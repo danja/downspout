@@ -25,6 +25,7 @@ struct EngineState {
 
     std::array<bool, 128> heldNotes {};
     std::array<std::uint8_t, 128> heldVelocity {};
+    std::array<float, 128> heldMetre {};  // how much a held note's time counts, from the beat it started on
 
     std::array<std::uint8_t, kMaxChordNotes> activeHarmonyNotes {};
     std::uint8_t activeHarmonyCount = 0;

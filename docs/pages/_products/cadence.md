@@ -24,6 +24,13 @@ dominants. The extended chord mode can voice 9ths, 11ths, and 13ths. Spread
 opens the voicing range, and Arpeggio moves playback from solid chords toward
 broken fragments or rotating single-note chord tones.
 
+**v0.2** listens to the beat. Notes on the beat now count for more than the
+passing notes between them, so the chords fit the tune's strong notes (93 %
+of them land in the chord, up from 80 %). Chords also stay out of the way:
+under a melody, and over a bass line. Spread at 0 now really is a close
+voicing; before, every root-position triad had a note thrown up an octave.
+Comp hits land on sixteenths.
+
 ### Conductor integration
 
 Set **Conductor Ch** (0 = off, 1-16) to the channel Conductor uses (default 16). CC 21 drives Complexity,

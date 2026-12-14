@@ -193,7 +193,8 @@ void cadence_plan_segment_comp(const SegmentCapture* learned_segment,
             }
             const double center = ((double)i + 0.5) / (double)CADENCE_TIMING_BINS;
             const double response_shift = (i == 0) ? 0.0 : (0.04 + (double)comp * 0.05);
-            const double rel = clampd(center + response_shift, 0.0, 0.96);
+            // Bin 0 answers on the segment's start (its centre is half a sixteenth in, which snapped a sixteenth late).
+            const double rel = i == 0 ? 0.0 : clampd(center + response_shift, 0.0, 0.96);
             const double weight = bin_weight * (0.50 + (double)comp * 0.85);
             const double accent = i == 0 ? 0.98 : (0.72 + std::min(0.26, bin_weight * 0.08));
             add_candidate(candidates, &candidate_count, rel, weight, accent);
@@ -228,7 +229,11 @@ void cadence_plan_segment_comp(const SegmentCapture* learned_segment,
     const double min_spacing = segment_beats * clampd(0.15 - (double)comp * 0.04, 0.08, 0.15);
     int chosen_count = 0;
     for (int i = 0; i < candidate_count && chosen_count < target_hits; ++i) {
-        const double beat = segment_start_beat + candidates[i].rel * segment_beats;
+        // On the sixteenth grid: the candidates are bin centres nudged later, fixed fractions of the segment and the
+        // middle of the input's largest gap, so they used to land between grid lines (at Comp 1, 398 of 419 hits).
+        const double sixteenths = std::floor(segment_beats * 4.0 - 1e-9);
+        const double offset = clampd(std::round(candidates[i].rel * segment_beats * 4.0), 0.0, std::max(0.0, sixteenths)) / 4.0;
+        const double beat = segment_start_beat + offset;
         bool too_close = false;
         for (int j = 0; j < chosen_count; ++j) {
             if (absd(out->hits[j].beat - beat) < min_spacing) {

@@ -262,7 +262,11 @@ void adopt_base_progression(EngineState& state)
 bool rebuild_from_learned_material(EngineState& state)
 {
     std::array<ChordSlot, kMaxSegments> rebuilt {};
-    const CadenceBuildOptions options {};
+    CadenceBuildOptions options {};
+    if (state.haveLearnedCapture) {
+        options.register_capture = state.learnedCapture.data();
+        options.register_capture_count = state.learnedSegmentCount;
+    }
 
     if (state.haveLearnedCapture &&
         state.learnedSegmentCount > 0 &&
@@ -376,8 +380,18 @@ void capture_interval(EngineState& state,
     {
         if (!state.heldNotes[static_cast<std::size_t>(note)])
             continue;
-        state.capture[static_cast<std::size_t>(segment)].duration[static_cast<std::size_t>(note % 12)] += absEnd - absStart;
+        state.capture[static_cast<std::size_t>(segment)].duration[static_cast<std::size_t>(note % 12)] +=
+            (absEnd - absStart) * static_cast<double>(state.heldMetre[static_cast<std::size_t>(note)]);
     }
+}
+
+// Downbeat of the segment 2, other beats 1.5, off-beat eighths 0.7, anything finer 0.55.
+double metre_weight(const double segmentPos)
+{
+    const double beatPos = segmentPos - std::floor(segmentPos + 0.06);
+    if (std::fabs(beatPos) < 0.06)
+        return segmentPos < 0.06 ? 2.0 : 1.5;
+    return std::fabs(std::fabs(beatPos) - 0.5) < 0.06 ? 0.7 : 0.55;
 }
 
 void capture_onset(EngineState& state,
@@ -399,12 +413,25 @@ void capture_onset(EngineState& state,
     const double segmentPos = std::fmod(cyclePos, segmentBeats);
     double bonus = 0.35 + (static_cast<double>(velocity) / 127.0) * 0.65;
 
-    if (segmentPos < std::max(0.12, segmentBeats * 0.15))
-        bonus *= 1.15;
-
+    // Metre: notes on a beat say more about the harmony than the notes between them (passing and neighbour notes),
+    // both as onsets and for the time they are held. Onsets used to count alike, bar a 1.15x boost near the segment's
+    // start, and held time counted alike, so chords were picked to cover the passing notes.
     SegmentCapture& capture = state.capture[static_cast<std::size_t>(segment)];
+    const double metre = metre_weight(segmentPos);
+    const double rhythmWeight = bonus;  // comp follows the input's onsets as played, not weighted by metre
+    bonus *= metre;
+    capture.pitch_sum += static_cast<double>(note) * bonus;
+    capture.pitch_weight += bonus;
+    capture.low = capture.low < 0 ? note : std::min(capture.low, static_cast<int>(note));
+    capture.high = std::max(capture.high, static_cast<int>(note));
+    if (metre >= 1.5) {
+        capture.beat_low = capture.beat_low < 0 ? note : std::min(capture.beat_low, static_cast<int>(note));
+        capture.beat_high = std::max(capture.beat_high, static_cast<int>(note));
+    }
+    state.heldMetre[static_cast<std::size_t>(note)] = static_cast<float>(clampd(metre / 1.5, 0.45, 1.0));
+
     capture.onset[static_cast<std::size_t>(note % 12)] += bonus;
-    cadence_capture_timing_onset(&capture, segmentPos, segmentBeats, bonus);
+    cadence_capture_timing_onset(&capture, segmentPos, segmentBeats, rhythmWeight);
 }
 
 void handle_boundary(EngineState& state,
@@ -776,6 +803,7 @@ BlockResult processBlock(EngineState& state,
             {
                 state.heldNotes[static_cast<std::size_t>(note)] = true;
                 state.heldVelocity[static_cast<std::size_t>(note)] = velocity;
+                state.heldMetre[static_cast<std::size_t>(note)] = 1.0f;
                 capture_onset(state, transport.beatsPerBar, segmentCount, eventBeats, note, velocity);
             }
             else

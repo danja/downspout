@@ -3,8 +3,12 @@
 #include "counterpointer_serialization.hpp"
 #include "counterpointer_transport.hpp"
 
+#include <algorithm>
 #include <array>
+#include <cstdio>
 #include <cstdlib>
+#include <set>
+#include <vector>
 #include "downspout/test_assert.h"
 
 using namespace downspout::counterpointer;
@@ -663,6 +667,155 @@ double leapReversalRate(const float inertia)
     return static_cast<double>(reversals) / static_cast<double>(leaps);
 }
 
+// ---- The counter-line's contract (measured over 40 melodies, 2 bars, C natural minor, beat segments) ----------
+
+struct InputNote {
+    double start = 0.0;
+    double length = 0.0;
+    int note = 60;
+};
+
+// A stepwise C natural minor melody of eighths and quarters, the same for the same seed.
+std::vector<InputNote> testMelody(const unsigned seed)
+{
+    static const int kMinor[] = {0, 2, 3, 5, 7, 8, 10};
+    std::vector<InputNote> melody;
+    unsigned x = seed * 2654435761u;
+    int degree = 7;
+    for (double t = 0.0; t < 8.0 - 1e-9;) {
+        x = x * 1103515245u + 12345u;
+        const double length = ((x >> 16) % 3) == 0 ? 1.0 : 0.5;
+        degree = std::clamp(degree + static_cast<int>((x >> 20) % 5) - 2, 1, 12);
+        melody.push_back({t, length, 60 + kMinor[degree % 7] + 12 * (degree / 7)});
+        t += length;
+    }
+    return melody;
+}
+
+// Learns one 2-bar cycle of the melody and returns the phrase built from it.
+PhraseState learnPhrase(const Controls& controls, const std::vector<InputNote>& melody)
+{
+    EngineState state;
+    activate(state);
+    std::vector<InputMidiEvent> events;
+    for (const InputNote& n : melody) {
+        events.push_back(makeEvent(static_cast<std::uint32_t>(n.start * 24000.0), 0x90, static_cast<std::uint8_t>(n.note), 100));
+        events.push_back(makeEvent(static_cast<std::uint32_t>((n.start + n.length) * 24000.0) - 1, 0x80, static_cast<std::uint8_t>(n.note), 0));
+    }
+    std::stable_sort(events.begin(), events.end(), [](const InputMidiEvent& a, const InputMidiEvent& b) { return a.frame < b.frame; });
+    Controls c = controls;
+    c.cycle_bars = 2;
+    c.granularity = GRANULARITY_BEAT;
+    (void)processBlock(state, c, runningTransport(0.0), 192000, 48000.0, events.data(), static_cast<std::uint32_t>(events.size()));
+    (void)processBlock(state, c, runningTransport(2.0), 64, 48000.0, nullptr, 0);
+    assert(state.playbackPhrase.ready);
+    assert(state.playbackPhrase.segmentCount == 8);
+    return state.playbackPhrase;
+}
+
+struct LineMeasure {
+    int hits = 0;
+    int offGrid = 0;
+    int crowded = 0;     // hits within a quarter segment of the previous one
+    int dissonant = 0;   // a second or tritone against the input note sounding at the hit
+    int parallels = 0;   // the same fifth or octave twice running, both voices moving the same way
+    int moving = 0;
+    int contrary = 0;
+    int onBeat = 0;
+    std::set<int> restPatterns;
+};
+
+LineMeasure measureLine(const Controls& controls)
+{
+    LineMeasure m;
+    for (unsigned seed = 1; seed <= 40; ++seed) {
+        const std::vector<InputNote> melody = testMelody(seed);
+        const PhraseState phrase = learnPhrase(controls, melody);
+        int previous = -1, previousSource = -1, previousPerfect = -1, restPattern = 0;
+        for (int i = 0; i < phrase.segmentCount; ++i) {
+            const PhraseStep& step = phrase.steps[static_cast<std::size_t>(i)];
+            double previousOnset = -1.0;
+            restPattern |= step.active ? (1 << i) : 0;
+            for (int h = 0; h < step.hitCount; ++h) {
+                const PhraseHit& hit = step.hits[static_cast<std::size_t>(h)];
+                if (!hit.active)
+                    continue;
+                ++m.hits;
+                const double bins = hit.onset * 8.0;
+                m.offGrid += std::fabs(bins - std::round(bins)) > 1e-6 ? 1 : 0;
+                m.crowded += previousOnset >= 0.0 && hit.onset - previousOnset < 0.25 - 1e-6 ? 1 : 0;
+                previousOnset = hit.onset;
+                const double beat = static_cast<double>(i) + hit.onset;
+                m.onBeat += std::fabs(beat - std::round(beat)) < 1e-6 ? 1 : 0;
+                int source = -1;
+                for (const InputNote& n : melody) {
+                    if (n.start <= beat + 1e-9)
+                        source = n.note;
+                }
+                const int interval = wrap12(hit.note - source);
+                const int intervalClass = interval > 6 ? 12 - interval : interval;
+                m.dissonant += intervalClass == 1 || intervalClass == 2 || intervalClass == 6 ? 1 : 0;
+                const int perfect = interval == 0 || interval == 7 ? interval : -1;
+                if (previous >= 0) {
+                    const int out = hit.note - previous;
+                    const int in = source - previousSource;
+                    if (out != 0 && in != 0) {
+                        ++m.moving;
+                        m.contrary += (out > 0) != (in > 0) ? 1 : 0;
+                        m.parallels += (out > 0) == (in > 0) && perfect >= 0 && perfect == previousPerfect ? 1 : 0;
+                    }
+                }
+                previous = hit.note;
+                previousSource = source;
+                previousPerfect = perfect;
+            }
+        }
+        m.restPatterns.insert(restPattern);
+    }
+    return m;
+}
+
+// The same 40 melodies through v0.1 and v0.2. v0.1: all 372 onsets off the grid (the follow and answer positions were
+// averaged, landing 11/48-17/48 of a beat in), 99 within a quarter segment of the hit before, 91 (24 %) a second or
+// tritone against the note sounding (consonance was judged against the segment's average pitch), 12 parallel fifths
+// or octaves, and 2 rest patterns for 40 melodies (the draws ignored the input). v0.2: 0 off the grid, 0 crowded,
+// 15 (4 %) dissonant, 1 parallel, 8 rest patterns.
+void testCounterLineIsOnGridConsonantAndFollowsInput()
+{
+    const Controls defaults = defaultControls();
+    const LineMeasure m = measureLine(defaults);
+    assert(m.hits > 300);
+    assert(m.offGrid == 0);
+    assert(m.crowded == 0);
+    assert(m.dissonant * 100 <= m.hits * 8);
+    assert(m.parallels <= 3);   // a penalty, not a ban: 1 in these 40 lines
+    assert(m.restPatterns.size() >= 5);   // which segments rest depends on the input (8 here; most lines rest nowhere)
+
+    // Consonance still governs: off, the line clashes freely.
+    Controls loose = defaults;
+    loose.consonance = 0.0f;
+    assert(measureLine(loose).dissonant * 100 >= measureLine(defaults).dissonant * 100 + m.hits * 15);
+
+    // Counter and Follow steer the motion; Syncopation moves hits off the beat.
+    Controls counter = defaults;
+    counter.counter = 1.0f;
+    counter.follow = 0.0f;
+    const LineMeasure c = measureLine(counter);
+    assert(c.contrary * 100 >= c.moving * 85);
+    Controls follow = defaults;
+    follow.counter = 0.0f;
+    follow.follow = 1.0f;
+    const LineMeasure f = measureLine(follow);
+    assert(f.contrary * 100 <= f.moving * 20);
+    Controls straight = defaults;
+    straight.syncopation = 0.0f;
+    Controls syncopated = defaults;
+    syncopated.syncopation = 1.0f;
+    const LineMeasure s0 = measureLine(straight);
+    const LineMeasure s1 = measureLine(syncopated);
+    assert(s1.onBeat * 100 / s1.hits + 10 <= s0.onBeat * 100 / s0.hits);
+}
+
 void testInertiaReversesLeaps()
 {
     const double off = leapReversalRate(0.0f);
@@ -732,5 +885,6 @@ int main()
     testEmbellishCanOutnumberInputNotes();
     testFreezeKeepsLearnedPhrase();
     testInertiaReversesLeaps();
+    testCounterLineIsOnGridConsonantAndFollowsInput();
     return 0;
 }

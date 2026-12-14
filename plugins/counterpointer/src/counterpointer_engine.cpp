@@ -91,6 +91,13 @@ static const ScaleDef kScales[SCALE_COUNT] = {
     {kScaleBebopMinor, 8}
 };
 
+// What the input is playing at a point: the notes that started in the latest bin at or before it, or the notes
+// carried over from earlier segments. `low` is the lowest of them, -1 when nothing has sounded.
+struct Sounding {
+    int low = -1;
+    std::uint16_t pcs = 0;
+};
+
 int wrap12(const int value)
 {
     int out = value % 12;
@@ -258,21 +265,6 @@ double timing_center(const SegmentCapture& capture)
     return (static_cast<double>(bestIndex) + 0.5) / static_cast<double>(kTimingBins);
 }
 
-double answer_position(const double inputOnset, const Controls& controls)
-{
-    const double shifted = inputOnset + 0.5 + static_cast<double>(controls.syncopation) * 0.18;
-    return clampd(shifted - std::floor(shifted), 0.0, 0.94);
-}
-
-double embellish_position(const double inputOnset, const int hitIndex, const Controls& controls)
-{
-    const double base = hitIndex == 1 ? 0.25 : 0.75;
-    const double pull = static_cast<double>(controls.regularity) * 0.22;
-    const double answer = answer_position(inputOnset, controls);
-    const double pos = base * (0.65 + pull) + answer * (0.35 - pull);
-    return clampd(pos, 0.04, 0.92);
-}
-
 int interval_class(const int a, const int b)
 {
     int distance = std::abs(wrap12(a - b));
@@ -294,6 +286,48 @@ double consonance_score(const int candidate, const int source, const float conso
     else
         score = -0.65;
     return score * static_cast<double>(consonance);
+}
+
+// The worst consonance of a candidate against every input pitch class sounding: a counter note has to agree with
+// all of them, not with their average (the average of C and G is an E nobody played).
+double consonance_against(const int candidate, const Sounding& ref, const float consonance)
+{
+    if (ref.pcs == 0)
+        return ref.low >= 0 ? consonance_score(candidate, ref.low, consonance) : 0.0;
+    double worst = std::numeric_limits<double>::infinity();
+    for (int pc = 0; pc < 12; ++pc) {
+        if ((ref.pcs & (1u << pc)) != 0)
+            worst = std::min(worst, consonance_score(candidate, pc, consonance));
+    }
+    return worst;
+}
+
+// The line so far, for voice leading: the previous counter note, its interval from the one before, the input note
+// under it and the perfect interval it made with that note (0 unison/octave, 7 fifth, -1 neither).
+struct VoiceContext {
+    int previousOutput = 60;
+    int previousInterval = 0;
+    int previousRef = -1;
+    int previousPerfect = -1;
+};
+
+int perfect_interval(const int note, const int ref)
+{
+    if (ref < 0)
+        return -1;
+    const int interval = wrap12(note - ref);
+    return interval == 0 || interval == 7 ? interval : -1;
+}
+
+// Parallel fifths and octaves: the same perfect interval twice running, both voices moving the same way.
+bool parallel_perfect(const VoiceContext& voice, const int note, const int ref)
+{
+    if (voice.previousPerfect < 0 || ref < 0 || voice.previousRef < 0)
+        return false;
+    const int outputDelta = note - voice.previousOutput;
+    const int refDelta = ref - voice.previousRef;
+    return outputDelta != 0 && refDelta != 0 && (outputDelta > 0) == (refDelta > 0) &&
+           perfect_interval(note, ref) == voice.previousPerfect;
 }
 
 bool strict_fugue_mode(const Controls& controls)
@@ -451,6 +485,32 @@ void capture_onset(EngineState& state,
     capture.note_sum += static_cast<double>(note) * weight;
     capture.velocity_sum += static_cast<double>(velocity) * weight;
     capture.timing_bins[static_cast<std::size_t>(bin)] += weight;
+    capture.bin_pcs[static_cast<std::size_t>(bin)] |= static_cast<std::uint16_t>(1u << (note % 12));
+    int& low = capture.bin_low[static_cast<std::size_t>(bin)];
+    low = low < 0 ? static_cast<int>(note) : std::min(low, static_cast<int>(note));
+}
+
+Sounding sounding_at(const SegmentCapture& segment, const int bin, const Sounding& carry)
+{
+    for (int b = clampi(bin, 0, kTimingBins - 1); b >= 0; --b) {
+        if (segment.bin_pcs[static_cast<std::size_t>(b)] != 0)
+            return {segment.bin_low[static_cast<std::size_t>(b)], segment.bin_pcs[static_cast<std::size_t>(b)]};
+    }
+    return carry;
+}
+
+// The bin with the most onset weight, -1 when the segment has no onsets.
+int strongest_bin(const SegmentCapture& capture)
+{
+    double best = 0.0001;
+    int bestIndex = -1;
+    for (int i = 0; i < kTimingBins; ++i) {
+        if (capture.timing_bins[static_cast<std::size_t>(i)] > best) {
+            best = capture.timing_bins[static_cast<std::size_t>(i)];
+            bestIndex = i;
+        }
+    }
+    return bestIndex;
 }
 
 int source_note_for_segment(const std::array<SegmentCapture, kMaxSegments>& capture,
@@ -503,18 +563,21 @@ double inertia_score(const float inertia, const int previousInterval, const int 
     return 0.0;
 }
 
-int choose_output_note(const Controls& controls,
-                       const int source,
-                       const int previousSource,
-                       const int previousOutput,
-                       const int previousInterval,
-                       const int segmentIndex,
-                       Rng& rng)
+// Hits on a segment's first bin are strong; embellishments are weak and may pass by step.
+enum class HitRole { strong, main, embellish };
+
+double role_consonance_weight(const HitRole role)
+{
+    return role == HitRole::strong ? 1.2 : (role == HitRole::embellish ? 0.6 : 1.0);
+}
+
+int choose_output_note(const Controls& controls, const Sounding& ref, const VoiceContext& voice, const HitRole role, Rng& rng)
 {
     const int center = register_center(controls.reg);
     const int minNote = clampi(center - 18, 0, 127);
     const int maxNote = clampi(center + 18, 0, 127);
-    const int sourceDelta = clampi(source - previousSource, -12, 12);
+    const int refNote = ref.low >= 0 ? ref.low : center;
+    const int sourceDelta = voice.previousRef >= 0 ? clampi(refNote - voice.previousRef, -12, 12) : 0;
     const int maxLeap = 2 + static_cast<int>(std::lround(10.0f * controls.span));
     double bestScore = -std::numeric_limits<double>::infinity();
     int bestNote = nearest_scale_note(controls, center, minNote, maxNote);
@@ -522,16 +585,20 @@ int choose_output_note(const Controls& controls,
     for (int note = minNote; note <= maxNote; ++note)
     {
         const bool inScale = scale_contains_pc(controls.scale, controls.key, note);
-        const bool chromaticApproach = !inScale && chromatic_approach_allowed(controls, note, source);
+        const bool chromaticApproach = !inScale && chromatic_approach_allowed(controls, note, refNote);
         if (!inScale && !chromaticApproach)
             continue;
 
-        const int outputDelta = clampi(note - previousOutput, -12, 12);
+        const int outputDelta = clampi(note - voice.previousOutput, -12, 12);
         double score = 0.0;
         score -= std::abs(note - center) * 0.035;
-        score -= std::max(0, std::abs(note - previousOutput) - maxLeap) * 0.35;
-        score += consonance_score(note, source, controls.consonance);
-        score += inertia_score(controls.inertia, previousInterval, outputDelta);
+        score -= std::max(0, std::abs(note - voice.previousOutput) - maxLeap) * 0.35;
+        score += consonance_against(note, ref, controls.consonance) * role_consonance_weight(role);
+        score += inertia_score(controls.inertia, voice.previousInterval, outputDelta);
+        if (parallel_perfect(voice, note, refNote))
+            score -= 1.4 * static_cast<double>(controls.consonance);
+        if (role == HitRole::embellish)
+            score += outputDelta == 0 ? -0.4 : (std::abs(outputDelta) <= 2 ? 0.3 : 0.0);
         if (chromaticApproach) {
             score += static_cast<double>(color_amount(controls)) * 0.32;
             score -= 0.26;
@@ -555,7 +622,6 @@ int choose_output_note(const Controls& controls,
                                     static_cast<double>(controls.short_random) * 1.8;
         score += randomJitter;
         score += static_cast<double>(color_amount(controls)) * static_cast<double>(std::abs(outputDelta) > 2 ? 0.10 : -0.02);
-        score += static_cast<double>((segmentIndex % 2) == 0 ? 1 : -1) * static_cast<double>(controls.syncopation) * 0.04;
 
         if (score > bestScore)
         {
@@ -568,9 +634,9 @@ int choose_output_note(const Controls& controls,
 }
 
 int choose_bass_descend_note(const Controls& controls,
-                             const int source,
-                             const int previousSource,
-                             const int previousOutput,
+                             const Sounding& ref,
+                             const VoiceContext& voice,
+                             const HitRole role,
                              const int segmentIndex,
                              const int segmentCount,
                              Rng& rng)
@@ -583,7 +649,8 @@ int choose_bass_descend_note(const Controls& controls,
         : 0.0f;
     const int descent = static_cast<int>(std::lround(progress * (7.0f + controls.span * 8.0f)));
     const int target = nearest_scale_note(controls, center + 7 - descent, minNote, maxNote);
-    const int sourceDelta = clampi(source - previousSource, -12, 12);
+    const int refNote = ref.low >= 0 ? ref.low : center + 12;
+    const int sourceDelta = voice.previousRef >= 0 ? clampi(refNote - voice.previousRef, -12, 12) : 0;
     const int maxLeap = 3 + static_cast<int>(std::lround(7.0f * controls.span));
 
     double bestScore = -std::numeric_limits<double>::infinity();
@@ -591,16 +658,18 @@ int choose_bass_descend_note(const Controls& controls,
     for (int note = minNote; note <= maxNote; ++note)
     {
         const bool inScale = scale_contains_pc(controls.scale, controls.key, note);
-        const bool chromaticApproach = !inScale && chromatic_approach_allowed(controls, note, source);
+        const bool chromaticApproach = !inScale && chromatic_approach_allowed(controls, note, refNote);
         if (!inScale && !chromaticApproach)
             continue;
 
-        const int outputDelta = clampi(note - previousOutput, -12, 12);
+        const int outputDelta = clampi(note - voice.previousOutput, -12, 12);
         double score = 0.0;
         score -= std::abs(note - target) * 0.18;
         score -= std::abs(note - center) * 0.018;
-        score -= std::max(0, std::abs(note - previousOutput) - maxLeap) * 0.42;
-        score += consonance_score(note, source, controls.consonance) * 1.10;
+        score -= std::max(0, std::abs(note - voice.previousOutput) - maxLeap) * 0.42;
+        score += consonance_against(note, ref, controls.consonance) * 1.10 * role_consonance_weight(role);
+        if (parallel_perfect(voice, note, refNote))
+            score -= 1.4 * static_cast<double>(controls.consonance);
 
         if (sourceDelta > 0) {
             score += outputDelta < 0 ? 1.10 + static_cast<double>(controls.counter) * 1.20 : -0.55;
@@ -610,8 +679,8 @@ int choose_bass_descend_note(const Controls& controls,
             score += outputDelta <= 0 ? 0.32 : -0.20;
         }
 
-        if (outputDelta == 0 && segmentIndex > 0)
-            score -= 0.12;
+        if (outputDelta == 0 && (segmentIndex > 0 || role == HitRole::embellish))
+            score -= role == HitRole::embellish ? 0.4 : 0.12;
         if (chromaticApproach)
             score += static_cast<double>(color_amount(controls)) * 0.24 - 0.22;
 
@@ -647,34 +716,21 @@ void sync_primary_from_hits(PhraseStep& step)
     }
 }
 
-PhraseHit make_hit(const Controls& controls,
-                   const int source,
-                   const int previousSource,
-                   const int previousOutput,
-                   const int previousInterval,
-                   const int segmentCount,
-                   const int segmentIndex,
-                   const int hitIndex,
-                   const int velocity,
-                   const double onset,
-                   Rng& rng)
+// `rank` 0 is the segment's main hit, 1 and 2 its embellishments: softer and shorter.
+PhraseHit make_hit(const Controls& controls, const int note, const int rank, const int velocity, const double onset)
 {
     PhraseHit hit {};
     hit.active = true;
-    const int bias = hitIndex == 0 ? 0 : (hitIndex == 1 ? 2 : -2);
-    const int note = controls.response_mode == RESPONSE_BASS_DESCEND
-        ? choose_bass_descend_note(controls, source + bias, previousSource, previousOutput, segmentIndex, segmentCount, rng)
-        : choose_output_note(controls, source + bias, previousSource, previousOutput, previousInterval, segmentIndex + hitIndex, rng);
-    hit.note = static_cast<std::uint8_t>(note);
+    hit.note = static_cast<std::uint8_t>(clampi(note, 0, 127));
     hit.velocity = static_cast<std::uint8_t>(clampi(static_cast<int>(std::lround(84.0 +
                                                                                   static_cast<double>(velocity - 84) *
                                                                                       static_cast<double>(controls.velocity_follow))) -
-                                                        hitIndex * 8,
+                                                        rank * 8,
                                                     1,
                                                     127));
     hit.onset = onset;
     hit.gate = clampd(static_cast<double>(controls.gate) *
-                          (hitIndex == 0 ? 1.0 : 0.58) *
+                          (rank == 0 ? 1.0 : 0.58) *
                           (0.92 - static_cast<double>(controls.syncopation) * 0.20),
                       0.08,
                       1.0);
@@ -738,110 +794,159 @@ bool build_phrase_from_capture(const std::array<SegmentCapture, kMaxSegments>& c
 
     int previousSource = 60 + controls.key;
     const int subjectRoot = source_note_for_segment(capture, 0, previousSource);
-    int previousOutput = nearest_scale_note(controls, register_center(controls.reg), 0, 127);
-    int previousInterval = 0;
+    if (fugueMode)
+    {
+        for (int i = 0; i < segmentCount; ++i)
+        {
+            const SegmentCapture& segment = capture[static_cast<std::size_t>(i)];
+            const int source = source_note_for_segment(capture, i, previousSource);
+            const int velocity = source_velocity_for_segment(segment);
+            const double inputOnset = timing_center(segment);
+            PhraseStep step {};
+            step.hits[static_cast<std::size_t>(step.hitCount++)] = make_fugue_hit(controls, source, subjectRoot, i, 0, velocity, inputOnset);
+            if (rng.nextFloat() <= clampd(static_cast<double>(controls.embellish) * 0.38, 0.0, 0.44))
+                step.hits[static_cast<std::size_t>(step.hitCount++)] = make_fugue_hit(controls, source, subjectRoot, i, 1, velocity, inputOnset);
+            if (step.hitCount < kMaxHitsPerSegment)
+                (void)rng.nextFloat();  // the second embellishment's draw (its chance is 0 here): keeps the stream as it was
+            if (controls.long_random > 0.0001f && rng.nextFloat() < controls.long_random * 0.18f)
+                step.hits[0].active = !step.hits[0].active;
+            std::sort(step.hits.begin(), step.hits.begin() + step.hitCount, [](const PhraseHit& a, const PhraseHit& b) {
+                return a.onset < b.onset;
+            });
+            sync_primary_from_hits(step);
+            out.steps[static_cast<std::size_t>(i)] = step;
+            previousSource = source;
+        }
+        return true;
+    }
+
+    // What sounds at the cycle's start is whatever the cycle ended on (it loops); failing that, the first segment's
+    // held notes.
+    Sounding carry {};
+    for (int i = segmentCount - 1; i >= 0 && carry.low < 0; --i)
+        carry = sounding_at(capture[static_cast<std::size_t>(i)], kTimingBins - 1, Sounding {});
+    if (carry.low < 0) {
+        carry.low = source_note_for_segment(capture, 0, previousSource);
+        carry.pcs = static_cast<std::uint16_t>(1u << (carry.low % 12));
+    }
+
+    // The line's draws also follow the input's notes and rhythm (only the grid bins and pitches, so a loop replayed
+    // with small timing or velocity differences keeps its counter-line). They used to depend on the controls alone:
+    // every input melody rested in the same segments.
+    std::uint32_t inputHash = 0x9E3779B9u;
+    for (int i = 0; i < segmentCount; ++i) {
+        const SegmentCapture& segment = capture[static_cast<std::size_t>(i)];
+        for (int b = 0; b < kTimingBins; ++b) {
+            inputHash = mix_u32(inputHash ^ (static_cast<std::uint32_t>(segment.bin_pcs[static_cast<std::size_t>(b)]) |
+                                             static_cast<std::uint32_t>(segment.bin_low[static_cast<std::size_t>(b)] + 1) << 16));
+        }
+    }
+    rng.seed(rng.state ^ inputHash);
+
+    VoiceContext voice {};
+    voice.previousOutput = nearest_scale_note(controls, register_center(controls.reg), 0, 127);
+    if (controls.response_mode == RESPONSE_BASS_DESCEND)
+        voice.previousOutput = nearest_scale_note(controls, bass_register_center(controls) + 7, 0, 127);
+
+    // Onsets sit on the capture grid (eighths of a segment). The main hit plays with the input's strongest onset, or
+    // answers half a segment after it (Syncopation can push the answer two bins later); Rhythm Follow is the chance
+    // of playing with it, and Syncopation lowers that chance. Embellishments take free even bins at least two bins from any other hit. Rhythm
+    // used to average the two positions, so every hit landed between grid lines (0.23-0.35 of a beat at defaults).
+    constexpr int kEvenBins[] = {0, 2, 4, 6};
     for (int i = 0; i < segmentCount; ++i)
     {
         const SegmentCapture& segment = capture[static_cast<std::size_t>(i)];
-        const int source = source_note_for_segment(capture, i, previousSource);
         const int velocity = source_velocity_for_segment(segment);
-        const double inputOnset = timing_center(segment);
-        const double complementaryOnset = answer_position(inputOnset, controls);
-        const double onset = clampd(inputOnset * static_cast<double>(controls.rhythm_follow) +
-                                        complementaryOnset * (1.0 - static_cast<double>(controls.rhythm_follow)),
-                                    0.0,
-                                    0.94);
+        const int inputBin = std::max(0, strongest_bin(segment));
+
+        const float noteRoll = rng.nextFloat();
+        const float followRoll = rng.nextFloat();
+        const float syncRoll = rng.nextFloat();
+        const float extraRoll1 = rng.nextFloat();
+        const float extraRoll2 = rng.nextFloat();
+        const float placeRoll1 = rng.nextFloat();
+        const float placeRoll2 = rng.nextFloat();
+        const float longRoll = rng.nextFloat();
 
         const double activity = segment.onset_weight > 0.0001 ? 0.18 : 0.0;
         const double noteChance = clampd(static_cast<double>(controls.density) + activity -
                                              static_cast<double>(controls.counter) * 0.08,
                                          0.0,
                                          1.0);
+        bool mainHit = noteRoll <= noteChance;
+        if (controls.long_random > 0.0001f && longRoll < controls.long_random * 0.18f)
+            mainHit = !mainHit;
 
-        PhraseStep step {};
-        step.hitCount = 0;
-        if (fugueMode)
-        {
-            step.hits[static_cast<std::size_t>(step.hitCount++)] =
-                make_fugue_hit(controls, source, subjectRoot, i, 0, velocity, inputOnset);
-        }
-        else if (rng.nextFloat() <= noteChance) {
-            step.hits[static_cast<std::size_t>(step.hitCount++)] =
-                make_hit(controls, source, previousSource, previousOutput, previousInterval, segmentCount, i, 0, velocity, onset, rng);
-        }
-
-        const double firstExtraChance =
-            fugueMode
-                ? clampd(static_cast<double>(controls.embellish) * 0.38, 0.0, 0.44)
-                : (controls.embellish >= 0.999f
-                ? 1.0
-                : clampd(static_cast<double>(controls.embellish) *
-                             (0.45 + static_cast<double>(controls.density) * 0.50),
-                         0.0,
-                         1.0));
-        const double secondExtraChance = fugueMode
-            ? 0.0
-            : clampd(static_cast<double>(controls.embellish) *
-                         static_cast<double>(controls.embellish) *
-                         (0.18 + (1.0 - static_cast<double>(controls.regularity)) * 0.24),
-                     0.0,
-                     1.0);
-        if (rng.nextFloat() <= firstExtraChance)
-        {
-            step.hits[static_cast<std::size_t>(step.hitCount++)] =
-                fugueMode
-                    ? make_fugue_hit(controls, source, subjectRoot, i, 1, velocity, inputOnset)
-                    : make_hit(controls,
-                               source,
-                               previousSource,
-                               previousOutput,
-                               previousInterval,
-                               segmentCount,
-                               i,
-                               1,
-                               velocity,
-                               embellish_position(inputOnset, 1, controls),
-                               rng);
-        }
-        if (step.hitCount < kMaxHitsPerSegment && rng.nextFloat() <= secondExtraChance)
-        {
-            step.hits[static_cast<std::size_t>(step.hitCount++)] =
-                make_hit(controls,
-                         source,
-                         previousSource,
-                         previousOutput,
-                         previousInterval,
-                         segmentCount,
-                         i,
-                         2,
-                         velocity,
-                         embellish_position(inputOnset, 2, controls),
-                         rng);
-        }
-
-        if (controls.long_random > 0.0001f && rng.nextFloat() < controls.long_random * 0.18f)
-        {
-            if (step.hitCount <= 0)
-            {
-                step.hits[0] = make_hit(controls, source, previousSource, previousOutput, previousInterval, segmentCount, i, 0, velocity, onset, rng);
-                step.hitCount = 1;
+        std::array<int, kMaxHitsPerSegment> bins {};
+        std::array<int, kMaxHitsPerSegment> ranks {};
+        int count = 0;
+        if (mainHit) {
+            int bin = inputBin;
+            if (followRoll >= controls.rhythm_follow * (1.0f - 0.6f * controls.syncopation)) {
+                bin = (inputBin + kTimingBins / 2) % kTimingBins;
+                if (syncRoll < controls.syncopation * 0.8f)
+                    bin = (bin + 2) % kTimingBins;
             }
-            else
-            {
-                step.hits[0].active = !step.hits[0].active;
-            }
+            bins[0] = bin;
+            ranks[0] = 0;
+            count = 1;
         }
 
-        std::sort(step.hits.begin(), step.hits.begin() + step.hitCount, [](const PhraseHit& a, const PhraseHit& b) {
-            return a.onset < b.onset;
+        const auto placeExtra = [&](const float roll, const int rank) {
+            std::array<int, 4> free {};
+            int freeCount = 0;
+            for (const int candidate : kEvenBins) {
+                bool clear = true;
+                for (int h = 0; h < count; ++h)
+                    clear = clear && std::abs(bins[static_cast<std::size_t>(h)] - candidate) >= 2;
+                if (clear)
+                    free[static_cast<std::size_t>(freeCount++)] = candidate;
+            }
+            if (freeCount == 0 || count >= kMaxHitsPerSegment)
+                return;
+            bins[static_cast<std::size_t>(count)] = free[static_cast<std::size_t>(clampi(static_cast<int>(roll * static_cast<float>(freeCount)), 0, freeCount - 1))];
+            ranks[static_cast<std::size_t>(count)] = rank;
+            ++count;
+        };
+        const double firstExtraChance = controls.embellish >= 0.999f
+            ? 1.0
+            : clampd(static_cast<double>(controls.embellish) * (0.45 + static_cast<double>(controls.density) * 0.50), 0.0, 1.0);
+        const double secondExtraChance = clampd(static_cast<double>(controls.embellish) * static_cast<double>(controls.embellish) *
+                                                    (0.18 + (1.0 - static_cast<double>(controls.regularity)) * 0.24),
+                                                0.0,
+                                                1.0);
+        if (extraRoll1 <= firstExtraChance)
+            placeExtra(placeRoll1, 1);
+        if (extraRoll2 <= secondExtraChance)
+            placeExtra(placeRoll2, 2);
+
+        // Pitches in time order, each led from the hit before it.
+        std::array<int, kMaxHitsPerSegment> order {0, 1, 2};
+        std::sort(order.begin(), order.begin() + count, [&](const int a, const int b) {
+            return bins[static_cast<std::size_t>(a)] < bins[static_cast<std::size_t>(b)];
         });
-        sync_primary_from_hits(step);
+        PhraseStep step {};
+        for (int k = 0; k < count; ++k)
+        {
+            const int h = order[static_cast<std::size_t>(k)];
+            const int bin = bins[static_cast<std::size_t>(h)];
+            const int rank = ranks[static_cast<std::size_t>(h)];
+            const Sounding ref = sounding_at(segment, bin, carry);
+            const HitRole role = rank > 0 ? HitRole::embellish : (bin == 0 ? HitRole::strong : HitRole::main);
+            const int note = controls.response_mode == RESPONSE_BASS_DESCEND
+                ? choose_bass_descend_note(controls, ref, voice, role, i, segmentCount, rng)
+                : choose_output_note(controls, ref, voice, role, rng);
+            step.hits[static_cast<std::size_t>(step.hitCount++)] =
+                make_hit(controls, note, rank, velocity, static_cast<double>(bin) / static_cast<double>(kTimingBins));
 
+            voice.previousInterval = note - voice.previousOutput;
+            voice.previousOutput = note;
+            voice.previousRef = ref.low;
+            voice.previousPerfect = perfect_interval(note, ref.low);
+        }
+        sync_primary_from_hits(step);
         out.steps[static_cast<std::size_t>(i)] = step;
-        previousSource = source;
-        if (step.active)
-            previousInterval = step.note - previousOutput;
-        previousOutput = step.note;
+        carry = sounding_at(segment, kTimingBins - 1, carry);
     }
 
     return true;
@@ -890,8 +995,20 @@ void maybe_vary_phrase(EngineState& state)
                 hit.note = static_cast<std::uint8_t>(
                     nearest_scale_note(controls, static_cast<int>(hit.note) + direction * 2, 0, 127));
             }
+            // Move a hit a quarter of a segment (two grid bins) into free space; it used to drift by up to 0.09 of a
+            // segment, off the grid and into its neighbours.
             if (hit.active && rng.nextFloat() < amount * 0.25f)
-                hit.onset = clampd(hit.onset + (static_cast<double>(rng.nextFloat()) - 0.5) * 0.18, 0.0, 0.94);
+            {
+                const double moved = hit.onset + (rng.nextFloat() < 0.5f ? -0.25 : 0.25);
+                bool clear = moved >= 0.0 && moved <= 0.875 + 1e-9;
+                for (int other = 0; other < step.hitCount && clear; ++other)
+                {
+                    const PhraseHit& neighbour = step.hits[static_cast<std::size_t>(other)];
+                    clear = other == hitIndex || !neighbour.active || std::fabs(neighbour.onset - moved) >= 0.25 - 1e-9;
+                }
+                if (clear)
+                    hit.onset = moved;
+            }
         }
         std::sort(step.hits.begin(), step.hits.begin() + step.hitCount, [](const PhraseHit& a, const PhraseHit& b) {
             return a.onset < b.onset;

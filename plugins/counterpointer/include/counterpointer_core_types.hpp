@@ -96,7 +96,12 @@ struct SegmentCapture {
     double velocity_sum = 0.0;
     std::array<double, 12> duration {};
     std::array<double, kTimingBins> timing_bins {};
+    // The input notes that start in each timing bin: their pitch classes and the lowest note (-1 when none), so a
+    // counter note can be judged against what is sounding at its own onset rather than the segment's average pitch.
+    std::array<std::uint16_t, kTimingBins> bin_pcs {};
+    std::array<int, kTimingBins> bin_low {-1, -1, -1, -1, -1, -1, -1, -1};
 };
+static_assert(kTimingBins == 8, "bin_low's initialiser lists one -1 per timing bin");
 
 struct PhraseHit {
     bool active = false;

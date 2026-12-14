@@ -41,6 +41,28 @@ Current status:
 - the UI reports separate `MIDI In`, `MIDI Out`, and phrase-ready status so
   host routing can be checked before the learned counter-melody starts.
 
+Generation (v0.2, Counterpoint and Bass Descend; the strict fugue path is
+unchanged hit for hit):
+
+- Onsets sit on the capture grid (eighths of a segment). The main hit plays
+  with the input's strongest onset, or answers half a segment after it;
+  `Rhythm Follow` is the chance of playing with it, `Syncopation` lowers that
+  chance and can push the answer two bins later. v0.1 averaged the two
+  positions, so every hit landed 11/48-17/48 of a beat in, off any grid.
+- Embellishments take free even bins at least two bins (a sixteenth on beat
+  segments) from other hits; v0.1 placed them next to the main hit, where
+  the monophonic output cut one off almost at once.
+- Pitches are chosen in time order, each led from the hit before, and scored
+  against the input notes sounding at that hit (every pitch class, worst case),
+  not the average pitch of the segment's onsets. Parallel fifths and octaves
+  are penalised in proportion to `Consonance`.
+- The draws mix in a hash of the captured grid and pitches, so rests follow
+  the input; the same input still gives the same line.
+- Measured on 40 two-bar minor melodies at defaults: v0.1 had all 372 hits off
+  the grid, 99 crowded, 24 % seconds/tritones against the sounding note and
+  12 parallel fifths/octaves; v0.2 has 0, 0, 4 % and 1. `Long Random`'s
+  variation now moves hits by two bins into free space instead of drifting.
+
 Routing notes:
 
 - with `Pass` enabled, incoming MIDI is forwarded immediately, including while

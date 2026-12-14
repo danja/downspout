@@ -640,6 +640,11 @@ void apply_spread_to_notes(int* notes, int count, float spread) {
 
     sort_int_notes(notes, count);
     const float amount = clampf(spread, 0.0f, 1.0f);
+    // Spread 0 leaves the chord as close as it comes. The target used to start at 8 semitones, so a root-position
+    // triad (7) always had a voice thrown up an octave, even at the default Spread of 0.
+    if (amount <= 0.0001f) {
+        return;
+    }
     const int target_range = 8 + (int)std::lround(amount * 24.0f);
     int guard = 0;
     while (notes[count - 1] - notes[0] < target_range && guard < count * 2) {
@@ -654,12 +659,35 @@ double voicing_cost(const int* notes,
                     int count,
                     const uint8_t* previous_notes,
                     uint8_t previous_count,
-                    int center) {
+                    int center,
+                    const SegmentCapture* segment) {
     if (count <= 0) {
         return 0.0;
     }
 
     double cost = 0.0;
+    // Keep out of the input's way: under a melody (input centred at or above the chord register), every chord note
+    // at or above its lowest note on a beat costs; over a bass line, every chord note at or below its highest. Chords
+    // used to be voiced around the register centre whatever the input, and sat over the melody's beat notes 44 % of
+    // the time.
+    if (segment && segment->pitch_weight > 0.0001 && segment->low >= 0) {
+        const double mean = segment->pitch_sum / segment->pitch_weight;
+        if (mean >= (double)center) {
+            const int ceiling = segment->beat_low >= 0 ? segment->beat_low : segment->low;
+            for (int i = 0; i < count; ++i) {
+                if (notes[i] >= ceiling) {
+                    cost += (double)(notes[i] - ceiling + 1) * 0.50;
+                }
+            }
+        } else {
+            const int floor_note = segment->beat_high >= 0 ? segment->beat_high : segment->high;
+            for (int i = 0; i < count; ++i) {
+                if (notes[i] <= floor_note) {
+                    cost += (double)(floor_note - notes[i] + 1) * 0.50;
+                }
+            }
+        }
+    }
     if (previous_count > 0 && previous_notes) {
         uint8_t prev[CADENCE_MAX_CHORD_NOTES];
         std::memcpy(prev, previous_notes, previous_count);
@@ -1010,6 +1038,7 @@ void build_voicing(const Candidate& candidate,
                    uint8_t velocity,
                    int segment_index,
                    const CadenceBuildOptions& options,
+                   const SegmentCapture* segment,
                    ChordSlot* out) {
     out->valid = false;
     out->root_pc = candidate.root_pc;
@@ -1064,7 +1093,7 @@ void build_voicing(const Candidate& candidate,
             for (uint8_t i = 0; i < candidate.note_count; ++i) {
                 entry.notes[i] = shifted[i];
             }
-            entry.cost = voicing_cost(shifted, candidate.note_count, previous_notes, previous_count, center);
+            entry.cost = voicing_cost(shifted, candidate.note_count, previous_notes, previous_count, center, segment);
         }
     }
 
@@ -1107,7 +1136,10 @@ void cadence_clear_capture(SegmentCapture* capture, int count) {
     if (!capture || count <= 0) {
         return;
     }
-    std::memset(static_cast<void*>(capture), 0, sizeof(SegmentCapture) * (size_t)count);
+    // Assign, not memset: the register fields' "no note" value is -1.
+    for (int i = 0; i < count; ++i) {
+        capture[i] = SegmentCapture{};
+    }
 }
 
 void cadence_copy_capture(SegmentCapture* dst, const SegmentCapture* src, int count) {
@@ -1246,6 +1278,7 @@ bool cadence_build_progression_from_capture(const SegmentCapture* capture,
                       velocity,
                       s,
                       options,
+                      &capture[s],
                       &out_slots[s]);
         previous_slot = out_slots[s];
     }
@@ -1283,6 +1316,7 @@ bool cadence_revoice_progression(const ChordSlot* source_slots,
                       source_slots[s].velocity,
                       s,
                       options,
+                      options.register_capture && s < options.register_capture_count ? &options.register_capture[s] : nullptr,
                       &out_slots[s]);
         previous_slot = out_slots[s];
         any_valid = any_valid || out_slots[s].valid;

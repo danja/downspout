@@ -4,7 +4,10 @@
 #include "cadence_serialization.hpp"
 #include "cadence_transport.hpp"
 
+#include <algorithm>
 #include <array>
+#include <cstdlib>
+#include <vector>
 #include "downspout/test_assert.h"
 #include <cmath>
 #include <string>
@@ -713,6 +716,220 @@ void testConductorCcSet()
     assert(clamped.complexity == 1.0f && clamped.movement == 0.0f);
 }
 
+// ---- Chords against the input (v0.2) ----------------------------------------------------------------------------
+
+struct TestNote {
+    double start = 0.0;
+    double length = 0.5;
+    int note = 60;
+};
+
+constexpr int kMinorScale[] = {0, 2, 3, 5, 7, 8, 10};
+// Progressions as C natural minor scale degrees (0 = i), one chord per half bar.
+constexpr int kWrittenProgressions[][4] = {{0, 3, 4, 0}, {0, 5, 2, 6}, {0, 3, 6, 2}, {0, 5, 3, 4},
+                                           {0, 6, 5, 4}, {3, 4, 0, 0}, {0, 2, 5, 4}, {5, 6, 0, 0}};
+
+int minorPc(const int degree)
+{
+    return kMinorScale[((degree % 7) + 7) % 7];
+}
+
+// A stepwise eighth-note melody (about F4-A5) over a written progression: chord notes on the beats, a neighbour
+// note (not in the chord) between them.
+std::vector<TestNote> melodyOver(const int progression, const unsigned seed)
+{
+    std::vector<TestNote> melody;
+    unsigned x = seed * 2654435761u + static_cast<unsigned>(progression);
+    const auto roll = [&x](const int n) {
+        x = x * 1103515245u + 12345u;
+        return static_cast<int>((x >> 16) % static_cast<unsigned>(n));
+    };
+    int last = 72;
+    for (int segment = 0; segment < 4; ++segment) {
+        const int degree = kWrittenProgressions[progression][segment];
+        for (int eighth = 0; eighth < 4; ++eighth) {
+            const int chordTone = degree + 2 * roll(3);
+            const int d = eighth % 2 == 0 ? chordTone : chordTone + (roll(2) != 0 ? 1 : -1);
+            int note = 60 + minorPc(d);
+            while (note < last - 6) note += 12;
+            while (note > last + 6) note -= 12;
+            while (note < 65) note += 12;
+            while (note > 81) note -= 12;
+            last = note;
+            melody.push_back({segment * 2.0 + eighth * 0.5, 0.5, note});
+        }
+    }
+    return melody;
+}
+
+// A bass line on the written roots (C2-G2), the fifth or octave on beat 2 and the third on its "and".
+std::vector<TestNote> bassOver(const int progression, const unsigned seed)
+{
+    std::vector<TestNote> bass;
+    unsigned x = seed * 2654435761u + static_cast<unsigned>(progression);
+    for (int segment = 0; segment < 4; ++segment) {
+        const int degree = kWrittenProgressions[progression][segment];
+        int root = 36 + minorPc(degree);
+        if (root > 43) root -= 12;
+        x = x * 1103515245u + 12345u;
+        const int third = minorPc(degree + 2) - minorPc(degree);
+        bass.push_back({segment * 2.0, 0.5, root});
+        bass.push_back({segment * 2.0 + 1.0, 0.5, ((x >> 16) & 1u) != 0 ? root + 7 : root + 12});
+        bass.push_back({segment * 2.0 + 1.5, 0.5, root + (third < 0 ? third + 12 : third)});
+    }
+    return bass;
+}
+
+// Learns one 2-bar cycle (half-bar segments) and returns the engine holding the progression.
+EngineState learnCycle(const Controls& controls, const std::vector<TestNote>& notes)
+{
+    EngineState state;
+    activate(state);
+    std::vector<InputMidiEvent> events;
+    for (const TestNote& n : notes) {
+        events.push_back(makeEvent(static_cast<std::uint32_t>(n.start * 24000.0), 0x90, static_cast<std::uint8_t>(n.note), 100));
+        events.push_back(makeEvent(static_cast<std::uint32_t>((n.start + n.length) * 24000.0) - 1, 0x80, static_cast<std::uint8_t>(n.note), 0));
+    }
+    std::stable_sort(events.begin(), events.end(), [](const InputMidiEvent& a, const InputMidiEvent& b) { return a.frame < b.frame; });
+    TransportSnapshot transport;
+    transport.valid = true;
+    transport.playing = true;
+    transport.beatsPerBar = 4.0;
+    transport.beatType = 4.0;
+    transport.bpm = 120.0;
+    (void)processBlock(state, controls, transport, 192000, 48000.0, events.data(), static_cast<std::uint32_t>(events.size()));
+    transport.bar = 2.0;
+    (void)processBlock(state, controls, transport, 64, 48000.0, nullptr, 0);
+    assert(state.ready);
+    assert(state.playbackSegmentCount == 4);
+    return state;
+}
+
+Controls chordTestControls()
+{
+    Controls controls = defaultControls();
+    controls.pass_input = false;
+    controls.cycle_bars = 2;
+    controls.granularity = GRANULARITY_HALF_BAR;
+    return controls;
+}
+
+// v0.1, on these 80 melodies: 80 % of the beat notes were in the chord chosen (passing notes counted as much as
+// beat notes), 33 % of the beat notes had no chord note at or above them, root-position triads were opened by an
+// octave at Spread 0, and voices moved 1.9 st per change. v0.2: 93 %, 92 %, close triads, 1.2 st.
+void testChordsFitTheBeatNotesAndSitUnderTheMelody()
+{
+    const Controls controls = chordTestControls();
+    int beatNotes = 0, inChord = 0, clear = 0, moves = 0, motion = 0, bigMoves = 0, triads = 0, closeTriads = 0;
+    for (int progression = 0; progression < 8; ++progression) {
+        for (unsigned seed = 1; seed <= 10; ++seed) {
+            const std::vector<TestNote> melody = melodyOver(progression, seed);
+            const EngineState state = learnCycle(controls, melody);
+            for (int s = 0; s < 4; ++s) {
+                const ChordSlot& slot = state.playback[static_cast<std::size_t>(s)];
+                assert(slot.valid && slot.note_count > 0);
+                int mask = 0;
+                for (int i = 0; i < slot.note_count; ++i)
+                    mask |= 1 << (slot.notes[static_cast<std::size_t>(i)] % 12);
+                const int top = slot.notes[static_cast<std::size_t>(slot.note_count - 1)];
+                if (slot.note_count == 3) {
+                    ++triads;
+                    closeTriads += top - slot.notes[0] <= 10 ? 1 : 0;  // close, sus inversions included; opened ones span 16+
+                }
+                for (const TestNote& n : melody) {
+                    if (n.start < s * 2.0 || n.start >= s * 2.0 + 2.0 || std::fmod(n.start, 1.0) > 1e-9)
+                        continue;
+                    ++beatNotes;
+                    inChord += (mask >> (n.note % 12)) & 1;
+                    clear += n.note > top ? 1 : 0;
+                }
+                if (s > 0) {
+                    const ChordSlot& previous = state.playback[static_cast<std::size_t>(s - 1)];
+                    const int voices = std::min(slot.note_count, previous.note_count);
+                    for (int i = 0; i < voices; ++i) {
+                        const int move = std::abs(slot.notes[static_cast<std::size_t>(i)] - previous.notes[static_cast<std::size_t>(i)]);
+                        motion += move;
+                        bigMoves += move > 7 ? 1 : 0;
+                        ++moves;
+                    }
+                }
+            }
+        }
+    }
+    assert(inChord * 1000 >= beatNotes * 920);   // 597 of 640; 584 with held time unweighted, 512 with no metre
+    assert(clear * 100 >= beatNotes * 85);
+    assert(closeTriads == triads);
+    assert(motion * 10 <= moves * 15);   // at most 1.5 st a voice
+    assert(bigMoves == 0);
+}
+
+// Over a bass line the chords keep above it: v0.1 put a chord note at or under the bass's beat notes 37 % of the
+// time in the low register; v0.2 17 %.
+void testChordsSitOverABassLine()
+{
+    Controls controls = chordTestControls();
+    controls.reg = REGISTER_LOW;
+    int beatNotes = 0, under = 0;
+    for (int progression = 0; progression < 8; ++progression) {
+        for (unsigned seed = 1; seed <= 10; ++seed) {
+            const std::vector<TestNote> bass = bassOver(progression, seed);
+            const EngineState state = learnCycle(controls, bass);
+            for (int s = 0; s < 4; ++s) {
+                const ChordSlot& slot = state.playback[static_cast<std::size_t>(s)];
+                for (const TestNote& n : bass) {
+                    if (n.start < s * 2.0 || n.start >= s * 2.0 + 2.0 || std::fmod(n.start, 1.0) > 1e-9)
+                        continue;
+                    ++beatNotes;
+                    under += n.note < slot.notes[0] ? 1 : 0;
+                }
+            }
+        }
+    }
+    assert(under * 100 >= beatNotes * 75);
+}
+
+// Comp hits sit on the sixteenth grid (v0.1: 398 of 419 off it at Comp 1); low Comp keeps the downbeat, and higher
+// Comp still plays some (7 of 32 at 0.6, 20 of 64 at 1.0 here).
+void testCompHitsStayOnTheGrid()
+{
+    for (const float comp : {0.3f, 0.6f, 1.0f}) {
+        Controls controls = chordTestControls();
+        controls.comp = comp;
+        int hits = 0, offGrid = 0, downbeats = 0;
+        for (int progression = 0; progression < 8; ++progression) {
+            const std::vector<TestNote> melody = melodyOver(progression, 3);
+            const EngineState state = learnCycle(controls, melody);
+            for (int s = 0; s < 4; ++s) {
+                CompPlaybackState plan;
+                cadence_plan_segment_comp(&state.learnedCapture[static_cast<std::size_t>(s)], controls,
+                                          &state.playback[static_cast<std::size_t>(s)], s, s * 2.0, 2.0,
+                                          977u * static_cast<unsigned>(progression + 1) + static_cast<unsigned>(s), &plan);
+                for (int h = 0; h < plan.hit_count; ++h) {
+                    const double sixteenths = (plan.hits[static_cast<std::size_t>(h)].beat - s * 2.0) * 4.0;
+                    ++hits;
+                    offGrid += std::fabs(sixteenths - std::round(sixteenths)) > 1e-6 ? 1 : 0;
+                    downbeats += std::fabs(sixteenths) < 1e-6 ? 1 : 0;
+                }
+            }
+        }
+        assert(hits >= 32);
+        assert(offGrid == 0);
+        if (comp < 0.5f)
+            assert(downbeats == hits);
+        else
+            assert(downbeats > 0);   // the input's downbeat onsets answer on the downbeat, not a sixteenth late
+    }
+}
+
+void testClearedCaptureHasNoRegister()
+{
+    std::array<SegmentCapture, 2> capture {};
+    capture[0].low = 60;
+    capture[0].beat_high = 72;
+    cadence_clear_capture(capture.data(), 2);
+    assert(capture[0].low == -1 && capture[0].high == -1 && capture[0].beat_low == -1 && capture[0].beat_high == -1);
+}
+
 int main()
 {
     testConductorCcSet();
@@ -731,5 +948,9 @@ int main()
     testHarmonyChangeKeepsLearnedProgressionReady();
     testRestoredProgressionSurvivesVoicingChange();
     testArpeggioCanEmitSingleNotes();
+    testChordsFitTheBeatNotesAndSitUnderTheMelody();
+    testChordsSitOverABassLine();
+    testCompHitsStayOnTheGrid();
+    testClearedCaptureHasNoRegister();
     return 0;
 }

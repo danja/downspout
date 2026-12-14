@@ -25,6 +25,14 @@ introduced.
 back after a leap of a fourth or more and to keep going after a step. It applies in
 Counterpoint mode, not Bass Descend. Idea from [Subsequence](https://subsystem.co/subsequence).
 
+**v0.2** tightens the line without changing any controls. Notes now land on the
+grid, either with the input or answering half a beat (segment) after it, and
+embellishments keep at least a sixteenth clear of other notes. Each note is
+checked against the input notes actually sounding, so seconds and tritones fell
+from about a quarter of the notes to about 4 %, and parallel fifths and octaves
+are avoided. Which segments rest now depends on the input, and Counter, Follow
+and Syncopation steer the line more clearly. Strict fugue answering is unchanged.
+
 ### Conductor integration
 
 Set **Conductor** (0 = off, 1-16) to the channel Conductor uses (default 16). CC 21 drives Density, CC 22
