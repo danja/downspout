@@ -10,8 +10,6 @@
 namespace downspout::bassgen {
 namespace {
 
-constexpr int kMusicalGuideChannel = 1;
-
 [[nodiscard]] int clampi(int value, int minValue, int maxValue) {
     if (value < minValue) {
         return minValue;
@@ -66,12 +64,67 @@ void clearActiveNote(EngineState& state, BlockResult& result, std::uint32_t fram
         emitNoteOff(result, state, frame, state.activeNote);
         state.activeNote = -1;
     }
+    state.activeEventStep = -1;
     state.injectedNoteEndBoundary = -1;
 }
 
+// Slide: a deterministic share of the pattern's notes (by seed, generation and start step, so a larger
+// Slide keeps every slide of a smaller one) is held past its end into the next note, which then starts
+// before this one stops, so a mono synth glides (legato) instead of retriggering. A slide into the same
+// pitch is a tie. Applied at playback: the saved pattern is unchanged.
+[[nodiscard]] bool eventSlides(const EngineState& state, const NoteEvent& event) {
+    if (state.controls.slide <= 0.0005f || state.pattern.eventCount < 2) {
+        return false;
+    }
+    if (state.controls.slide >= 0.9995f) {
+        return true;
+    }
+    std::uint32_t value = state.controls.seed;
+    value ^= static_cast<std::uint32_t>(state.pattern.generationSerial + 17) * 2654435761u;
+    value ^= static_cast<std::uint32_t>(event.startStep + 101) * 2246822519u;
+    value ^= value >> 15;
+    value *= 2246822519u;
+    value ^= value >> 13;
+    value *= 3266489917u;
+    value ^= value >> 16;
+    return (value % 10000u) < static_cast<std::uint32_t>(state.controls.slide * 10000.0f);
+}
+
+// A pattern note as played: shifted by key follow.
+[[nodiscard]] int playedNote(const EngineState& state, const int patternNote) {
+    return clampi(patternNote + (state.controls.keyFollow ? state.keyTranspose : 0), 0, 127);
+}
+
+[[nodiscard]] bool activeNoteSlides(const EngineState& state) {
+    if (state.activeNote < 0 || state.activeEventStep < 0) {
+        return false;
+    }
+    const NoteEvent* event = findEventStartingAt(state.pattern, state.activeEventStep);
+    return event != nullptr && eventSlides(state, *event);
+}
+
+// The pattern event that should be sounding at a position: the event covering it, or a sliding event held
+// over the gap to the next note (the latest event started, wrapping to the previous loop's last event).
+[[nodiscard]] const NoteEvent* soundingEventAt(const EngineState& state, const double localStep) {
+    if (!state.patternValid) {
+        return nullptr;
+    }
+    const NoteEvent* covering = findActiveEvent(state.pattern, localStep);
+    if (covering != nullptr || state.controls.slide <= 0.0005f || state.pattern.eventCount < 2) {
+        return covering;
+    }
+    const NoteEvent* latest = &state.pattern.events[state.pattern.eventCount - 1];
+    for (int index = 0; index < state.pattern.eventCount; ++index) {
+        if (static_cast<double>(state.pattern.events[index].startStep) <= localStep) {
+            latest = &state.pattern.events[index];
+        }
+    }
+    return eventSlides(state, *latest) ? latest : nullptr;
+}
+
 void syncNoteStateToPosition(EngineState& state, BlockResult& result, double localStepPos) {
-    const NoteEvent* event = state.patternValid ? findActiveEvent(state.pattern, localStepPos) : nullptr;
-    const int shouldNote = event ? event->note : -1;
+    const NoteEvent* event = soundingEventAt(state, localStepPos);
+    const int shouldNote = event ? playedNote(state, event->note) : -1;
     if (state.activeNote >= 0 && state.activeNote != shouldNote) {
         emitNoteOff(result, state, 0, state.activeNote);
         state.activeNote = -1;
@@ -80,11 +133,30 @@ void syncNoteStateToPosition(EngineState& state, BlockResult& result, double loc
         emitNoteOn(result, state, 0, shouldNote, event->velocity);
         state.activeNote = shouldNote;
     }
+    state.activeEventStep = event != nullptr && state.activeNote >= 0 ? event->startStep : -1;
+}
+
+// Swing delays every odd step boundary by `delay` steps (0 to half a step). These map a transport position
+// in steps to the pattern grid and back, so a restart inside a swung step sees the step it is really in.
+[[nodiscard]] double swungBoundary(const std::int64_t boundary, const double delay) {
+    return static_cast<double>(boundary) + ((boundary & 1) != 0 ? delay : 0.0);
+}
+
+[[nodiscard]] double gridPositionFromSwung(const double position, const double delay) {
+    if (delay <= 0.0) {
+        return position;
+    }
+    const double pairStart = std::floor(position * 0.5) * 2.0;
+    const double inPair = position - pairStart;
+    return inPair < 1.0 + delay ? pairStart + inPair / (1.0 + delay)
+                                : pairStart + 1.0 + (inPair - 1.0 - delay) / (1.0 - delay);
 }
 
 void resetTransportState(EngineState& state) {
     state.wasPlaying = false;
     state.lastTransportStep = -1;
+    state.hasProcessedBoundary = false;
+    state.expectedTransportBeat = -1.0;
     state.inputTriggerPending = false;
     state.inputTriggerVelocity = 0;
     state.injectedNoteEndBoundary = -1;
@@ -114,6 +186,7 @@ void handleTransportRestart(EngineState& state, BlockResult& result, double absS
 
 struct PatternUpdateResult {
     bool regenerated = false;
+    bool controlDriven = false;   // refit from moved controls (same generation), not a new pattern
 };
 
 PatternUpdateResult updatePatternIfNeeded(EngineState& state,
@@ -129,11 +202,20 @@ PatternUpdateResult updatePatternIfNeeded(EngineState& state,
 
     state.controls = fresh;
 
-    if (!state.patternValid || paramsChanged || triggerNew || meterChanged) {
+    if (!state.patternValid || triggerNew) {
         regeneratePattern(state.pattern, state.controls, targetMeter, true, true);
         state.patternValid = true;
         resetVariationProgress(state.variation);
         result.regenerated = true;
+    } else if (paramsChanged || meterChanged) {
+        // Same generation, new controls: deterministic, so turning a control back restores the line. A Notes or
+        // Rhythm press in the same block still draws a new generation.
+        const bool actionPressed = triggerRhythm || triggerNotes;
+        regeneratePattern(state.pattern, state.controls, targetMeter, true, true, actionPressed);
+        state.patternValid = true;
+        resetVariationProgress(state.variation);
+        result.regenerated = true;
+        result.controlDriven = !actionPressed;
     } else if (triggerRhythm) {
         regeneratePattern(state.pattern, state.controls, targetMeter, true, false);
         resetVariationProgress(state.variation);
@@ -152,6 +234,11 @@ PatternUpdateResult updatePatternIfNeeded(EngineState& state,
 
 [[nodiscard]] bool isNoteOn(const InputMidiEvent& event) {
     return event.size >= 3 && (event.data[0] & 0xf0u) == 0x90u && event.data[2] > 0;
+}
+
+[[nodiscard]] bool isNoteOff(const InputMidiEvent& event) {
+    return event.size >= 3 &&
+        ((event.data[0] & 0xf0u) == 0x80u || ((event.data[0] & 0xf0u) == 0x90u && event.data[2] == 0));
 }
 
 [[nodiscard]] int midiChannel(const InputMidiEvent& event) {
@@ -221,8 +308,36 @@ PatternUpdateResult updatePatternIfNeeded(EngineState& state,
     return direct;
 }
 
+// Key follow: the pattern is transposed so Root follows the lowest note held on the guide channel, into
+// -5..+6 semitones so the line stays in its register. Released notes leave the last key latched.
+void updateKeyFollow(EngineState& state, const InputMidiEvent& event) {
+    const int note = clampi(midiNote(event), 0, 127);
+    if (isNoteOn(event)) {
+        state.guideHeld[static_cast<std::size_t>(note)] = true;
+    } else if (isNoteOff(event)) {
+        state.guideHeld[static_cast<std::size_t>(note)] = false;
+    } else {
+        return;
+    }
+    for (int lowest = 0; lowest < 128; ++lowest) {
+        if (state.guideHeld[static_cast<std::size_t>(lowest)]) {
+            int shift = ((lowest - state.controls.rootNote) % 12 + 12) % 12;
+            state.keyTranspose = shift > 6 ? shift - 12 : shift;
+            return;
+        }
+    }
+}
+
 void consumeInputMidi(EngineState& state, const InputMidiEvent& event) {
-    if (isNoteOn(event) && midiChannel(event) == kMusicalGuideChannel) {
+    const bool onGuideChannel = state.controls.guideChannel > 0 && event.size >= 1 &&
+        midiChannel(event) == state.controls.guideChannel;
+    if (onGuideChannel && state.controls.keyFollow) {
+        updateKeyFollow(state, event);
+    }
+    if (std::fabs(state.controls.followDodge) <= 0.001f) {
+        return;   // Follow/Dodge off: input only steers key follow
+    }
+    if (isNoteOn(event) && onGuideChannel) {
         state.inputTriggerPending = true;
         state.inputTriggerVelocity = clampi(static_cast<int>(event.data[2]), 1, 127);
         state.inputTriggerNote = clampi(midiNote(event), 0, 127);
@@ -294,7 +409,7 @@ void consumeInputUntil(EngineState& state,
     generated.durationSteps = std::max(1, static_cast<int>(std::lround(
         static_cast<float>(std::max(1, state.pattern.stepsPerBeat)) * std::max(0.1f, state.controls.hold))));
     if (closest) {
-        generated.note = closest->note;
+        generated.note = playedNote(state, closest->note);
         generated.velocity = closest->velocity;
     } else {
         generated.note = clampi(state.controls.rootNote + registerOffset(state.controls.reg), 0, 127);
@@ -329,12 +444,10 @@ void consumeInputUntil(EngineState& state,
 void processBoundary(EngineState& state,
                      BlockResult& result,
                      std::uint32_t nframes,
-                     double absStepsStart,
-                     double absStepsEnd,
+                     std::uint32_t frame,
                      std::int64_t boundary,
                      const ::downspout::Meter& meter,
                      double beatsPerBar) {
-    const std::uint32_t frame = frameForBoundary(absStepsStart, absStepsEnd, nframes, boundary);
     const int localStep = localStepForBoundary(state.pattern, boundary);
     const bool matchedInput = state.inputTriggerPending;
     state.inputTriggerPending = false;
@@ -347,7 +460,7 @@ void processBoundary(EngineState& state,
         clearActiveNote(state, result, frame);
     }
 
-    if (anyEventEndsAt(state.pattern, localStep)) {
+    if (anyEventEndsAt(state.pattern, localStep) && !activeNoteSlides(state)) {
         clearActiveNote(state, result, frame);
     }
 
@@ -358,8 +471,8 @@ void processBoundary(EngineState& state,
             clampi(static_cast<int>(frame) + kSafetyGapSamples, 0, static_cast<int>(nframes) - 1));
         const bool dodge = matchedInput && state.controls.followDodge < -0.001f &&
             chancePasses(state, localStep, responseAmount);
-        clearActiveNote(state, result, frame);
         if (dodge) {
+            clearActiveNote(state, result, frame);
             return;
         }
         int velocity = startEvent->velocity;
@@ -368,8 +481,25 @@ void processBoundary(EngineState& state,
                                   static_cast<int>(std::lround(responseAmount * 16.0f)),
                               1, 127);
         }
-        emitNoteOn(result, state, onFrame, startEvent->note, velocity);
-        state.activeNote = startEvent->note;
+        const int note = playedNote(state, startEvent->note);
+        if (activeNoteSlides(state)) {
+            state.injectedNoteEndBoundary = -1;
+            if (state.activeNote != note) {
+                // Legato: the new note starts before the held one stops.
+                const int previous = state.activeNote;
+                emitNoteOn(result, state, onFrame, note, velocity);
+                emitNoteOff(result, state,
+                            static_cast<std::uint32_t>(clampi(static_cast<int>(onFrame) + 1, 0, static_cast<int>(nframes) - 1)),
+                            previous);
+                state.activeNote = note;
+            }
+            state.activeEventStep = startEvent->startStep;   // a slide into the same pitch is a tie
+            return;
+        }
+        clearActiveNote(state, result, frame);
+        emitNoteOn(result, state, onFrame, note, velocity);
+        state.activeNote = note;
+        state.activeEventStep = startEvent->startStep;
     } else if (matchedInput && state.controls.followDodge > 0.001f &&
                chancePasses(state, localStep, responseAmount)) {
         const NoteEvent followEvent = noteForFollowStep(state, localStep);
@@ -386,6 +516,9 @@ void processBoundary(EngineState& state,
 
 void activate(EngineState& state, const Controls& controls) {
     state.activeNote = -1;
+    state.activeEventStep = -1;
+    state.keyTranspose = 0;
+    state.guideHeld.fill(false);
     resetTransportState(state);
     state.controls = clampControls(controls);
     state.previousControls = state.controls;
@@ -396,8 +529,32 @@ void activate(EngineState& state, const Controls& controls) {
     }
 }
 
+strip::Cells stripCells(const EngineState& state) {
+    strip::Cells cells {};
+    if (!state.patternValid) {
+        return cells;
+    }
+    const int steps = clampi(state.pattern.patternSteps, 0, kMaxPatternSteps);
+    for (int step = 0; step < steps; ++step) {
+        const NoteEvent* event = soundingEventAt(state, static_cast<double>(step) + 0.5);
+        if (event != nullptr) {
+            cells[static_cast<std::size_t>(step)] = strip::makeCell(playedNote(state, event->note), event->startStep == step);
+        }
+    }
+    return cells;
+}
+
+int playingStep(const EngineState& state) {
+    if (!state.wasPlaying || !state.hasProcessedBoundary || state.pattern.patternSteps <= 0) {
+        return -1;
+    }
+    const std::int64_t steps = state.pattern.patternSteps;
+    return static_cast<int>(((state.lastProcessedBoundary % steps) + steps) % steps);
+}
+
 void deactivate(EngineState& state) {
     state.activeNote = -1;
+    state.activeEventStep = -1;
     resetTransportState(state);
 }
 
@@ -429,12 +586,20 @@ BlockResult processBlock(EngineState& state,
         state.inputTriggerVelocity = 0;
         state.inputTriggerNote = -1;
         state.inputTriggerMusicalGuide = false;
-        midiEvents = nullptr;
-        midiEventCount = 0;
+    }
+    if (!state.controls.keyFollow) {
+        state.guideHeld.fill(false);
     }
 
     const bool playing = transport.valid && transport.playing && transport.bpm > 0.0 && transport.beatsPerBar > 0.0;
     if (!playing || !state.patternValid) {
+        // Key follow listens while stopped, so a key set before Play is the key the line starts in.
+        for (std::uint32_t i = 0; midiEvents != nullptr && state.controls.keyFollow && i < midiEventCount; ++i) {
+            if (state.controls.guideChannel > 0 && midiEvents[i].size >= 1 &&
+                midiChannel(midiEvents[i]) == state.controls.guideChannel) {
+                updateKeyFollow(state, midiEvents[i]);
+            }
+        }
         handleStoppedTransport(state, result);
         return result;
     }
@@ -448,27 +613,59 @@ BlockResult processBlock(EngineState& state,
     const double absStepsEnd = (absBeatsStart + absBeatsStep) * static_cast<double>(stepsPerBeat);
     const std::int64_t startStepFloor = static_cast<std::int64_t>(std::floor(absStepsStart + 1e-9));
     std::uint32_t inputIndex = 0;
+    // Swing pairs the steps of a straight grid (1/8: 2 steps a beat, 1/16: 4). Quarters have no off-step
+    // inside the beat, and the triplet grids (3 and 6 a beat) already swing.
+    const bool straightGrid = stepsPerBeat == 2 || stepsPerBeat == 4;
+    const double swingDelay =
+        state.controls.swing > 0.0005f && straightGrid ? 0.5 * static_cast<double>(state.controls.swing) : 0.0;
+    const double gridStart = gridPositionFromSwung(absStepsStart, swingDelay);
 
-    const bool restart = transportRestartDetected(state.wasPlaying, state.lastTransportStep, startStepFloor);
+    // A seek (forward as well as back) breaks the transport's continuity by more than half a step: resync
+    // as on a restart, so the note at the new position sounds and the one before it stops.
+    const double transportBeat = transport.bar * transport.beatsPerBar + transport.barBeat;
+    const bool seeked = state.expectedTransportBeat >= 0.0 &&
+        std::fabs(transportBeat - state.expectedTransportBeat) > 0.5 / static_cast<double>(stepsPerBeat);
+    state.expectedTransportBeat = transportBeat + absBeatsStep;
+    const bool restart = seeked || transportRestartDetected(state.wasPlaying, state.lastTransportStep, startStepFloor);
     if (restart) {
         consumeInputUntil(state, midiEvents, midiEventCount, inputIndex, 0);
-        handleTransportRestart(state, result, absStepsStart);
+        handleTransportRestart(state, result, gridStart);
+        // The resync covers the grid step the transport is in; the next boundary to play is the one after.
+        state.lastProcessedBoundary = static_cast<std::int64_t>(std::floor(gridStart + 1e-9));
+        state.hasProcessedBoundary = true;
+    } else if (patternUpdate.controlDriven) {
+        // A moved control (an Accent or Hold sweep, a conductor CC) leaves a note that should still be
+        // sounding alone; only a different pitch, or a note that should have ended, is resynced.
+        const double localStep = localStepFromAbsolute(state.pattern, gridStart);
+        syncNoteStateToPosition(state, result, localStep);
     } else if (patternUpdate.regenerated) {
         clearActiveNote(state, result, 0);
-        const double localStep = localStepFromAbsolute(state.pattern, absStepsStart);
+        const double localStep = localStepFromAbsolute(state.pattern, gridStart);
         syncNoteStateToPosition(state, result, localStep);
     }
 
     state.wasPlaying = true;
     state.lastTransportStep = startStepFloor;
 
+    // The first boundary not yet reached: under swing an odd step can still be ahead of the block start.
     std::int64_t boundary = static_cast<std::int64_t>(std::floor(absStepsStart)) + 1;
-    const std::int64_t boundaryEnd = static_cast<std::int64_t>(std::floor(absStepsEnd + 1e-9));
+    if (swungBoundary(boundary - 1, swingDelay) > absStepsStart) {
+        boundary -= 1;
+    }
+    // Continue from the last boundary handled: never play one twice (a block edge on a step, see
+    // lastProcessedBoundary), and play one that was skipped (a position that rounded across a step, or a
+    // swing that was reduced past it) late rather than lose it. A larger jump forward starts afresh.
+    if (state.hasProcessedBoundary && state.lastProcessedBoundary >= boundary - 2) {
+        boundary = state.lastProcessedBoundary + 1;
+    }
 
-    while (boundary <= boundaryEnd) {
-        const std::uint32_t frame = frameForBoundary(absStepsStart, absStepsEnd, nframes, boundary);
+    while (swungBoundary(boundary, swingDelay) <= absStepsEnd + 1e-9) {
+        const std::uint32_t frame =
+            frameForPosition(absStepsStart, absStepsEnd, nframes, swungBoundary(boundary, swingDelay));
         consumeInputUntil(state, midiEvents, midiEventCount, inputIndex, frame);
-        processBoundary(state, result, nframes, absStepsStart, absStepsEnd, boundary, targetMeter, transport.beatsPerBar);
+        processBoundary(state, result, nframes, frame, boundary, targetMeter, transport.beatsPerBar);
+        state.lastProcessedBoundary = boundary;
+        state.hasProcessedBoundary = true;
         boundary += 1;
     }
     consumeInputUntil(state, midiEvents, midiEventCount, inputIndex, nframes - 1);

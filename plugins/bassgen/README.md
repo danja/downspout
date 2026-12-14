@@ -13,6 +13,27 @@ effectively `4/4`. It also now exposes explicit style modes:
 so notes land after the beat; 0.5 puts a downbeat note on the eighth-note
 offbeat. It does not regenerate the pattern.
 
+`Swing` (0–100 %, default 0, appended) delays every odd step of a straight 1/8
+or 1/16 grid by up to half a step: about 67 % is a triplet shuffle, 100 % a
+dotted (3:1) feel. Quarter and triplet subdivisions are not swung. `Slide`
+(0–100 %, default 0, appended) holds that share of notes into the next note:
+the new note-on is sent before the old note-off, so a mono synth with legato or
+portamento glides, and a slide into the same pitch is a tie. Which notes slide
+is fixed per pattern (a larger Slide keeps the slides of a smaller one). Both
+act at playback and never regenerate or change the saved pattern.
+
+Moving a shaping control (Root, Scale, Genre, Style, Length, Subdivision,
+Density, Register, Hold, Accent, Color, Seed) or the host meter re-fits the
+*same* generation rather than drawing a new one, so the pattern is a function
+of the controls and the generation: a control moved and moved back gives the
+same line again. Accent changes only velocities and Hold only durations (the
+onsets and notes stay); Color keeps the rhythm except in Moroder, whose pulse
+uses it; Density draws a new rhythm. A note that is still meant to sound is
+not retriggered when a control moves, so Accent/Density automation and the
+Conductor CCs are smooth. `New`, `Notes`, `Rhythm` and `Vary` draw new
+material. With Vary on, a control move re-fits the latest generation, which is
+not the same as the mutated line playing.
+
 The DPF wrapper accepts incoming MIDI as context. The `Follow/Dodge` control
 can make bass notes more likely on incoming drum/bass hits or suppress bass
 notes on those beats. `Input Match` chooses whether input must match one exact
@@ -21,9 +42,57 @@ scales how strongly that input affects follow/dodge probability and, in channel
 or any-note matching, how far injected follow notes are pulled toward a
 companion interval above the incoming guide pitch.
 Channel 10 keeps the exact listen-note trigger behavior used for drum-style
-hits. Channel 1 note-ons are also accepted as musical guides: when follow
-injection happens, their pitch steers the injected note toward a related
-bass-register pitch instead of acting only as a trigger. Incoming note velocity
+hits. Note-ons on the `Guide Ch` (appended, 0 = Off, default 1, which is the
+fixed channel earlier versions used) are also accepted as musical guides: when
+follow injection happens, their pitch steers the injected note toward a related
+bass-register pitch instead of acting only as a trigger. Set `Guide Ch` to Off
+so a keyboard on channel 1 does not steer the line.
+
+`Key Follow` (appended, default Off) transposes the line so `Root` follows the
+lowest note held on the guide channel, by -5..+6 semitones so it stays in its
+register: play a chord track's roots on that channel and the bass changes key
+with it. A change takes effect from the next note (a sounding note is never
+bent), a released note leaves the key latched, and a key played while the
+transport is stopped is the key the line starts in. Key Follow works with
+Follow/Dodge off; the read-only `Key Shift` output reports the shift.
+
+`Repeat` (appended: Auto, Off, 1 bar, 2 bars; default Auto) makes riffs: later
+cells copy the first cell's rhythm and, in the riff genres (Techno, Acid, House,
+Electro, Dub, Ambient, Funk, Sabbath, Rock), its notes and velocities. The
+pattern's last beat is a turnaround: its off-steps are drawn again (busier),
+it always has a pickup half a beat before the loop point, and the last note
+leads back to the root from a fifth below, a step above or the seventh below.
+Auto repeats one bar for Techno, Acid, Electro, Dub and Sabbath, two bars for
+House, Funk, Rock and Ambient, and nothing for Jazz, Fugue, Moroder and the
+directional genres, which shape the whole pattern. A pattern no longer than the
+cell is unchanged. With Repeat, New rhythm keeps the first cell's notes.
+
+The riff genres' note tables name seven-note functions (root, fifth, seventh,
+octave). In scales with another number of notes (pentatonic, blues, bebop, whole
+tone, diminished) each function maps to the nearest scale tone, so strong beats
+keep the root and fifth (measured: pentatonic 52 % to 82 % of strong-beat notes
+on the root or fifth, the same as seven-note scales). Seven-note scales are
+unchanged. House adds off-step octave jumps and Electro octaves and the seventh.
+
+`Randomise` (panel button) sets a new sound from `randomiseControls()`
+(`include/bassgen_randomise.hpp`): Genre, Scale (mostly common bass scales),
+Density, Hold, Accent, Color, Seed, Swing and Slide within musical ranges, and
+Repeat back to Auto. It leaves the song's settings alone: Root, Length,
+Register, Step grid, Style, Offset, Vary, output channel and MIDI input. Each
+changed control is sent as an ordinary parameter change.
+
+Lines drawn before this version play as saved; a control move or New now
+draws with these rules.
+
+Conductor CC changes (Density, Accent, Vary, Color, New) are reported to the
+host as ordinary parameter changes, so the panel, host automation lanes and a
+saved project show what is playing.
+
+The panel's pattern strip shows what the line plays at each step (slides and
+key follow included) with the playing step highlighted. It is carried by
+read-only outputs: `Play Step`, `Strip Layout` and `Strip 1`..`Strip 64` (three
+steps packed per value, see `include/bassgen_strip.hpp`). A seek forward or back
+resyncs the line like a restart. Incoming note velocity
 blends into emitted velocity when Follow/Dodge matches the input, both for
 injected notes and at matched pattern-note boundaries; unmatched notes keep
 their pattern velocity.

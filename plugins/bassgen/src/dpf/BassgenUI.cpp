@@ -1,18 +1,23 @@
-#include "DistrhoUI.hpp"
-#include "downspout/look_and_feel.hpp"
+#include "downspout/dpf/MagnetoKit.hpp"
+
+#include "bassgen_randomise.hpp"
+#include "bassgen_selector_map.hpp"
+#include "bassgen_strip.hpp"
 
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstdio>
 #include <cstring>
 #include <string>
 
 START_NAMESPACE_DISTRHO
 
-namespace laf = downspout::laf;
+namespace strip = downspout::bassgen::strip;
 
 namespace {
 
+// Must match BassgenPlugin.cpp.
 enum ParameterIndex : uint32_t {
     kParamRootNote = 0,
     kParamScale,
@@ -39,57 +44,84 @@ enum ParameterIndex : uint32_t {
     kParamConductorChannel,
     kParamOffset,
     kParamConductorScene,
+    kParamSwing,
+    kParamSlide,
+    kParamGuideChannel,
+    kParamKeyFollow,
+    kParamRepeat,
+    kParamKeyShift,
+    kParamPlayStep,
+    kParamStripLayout,
+    kParamStrip0,
+    kParamStripLast = kParamStrip0 + strip::kValueCount - 1,
     kParameterCount
 };
 
-struct Rect {
-    float x = 0.0f;
-    float y = 0.0f;
-    float w = 0.0f;
-    float h = 0.0f;
+constexpr kit::Accent kPatternAccent {120, 126, 170};  // slate violet
+constexpr kit::Accent kLineAccent {198, 120, 64};      // copper
+constexpr kit::Accent kFeelAccent {94, 158, 112};      // leaf green
+constexpr kit::Accent kInputAccent {92, 140, 156};     // cold steel
 
-    [[nodiscard]] bool contains(float px, float py) const noexcept
+constexpr int kActionNew = 1;
+constexpr int kActionNotes = 2;
+constexpr int kActionRhythm = 3;
+constexpr int kActionDice = 4;
+constexpr int kActionRandomise = 5;
+
+constexpr int kMaxCounter = 1048576;
+
+struct Tables {
+    std::array<kit::Range, kParameterCount> ranges {};
+    std::array<float, kParameterCount> defaults {};
+    Tables()
     {
-        return px >= x && px <= (x + w) && py >= y && py <= (y + h);
+        const auto set = [this](const uint32_t i, const float lo, const float hi, const bool integer, const float def) {
+            ranges[i] = {lo, hi, integer};
+            defaults[i] = def;
+        };
+        set(kParamRootNote, 0.0f, 127.0f, true, 36.0f);
+        set(kParamScale, 0.0f, 22.0f, true, 2.0f);
+        set(kParamGenre, 0.0f, 15.0f, true, 0.0f);
+        set(kParamStyleMode, 0.0f, 5.0f, true, 0.0f);
+        set(kParamChannel, 1.0f, 16.0f, true, 1.0f);
+        set(kParamLengthBeats, 8.0f, 32.0f, true, 16.0f);
+        set(kParamSubdivision, 0.0f, 4.0f, true, 1.0f);
+        set(kParamDensity, 0.0f, 1.0f, false, 0.45f);
+        set(kParamRegister, 0.0f, 3.0f, true, 1.0f);
+        set(kParamHold, 0.0f, 1.0f, false, 0.35f);
+        set(kParamAccent, 0.0f, 1.0f, false, 0.45f);
+        set(kParamSeed, 1.0f, 65535.0f, true, 1.0f);
+        set(kParamVary, 0.0f, 100.0f, true, 0.0f);
+        set(kParamActionNew, 0.0f, static_cast<float>(kMaxCounter), true, 0.0f);
+        set(kParamActionNotes, 0.0f, static_cast<float>(kMaxCounter), true, 0.0f);
+        set(kParamActionRhythm, 0.0f, static_cast<float>(kMaxCounter), true, 0.0f);
+        set(kParamFollowDodge, -100.0f, 100.0f, true, 0.0f);
+        set(kParamListenChannel, 1.0f, 16.0f, true, 10.0f);
+        set(kParamListenNote, 0.0f, 127.0f, true, 36.0f);
+        set(kParamColor, 0.0f, 1.0f, false, 0.5f);
+        set(kParamInputMatchMode, 0.0f, 2.0f, true, 0.0f);
+        set(kParamInputSensitivity, 0.0f, 100.0f, true, 100.0f);
+        set(kParamConductorChannel, 0.0f, 16.0f, true, 0.0f);
+        set(kParamOffset, 0.0f, 1.0f, false, 0.0f);
+        set(kParamConductorScene, 0.0f, 1.0f, true, 0.0f);
+        set(kParamSwing, 0.0f, 100.0f, true, 0.0f);
+        set(kParamSlide, 0.0f, 100.0f, true, 0.0f);
+        set(kParamGuideChannel, 0.0f, 16.0f, true, 1.0f);
+        set(kParamKeyFollow, 0.0f, 1.0f, true, 0.0f);
+        set(kParamRepeat, 0.0f, 3.0f, true, 0.0f);
+        set(kParamKeyShift, -5.0f, 6.0f, true, 0.0f);
+        set(kParamPlayStep, -1.0f, 191.0f, true, -1.0f);
+        set(kParamStripLayout, 0.0f, strip::kMaxLayoutValue, true, 0.0f);
+        for (uint32_t i = kParamStrip0; i <= kParamStripLast; ++i)
+            set(i, 0.0f, strip::kMaxPackedValue, true, 0.0f);
     }
 };
 
-struct SliderDef {
-    uint32_t index;
-    const char* label;
-    float min;
-    float max;
-    bool integer;
-};
-
-struct SelectorDef {
-    uint32_t index;
-    const char* label;
-    const char* const* items;
-    int count;
-};
-
-struct ButtonDef {
-    uint32_t index;
-    const char* label;
-};
-
-constexpr SliderDef kSliders[] = {
-    {kParamRootNote, "Root", 0.0f, 127.0f, true},
-    {kParamLengthBeats, "Length", 8.0f, 32.0f, true},
-    {kParamDensity, "Density", 0.0f, 1.0f, false},
-    {kParamRegister, "Register", 0.0f, 3.0f, true},
-    {kParamHold, "Hold", 0.0f, 1.0f, false},
-    {kParamAccent, "Accent", 0.0f, 1.0f, false},
-    {kParamColor, "Color", 0.0f, 1.0f, false},
-    {kParamSeed, "Seed", 1.0f, 65535.0f, true},
-    {kParamVary, "Vary", 0.0f, 100.0f, true},
-    {kParamFollowDodge, "Follow/Dodge", -100.0f, 100.0f, true},
-    {kParamInputSensitivity, "Follow Sens", 0.0f, 100.0f, true},
-    {kParamListenChannel, "Follow Ch", 1.0f, 16.0f, true},
-    {kParamListenNote, "Follow Note", 0.0f, 127.0f, true},
-    {kParamOffset, "Offset", 0.0f, 1.0f, false},
-};
+const Tables& tables()
+{
+    static const Tables t;
+    return t;
+}
 
 constexpr const char* kScaleNames[] = {
     "Major", "Ionian #5", "Minor", "Harm Minor", "Mel Minor",
@@ -97,714 +129,623 @@ constexpr const char* kScaleNames[] = {
     "Phryg Dom", "Neo Major", "Neo Minor",
     "Pent Major", "Pent Minor", "Blues",
     "Whole Tone", "Altered", "Half-Whole Dim",
-    "Whole-Half Dim", "Bebop Dom", "Bebop Major", "Bebop Minor"
-};
-
+    "Whole-Half Dim", "Bebop Dom", "Bebop Major", "Bebop Minor"};
 constexpr const char* kGenreNames[] = {
-    "Techno", "Acid", "House", "Electro", "Dub", "Ambient", "Funk", "Sabbath", "Jazz", "Fugue", "Rock", "Moroder", "Descending", "Descend/bar", "Ascending", "Ascend/bar"
-};
+    "Techno", "Acid", "House", "Electro", "Dub", "Ambient", "Funk", "Sabbath",
+    "Jazz", "Fugue", "Rock", "Moroder", "Descending", "Descend/bar", "Ascending", "Ascend/bar"};
+constexpr const char* kStyleNames[] = {"Auto", "Straight", "Reel", "Waltz", "Jig", "Slip Jig"};
+constexpr const char* kSubdivisionNames[] = {"1/8", "1/16", "1/16 triplet", "1/4", "1/4 triplet"};
+constexpr const char* kMatchNames[] = {"Exact note", "Whole channel", "Any note"};
+constexpr const char* kOffOn[] = {"Off", "On"};
+constexpr const char* kRepeatNames[] = {"Auto", "Off", "1 bar", "2 bars"};
 
-constexpr const char* kStyleNames[] = {
-    "Auto", "Straight", "Reel", "Waltz", "Jig", "Slip Jig"
-};
-
-constexpr const char* kSubdivisionNames[] = {
-    "1/8", "1/16", "1/16T", "1/4", "1/4T"
-};
-
-constexpr const char* kChannelNames[] = {
-    "1", "2", "3", "4", "5", "6", "7", "8",
-    "9", "10", "11", "12", "13", "14", "15", "16"
-};
-
-constexpr const char* kInputMatchNames[] = {
-    "Exact", "Channel", "Any"
-};
-
-constexpr const char* kConductorChNames[] = {
-    "Off",
-    "1", "2", "3", "4", "5", "6", "7", "8",
-    "9", "10", "11", "12", "13", "14", "15", "16"
-};
-
-constexpr const char* kOffOnNames[] = {"Off", "On"};
-
-constexpr SelectorDef kSelectors[] = {
-    {kParamScale, "Scale", kScaleNames, 23},
-    {kParamGenre, "Genre", kGenreNames, 16},
-    {kParamStyleMode, "Style", kStyleNames, 6},
-    {kParamSubdivision, "Subdivision", kSubdivisionNames, 5},
-    {kParamChannel, "Channel", kChannelNames, 16},
-    {kParamInputMatchMode, "Follow Mode", kInputMatchNames, 3},
-    {kParamConductorChannel, "Conductor Ch", kConductorChNames, 17},
-    {kParamConductorScene, "Scene map (CC 20)", kOffOnNames, 2},
-};
-
-constexpr ButtonDef kButtons[] = {
-    {kParamActionNew, "New"},
-    {kParamActionNotes, "Notes"},
-    {kParamActionRhythm, "Rhythm"},
-};
-
-[[nodiscard]] float clampf(float value, float minValue, float maxValue)
-{
-    return std::max(minValue, std::min(value, maxValue));
-}
-
-[[nodiscard]] int clampi(int value, int minValue, int maxValue)
-{
-    return std::max(minValue, std::min(value, maxValue));
-}
-
-[[nodiscard]] const char* noteName(int value)
+const char* pitchClassName(const int pc)
 {
     static constexpr const char* kNames[] = {"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"};
-    return kNames[(value % 12 + 12) % 12];
+    return kNames[(pc % 12 + 12) % 12];
 }
 
-[[nodiscard]] std::string formatSliderValue(uint32_t index, float value)
+std::string noteName(const int midi)
 {
-    char buf[64];
-    switch (index) {
-    case kParamRootNote: {
-        const int midi = static_cast<int>(std::lround(value));
-        const int octave = midi / 12 - 1;
-        std::snprintf(buf, sizeof(buf), "%s%d (%d)", noteName(midi), octave, midi);
-        return buf;
-    }
-    case kParamListenNote: {
-        const int midi = static_cast<int>(std::lround(value));
-        const int octave = midi / 12 - 1;
-        std::snprintf(buf, sizeof(buf), "%s%d", noteName(midi), octave);
-        return buf;
-    }
-    case kParamFollowDodge:
-        if (std::fabs(value) < 0.5f) {
-            return "Off";
-        }
-        std::snprintf(buf, sizeof(buf), "%s %d", value > 0.0f ? "Follow" : "Dodge",
-                      static_cast<int>(std::lround(std::fabs(value))));
-        return buf;
-    case kParamOffset:
-        std::snprintf(buf, sizeof(buf), "%.2f beat", value);
-        return buf;
-    case kParamDensity:
-    case kParamHold:
-    case kParamAccent:
-    case kParamColor:
-    case kParamInputSensitivity:
-        std::snprintf(buf, sizeof(buf), "%.2f", value);
-        return buf;
-    default:
-        std::snprintf(buf, sizeof(buf), "%d", static_cast<int>(std::lround(value)));
-        return buf;
-    }
+    char buffer[16];
+    std::snprintf(buffer, sizeof(buffer), "%s%d", pitchClassName(midi), midi / 12 - 1);
+    return buffer;
 }
 
 }  // namespace
 
-class BassgenUI : public UI
-{
+class BassgenUI : public MagnetoUI {
 public:
-    BassgenUI()
-        : UI(DISTRHO_UI_DEFAULT_WIDTH, DISTRHO_UI_DEFAULT_HEIGHT)
-    {
-        values_.fill(0.0f);
-
-       #ifdef DGL_NO_SHARED_RESOURCES
-        createFontFromFile("sans", "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf");
-       #else
-        loadSharedResources();
-       #endif
-
-        values_[kParamRootNote] = 36.0f;
-        values_[kParamLengthBeats] = 16.0f;
-        values_[kParamStyleMode] = 0.0f;
-        values_[kParamSubdivision] = 1.0f;
-        values_[kParamDensity] = 0.45f;
-        values_[kParamRegister] = 1.0f;
-        values_[kParamHold] = 0.35f;
-        values_[kParamAccent] = 0.45f;
-        values_[kParamColor] = 0.5f;
-        values_[kParamSeed] = 1.0f;
-        values_[kParamVary] = 0.0f;
-        values_[kParamFollowDodge] = 0.0f;
-        values_[kParamOffset] = 0.0f;
-        values_[kParamInputMatchMode] = 0.0f;
-        values_[kParamInputSensitivity] = 100.0f;
-        values_[kParamListenChannel] = 10.0f;
-        values_[kParamListenNote] = 36.0f;
-        values_[kParamConductorScene] = 0.0f;
-        values_[kParamActionNew] = 0.0f;
-        values_[kParamActionNotes] = 0.0f;
-        values_[kParamActionRhythm] = 0.0f;
-    }
+    BassgenUI() : MagnetoUI(tables().ranges.data(), kParameterCount, tables().defaults.data()) {}
 
 protected:
-    void parameterChanged(uint32_t index, float value) override
+    void parameterChanged(const uint32_t index, const float value) override
     {
-        if (index < values_.size()) {
-            values_[index] = value;
-            syncActionCounter(index, value);
+        if (index >= kParamStrip0 && index <= kParamStripLast) {
+            strip::decodeValue(cells_, static_cast<int>(index - kParamStrip0), value);
+            repaint();
+        } else if (index == kParamStripLayout) {
+            layout_ = strip::decodeLayout(value);
             repaint();
         }
+        MagnetoUI::parameterChanged(index, value);
     }
 
-    void onNanoDisplay() override
+    void onAction(const int id) override
     {
-        const float width = static_cast<float>(getWidth());
-        const float height = static_cast<float>(getHeight());
-        const float pad = 20.0f;
-        const float headerH = 72.0f;
-        const float selectorH = 42.0f;
-        const float buttonH = 44.0f;
-
-        drawBackground(width, height);
-
-        drawHeader(pad, pad, width - pad * 2.0f, headerH);
-
-        const float contentY = pad + headerH + 18.0f;
-        const float contentH = height - contentY - pad;
-        const float leftW = width * 0.64f;
-        const float rightW = width - leftW - pad * 3.0f;
-
-        updateLayout(width, height);
-        drawSliderPanel(pad, contentY, leftW, contentH);
-        drawRightPanel(pad * 2.0f + leftW, contentY, rightW, contentH, selectorH, buttonH);
-
-        if (openSelector_ >= 0) {
-            drawOpenSelectorMenu(openSelector_);
+        switch (id) {
+        case kActionNew: bump(kParamActionNew); break;
+        case kActionNotes: bump(kParamActionNotes); break;
+        case kActionRhythm: bump(kParamActionRhythm); break;
+        case kActionRandomise: randomise(); break;
+        case kActionDice: {
+            diceState_ = diceState_ * 1664525u + 1013904223u + static_cast<uint32_t>(intValue(kParamSeed));
+            commit(kParamSeed, static_cast<float>(1u + (diceState_ >> 8) % 65535u));
+            break;
+        }
+        default: break;
         }
     }
 
     bool onMouse(const MouseEvent& ev) override
     {
-        if (ev.button != 1) {
+        if (ev.press && ev.button == 1 && handleDropdownMouse(static_cast<float>(ev.pos.getX()), static_cast<float>(ev.pos.getY())))
+            return true;
+        return MagnetoUI::onMouse(ev);
+    }
+
+    // The wheel steps a closed drop-down list.
+    bool onScroll(const ScrollEvent& ev) override
+    {
+        if (openDropdown_ >= 0)
             return false;
+        const float mx = static_cast<float>(ev.pos.getX());
+        const float my = static_cast<float>(ev.pos.getY());
+        for (std::size_t i = 0; i < dropdownCount_; ++i) {
+            const Dropdown& d = dropdowns_[i];
+            if (!d.box.contains(mx, my))
+                continue;
+            const int item = itemFor(d.parameter) + (ev.delta.getY() > 0.0f ? -1 : 1);
+            const int count = itemCount(d.parameter);
+            if (item >= 0 && item < count)
+                commit(d.parameter, downspout::bassgen::selectorValueForItem(itemOffset(d.parameter), count, item));
+            return true;
+        }
+        return false;
+    }
+
+    void onNanoDisplay() override
+    {
+        beginFrame();
+        dropdownCount_ = 0;
+        drawHeader("BassGen", DOWNSPOUT_PLUGIN_VERSION_STRING "  transport-synced bassline generator",
+                   "Genre, Scale and Seed draw a looping line. Shape and feel controls re-fit it (move one back and it returns); "
+                   "New and Randomise draw fresh material.");
+
+        drawStripPanel({24.0f, 108.0f, 952.0f, 196.0f});
+
+        const float y = 316.0f, h = 378.0f, gap = 12.0f;
+        const float w = (952.0f - 2.0f * gap) / 3.0f;
+        drawLinePanel({24.0f, y, w, h});
+        drawFeelPanel({24.0f + w + gap, y, w, h});
+        drawInputPanel({24.0f + 2.0f * (w + gap), y, w, h});
+        drawOpenDropdown();
+    }
+
+private:
+    strip::Cells cells_ {};
+    strip::Layout layout_ {};
+    uint32_t diceState_ = 0x9e3779b9u;
+
+    // Randomise: the core picks a new sound from the panel's values; each changed control is committed as an
+    // ordinary parameter change (DPF's VST3 bridge drops trigger writes).
+    void randomise()
+    {
+        namespace bg = downspout::bassgen;
+        bg::Controls c;
+        c.genre = static_cast<bg::GenreId>(intValue(kParamGenre));
+        c.scale = static_cast<bg::ScaleId>(intValue(kParamScale));
+        c.density = value(kParamDensity);
+        c.hold = value(kParamHold);
+        c.accent = value(kParamAccent);
+        c.color = value(kParamColor);
+        c.seed = static_cast<std::uint32_t>(intValue(kParamSeed));
+        c.swing = value(kParamSwing) / 100.0f;
+        c.slide = value(kParamSlide) / 100.0f;
+        c.repeat = static_cast<bg::RepeatId>(intValue(kParamRepeat));
+        diceState_ = diceState_ * 1664525u + 1013904223u;
+        const bg::Controls r = bg::randomiseControls(c, diceState_ ^ (c.seed * 40503u));
+        const auto send = [this](const uint32_t parameter, const float v) {
+            if (std::fabs(value(parameter) - v) > 1.0e-6f)
+                commit(parameter, v);
+        };
+        send(kParamGenre, static_cast<float>(static_cast<int>(r.genre)));
+        send(kParamScale, static_cast<float>(static_cast<int>(r.scale)));
+        send(kParamDensity, r.density);
+        send(kParamHold, r.hold);
+        send(kParamAccent, r.accent);
+        send(kParamColor, r.color);
+        send(kParamSeed, static_cast<float>(r.seed));
+        send(kParamSwing, std::round(r.swing * 100.0f));
+        send(kParamSlide, std::round(r.slide * 100.0f));
+        send(kParamRepeat, static_cast<float>(static_cast<int>(r.repeat)));
+    }
+
+    // A counter parameter: any change is one press of the action.
+    void bump(const uint32_t parameter)
+    {
+        const int next = intValue(parameter) >= kMaxCounter ? 1 : intValue(parameter) + 1;
+        commit(parameter, static_cast<float>(next));
+    }
+
+    // ---- Pattern strip ---------------------------------------------------------------------------------------
+
+    void drawStripPanel(const Rect b)
+    {
+        const int steps = std::clamp(layout_.patternSteps, 0, static_cast<int>(cells_.size()));
+        const int perBeat = std::max(1, layout_.stepsPerBeat);
+        const int perBar = std::max(perBeat, layout_.stepsPerBar);
+        const int playing = intValue(kParamPlayStep);
+        char right[96];
+        if (steps > 0) {
+            const int beats = steps / perBeat;
+            const int bars = steps / perBar;
+            if (steps % perBar == 0)
+                std::snprintf(right, sizeof(right), "%d bar%s, %d steps%s", bars, bars == 1 ? "" : "s", steps,
+                              playing >= 0 ? "  |  playing" : "  |  stopped");
+            else
+                std::snprintf(right, sizeof(right), "%d beats, %d steps%s", beats, steps, playing >= 0 ? "  |  playing" : "  |  stopped");
+        } else {
+            std::snprintf(right, sizeof(right), "no pattern yet");
+        }
+        drawPanel(b, "PATTERN", kPatternAccent, right);
+
+        const float buttonW = 112.0f;
+        const Rect roll {b.x + 14.0f, b.y + 44.0f, b.w - 28.0f - buttonW - 14.0f, b.h - 58.0f};
+        drawPlotFrame(roll);
+        drawRoll(roll, steps, perBeat, perBar, playing);
+
+        const float bx = roll.x + roll.w + 14.0f;
+        const float bh = 28.0f, pitch = (roll.h - bh) / 3.0f;
+        drawButton(kActionNew, "New", {bx, roll.y, buttonW, bh}, kPatternAccent);
+        drawButton(kActionNotes, "New notes", {bx, roll.y + pitch, buttonW, bh}, kPatternAccent, false);
+        drawButton(kActionRhythm, "New rhythm", {bx, roll.y + 2.0f * pitch, buttonW, bh}, kPatternAccent, false);
+        drawButton(kActionRandomise, "Randomise", {bx, roll.y + 3.0f * pitch, buttonW, bh}, kLineAccent);
+    }
+
+    void drawRoll(const Rect roll, const int steps, const int perBeat, const int perBar, const int playing)
+    {
+        const auto& t = theme();
+        if (steps <= 0) {
+            label(roll.x + roll.w * 0.5f, roll.y + roll.h * 0.5f, "Start the host transport: the line is drawn on the first play.", true, 12.0f,
+                  ALIGN_CENTER | ALIGN_MIDDLE);
+            return;
         }
 
-        const float x = static_cast<float>(ev.pos.getX());
-        const float y = static_cast<float>(ev.pos.getY());
-        updateLayout(static_cast<float>(getWidth()), static_cast<float>(getHeight()));
-
-        if (!ev.press) {
-            draggingSlider_ = -1;
-            return false;
+        int low = 127, high = 0;
+        for (int s = 0; s < steps; ++s) {
+            const int note = strip::cellNote(cells_[static_cast<std::size_t>(s)]);
+            if (note < 0)
+                continue;
+            low = std::min(low, note);
+            high = std::max(high, note);
         }
+        if (low > high) {
+            low = 36;
+            high = 48;
+        }
+        // At least an octave, centred on the notes used.
+        const int span = std::max(12, high - low);
+        const int bottom = low - (span - (high - low)) / 2 - 1;
+        const int top = bottom + span + 2;
 
-        if (openSelector_ >= 0) {
-            if (handleOpenSelectorClick(x, y)) {
-                return true;
+        const float labelW = 34.0f;
+        const Rect area {roll.x + labelW, roll.y + 6.0f, roll.w - labelW - 6.0f, roll.h - 12.0f};
+        const float stepW = area.w / static_cast<float>(steps);
+        const float rowH = area.h / static_cast<float>(top - bottom + 1);
+        const auto yFor = [&](const int note) { return area.y + static_cast<float>(top - note) * rowH; };
+
+        // Octave guides on every C, named, and the lowest and highest notes played named too.
+        if (low <= high && low % 12 != 0)
+            label(roll.x + 6.0f, yFor(low) + rowH * 0.5f, noteName(low).c_str(), true, 10.0f, ALIGN_LEFT | ALIGN_MIDDLE);
+        if (high > low && high % 12 != 0 && yFor(low) - yFor(high) > 10.0f)
+            label(roll.x + 6.0f, yFor(high) + rowH * 0.5f, noteName(high).c_str(), true, 10.0f, ALIGN_LEFT | ALIGN_MIDDLE);
+        for (int n = bottom; n <= top; ++n) {
+            if (((n % 12) + 12) % 12 != 0)
+                continue;
+            beginPath();
+            sc(t.border);
+            strokeWidth(1.0f);
+            moveTo(area.x, yFor(n) + rowH * 0.5f);
+            lineTo(area.x + area.w, yFor(n) + rowH * 0.5f);
+            stroke();
+            label(roll.x + 6.0f, yFor(n) + rowH * 0.5f, noteName(n).c_str(), true, 10.0f, ALIGN_LEFT | ALIGN_MIDDLE);
+        }
+        // Beat and bar lines.
+        for (int s = 0; s <= steps; s += perBeat) {
+            const bool bar = s % perBar == 0;
+            beginPath();
+            if (bar)
+                sc(t.textDim);
+            else
+                sc(t.border);
+            strokeWidth(bar ? 1.2f : 1.0f);
+            moveTo(area.x + static_cast<float>(s) * stepW, area.y);
+            lineTo(area.x + static_cast<float>(s) * stepW, area.y + area.h);
+            stroke();
+        }
+        // The playing step.
+        if (playing >= 0 && playing < steps) {
+            beginPath();
+            fillColor(255, 255, 255, 28);
+            rect(area.x + static_cast<float>(playing) * stepW, area.y, stepW, area.h);
+            fill();
+        }
+        // Notes: each run from an onset to the last step it holds is one bar; slides and ties join up.
+        int s = 0;
+        while (s < steps) {
+            const std::uint8_t cell = cells_[static_cast<std::size_t>(s)];
+            const int note = strip::cellNote(cell);
+            if (note < 0) {
+                ++s;
+                continue;
             }
-            openSelector_ = -1;
-        }
-
-        for (std::size_t i = 0; i < sliderRects_.size(); ++i) {
-            if (sliderRects_[i].contains(x, y)) {
-                draggingSlider_ = static_cast<int>(i);
-                updateSliderFromPosition(static_cast<int>(i), x);
-                return true;
+            int end = s + 1;
+            while (end < steps && strip::cellNote(cells_[static_cast<std::size_t>(end)]) == note &&
+                   !strip::cellOnset(cells_[static_cast<std::size_t>(end)]))
+                ++end;
+            const bool sounding = playing >= s && playing < end;
+            const float x = area.x + static_cast<float>(s) * stepW + 1.0f;
+            const float w = std::max(2.0f, static_cast<float>(end - s) * stepW - 2.0f);
+            const float y = yFor(note) + 1.0f;
+            const float h = std::max(3.0f, rowH - 2.0f);
+            beginPath();
+            fillColor(kLineAccent.r, kLineAccent.g, kLineAccent.b, sounding ? 255 : 210);
+            roundedRect(x, y, w, h, 2.0f);
+            fill();
+            if (strip::cellOnset(cell)) {
+                beginPath();
+                fillColor(250, 248, 242, 230);
+                rect(x, y, std::min(2.0f, w * 0.3f), h);
+                fill();
             }
+            s = end;
         }
+    }
 
-        for (std::size_t i = 0; i < selectorRects_.size(); ++i) {
-            if (selectorRects_[i].contains(x, y)) {
-                openSelector_ = static_cast<int>(i);
+    // ---- Panels ----------------------------------------------------------------------------------------------
+
+    [[nodiscard]] static Rect cellOf(const Rect panel, const int column, const int row)
+    {
+        const float colW = (panel.w - 28.0f - 12.0f) * 0.5f;
+        return {panel.x + 14.0f + static_cast<float>(column) * (colW + 12.0f), panel.y + 46.0f + static_cast<float>(row) * 54.0f, colW, 40.0f};
+    }
+
+    [[nodiscard]] static Rect wideCellOf(const Rect panel, const int row)
+    {
+        Rect r = cellOf(panel, 0, row);
+        r.w = panel.w - 28.0f;
+        return r;
+    }
+
+    void drawLinePanel(const Rect b)
+    {
+        drawPanel(b, "LINE", kLineAccent, "what is drawn");
+        char buf[48];
+        drawDropdown(kParamGenre, "Genre", cellOf(b, 0, 0));
+        drawDropdown(kParamScale, "Scale", cellOf(b, 1, 0));
+        drawDropdown(kParamStyleMode, "Style (meter feel)", cellOf(b, 0, 1));
+        drawDropdown(kParamSubdivision, "Step grid", cellOf(b, 1, 1));
+
+        const std::string root = noteName(intValue(kParamRootNote));
+        std::snprintf(buf, sizeof(buf), "%s (%d)", root.c_str(), intValue(kParamRootNote));
+        drawSlider(kParamRootNote, "Root", buf, cellOf(b, 0, 2), kLineAccent);
+        std::snprintf(buf, sizeof(buf), "%d beats", intValue(kParamLengthBeats));
+        drawSlider(kParamLengthBeats, "Length", buf, cellOf(b, 1, 2), kLineAccent);
+
+        const int reg = intValue(kParamRegister);
+        std::snprintf(buf, sizeof(buf), reg == 0 ? "Root octave" : "+%d octave%s", reg, reg == 1 ? "" : "s");
+        drawStepper(kParamRegister, "Register", buf, cellOf(b, 0, 3));
+
+        Rect seed = cellOf(b, 1, 3);
+        seed.w -= 48.0f;
+        std::snprintf(buf, sizeof(buf), "%d", intValue(kParamSeed));
+        drawStepper(kParamSeed, "Seed", buf, seed);
+        drawButton(kActionDice, "Dice", {seed.x + seed.w + 6.0f, seed.y + 15.0f, 42.0f, 22.0f}, kLineAccent, false);
+
+        const int vary = intValue(kParamVary);
+        if (vary == 0)
+            std::snprintf(buf, sizeof(buf), "Off");
+        else
+            std::snprintf(buf, sizeof(buf), "%d%% a loop", vary);
+        drawSlider(kParamVary, "Vary (mutate each loop)", buf, wideCellOf(b, 4), kLineAccent);
+
+        drawDropdown(kParamChannel, "MIDI output channel", wideCellOf(b, 5));
+    }
+
+    void drawFeelPanel(const Rect b)
+    {
+        drawPanel(b, "SHAPE AND FEEL", kFeelAccent, "re-fits the same line");
+        char buf[48];
+        const auto percent = [&buf](const float v) {
+            std::snprintf(buf, sizeof(buf), "%d%%", static_cast<int>(std::lround(v * 100.0f)));
+            return buf;
+        };
+        drawSlider(kParamDensity, "Density", percent(value(kParamDensity)), cellOf(b, 0, 0), kFeelAccent);
+        drawSlider(kParamHold, "Hold (length)", percent(value(kParamHold)), cellOf(b, 1, 0), kFeelAccent);
+        drawSlider(kParamAccent, "Accent", percent(value(kParamAccent)), cellOf(b, 0, 1), kFeelAccent);
+        drawSlider(kParamColor, "Color (passing)", percent(value(kParamColor)), cellOf(b, 1, 1), kFeelAccent);
+
+        const int subdivision = intValue(kParamSubdivision);
+        const bool swingApplies = subdivision == 0 || subdivision == 1;   // 1/8 and 1/16
+        const int swing = intValue(kParamSwing);
+        if (!swingApplies)
+            std::snprintf(buf, sizeof(buf), "n/a on this grid");
+        else if (swing == 0)
+            std::snprintf(buf, sizeof(buf), "Straight");
+        else
+            std::snprintf(buf, sizeof(buf), "%d%%", swing);
+        setDim(!swingApplies);
+        drawSlider(kParamSwing, "Swing", buf, cellOf(b, 0, 2), kFeelAccent);
+        setDim(false);
+
+        const int slide = intValue(kParamSlide);
+        if (slide == 0)
+            std::snprintf(buf, sizeof(buf), "Off");
+        else
+            std::snprintf(buf, sizeof(buf), "%d%% of notes", slide);
+        drawSlider(kParamSlide, "Slide (legato)", buf, cellOf(b, 1, 2), kFeelAccent);
+
+        std::snprintf(buf, sizeof(buf), "%.2f beat", static_cast<double>(value(kParamOffset)));
+        drawSlider(kParamOffset, "Offset (delay)", buf, cellOf(b, 0, 3), kFeelAccent);
+        drawDropdown(kParamRepeat, "Repeat (riff cell)", cellOf(b, 1, 3));
+
+        const float ty = b.y + 46.0f + 4.0f * 54.0f + 4.0f;
+        label(b.x + 14.0f, ty, "Accent changes only velocities, Hold only lengths;", true, 11.0f);
+        label(b.x + 14.0f, ty + 15.0f, "Density draws a new rhythm, Color new turns.", true, 11.0f);
+        label(b.x + 14.0f, ty + 34.0f, "Repeat loops a 1- or 2-bar riff with a turnaround", true, 11.0f);
+        label(b.x + 14.0f, ty + 49.0f, "into bar 1 (Auto: riff genres only). Slide overlaps", true, 11.0f);
+        label(b.x + 14.0f, ty + 64.0f, "notes so a legato mono synth glides.", true, 11.0f);
+    }
+
+    void drawInputPanel(const Rect b)
+    {
+        drawPanel(b, "MIDI INPUT", kInputAccent, "follow, key, conductor");
+        char buf[48];
+        const int fd = intValue(kParamFollowDodge);
+        if (fd == 0)
+            std::snprintf(buf, sizeof(buf), "Off");
+        else
+            std::snprintf(buf, sizeof(buf), "%s %d%%", fd > 0 ? "Follow" : "Dodge", std::abs(fd));
+        const Rect fdCell = cellOf(b, 0, 0);
+        drawSlider(kParamFollowDodge, "Follow/Dodge", buf, fdCell, kInputAccent);
+        // Bipolar: the centre is Off, left dodges, right follows.
+        beginPath();
+        sc(theme().textPrimary);
+        strokeWidth(2.0f);
+        moveTo(fdCell.x + fdCell.w * 0.5f, fdCell.y + 14.0f);
+        lineTo(fdCell.x + fdCell.w * 0.5f, fdCell.y + 30.0f);
+        stroke();
+        label(fdCell.x, fdCell.y + 30.0f, "dodge", true, 9.5f);
+        label(fdCell.x + fdCell.w, fdCell.y + 30.0f, "follow", true, 9.5f, ALIGN_RIGHT | ALIGN_TOP);
+
+        const bool followOff = fd == 0;
+        setDim(followOff);
+        std::snprintf(buf, sizeof(buf), "%d%%", intValue(kParamInputSensitivity));
+        drawSlider(kParamInputSensitivity, "Sensitivity", buf, cellOf(b, 1, 0), kInputAccent);
+        drawDropdown(kParamInputMatchMode, "Listen for", cellOf(b, 0, 1));
+        drawDropdown(kParamListenChannel, "Listen channel", cellOf(b, 1, 1));
+        setDim(followOff || intValue(kParamInputMatchMode) != 0);
+        const std::string listen = noteName(intValue(kParamListenNote));
+        std::snprintf(buf, sizeof(buf), "%s (%d)", listen.c_str(), intValue(kParamListenNote));
+        drawSlider(kParamListenNote, "Listen note", buf, cellOf(b, 0, 2), kInputAccent);
+        setDim(false);
+
+        drawDropdown(kParamGuideChannel, "Guide channel", cellOf(b, 1, 2));
+
+        const bool guideOff = intValue(kParamGuideChannel) == 0;
+        setDim(guideOff);
+        const Rect key = cellOf(b, 0, 3);
+        label(key.x, key.y, "Key follow");
+        drawSegments(kParamKeyFollow, kOffOn, 2, {key.x, key.y + 15.0f, key.w, 22.0f}, kInputAccent);
+        const Rect shift = cellOf(b, 1, 3);
+        label(shift.x, shift.y, "Playing in");
+        if (intValue(kParamKeyFollow) != 0) {
+            const int semis = intValue(kParamKeyShift);
+            std::snprintf(buf, sizeof(buf), "%s  (%+d st)", pitchClassName(intValue(kParamRootNote) + semis), semis);
+        } else {
+            std::snprintf(buf, sizeof(buf), "%s  (Root)", pitchClassName(intValue(kParamRootNote)));
+        }
+        label(shift.x, shift.y + 19.0f, buf, false, 13.0f);
+        setDim(false);
+
+        drawDropdown(kParamConductorChannel, "Conductor channel", cellOf(b, 0, 4));
+        setDim(intValue(kParamConductorChannel) == 0);
+        const Rect scene = cellOf(b, 1, 4);
+        label(scene.x, scene.y, "Scene CC 20 to Color");
+        drawSegments(kParamConductorScene, kOffOn, 2, {scene.x, scene.y + 15.0f, scene.w, 22.0f}, kInputAccent);
+        setDim(false);
+
+        const float ty = b.y + 46.0f + 5.0f * 54.0f + 2.0f;
+        label(b.x + 14.0f, ty, "Guide-channel notes pull Follow toward their pitch;", true, 10.5f);
+        label(b.x + 14.0f, ty + 14.0f, "Key follow moves Root to its lowest held note.", true, 10.5f);
+        label(b.x + 14.0f, ty + 28.0f, "Conductor: CC 21 density, 22 accent, 23 vary, 24 new.", true, 10.5f);
+    }
+
+    // ---- Drop-down lists (the kit has none; this follows markov's) --------------------------------------------
+
+    struct Dropdown {
+        uint32_t parameter = 0;
+        Rect box {};
+    };
+    std::array<Dropdown, 16> dropdowns_ {};
+    std::size_t dropdownCount_ = 0;
+    int openDropdown_ = -1;
+
+    static int itemCount(const uint32_t parameter)
+    {
+        switch (parameter) {
+        case kParamScale: return static_cast<int>(std::size(kScaleNames));
+        case kParamGenre: return static_cast<int>(std::size(kGenreNames));
+        case kParamStyleMode: return static_cast<int>(std::size(kStyleNames));
+        case kParamSubdivision: return static_cast<int>(std::size(kSubdivisionNames));
+        case kParamInputMatchMode: return static_cast<int>(std::size(kMatchNames));
+        case kParamRepeat: return static_cast<int>(std::size(kRepeatNames));
+        case kParamChannel:
+        case kParamListenChannel: return 16;
+        case kParamConductorChannel:
+        case kParamGuideChannel: return 17;
+        default: return 1;
+        }
+    }
+
+    // The parameter value of the first item: MIDI channel lists without Off start at 1.
+    static int itemOffset(const uint32_t parameter)
+    {
+        return parameter == kParamChannel || parameter == kParamListenChannel ? downspout::bassgen::kMidiChannelSelectorFirstValue : 0;
+    }
+
+    [[nodiscard]] int itemFor(const uint32_t parameter) const
+    {
+        return downspout::bassgen::selectorItemForValue(itemOffset(parameter), itemCount(parameter), value(parameter));
+    }
+
+    static const char* itemText(const uint32_t parameter, const int index, char* buffer, const std::size_t size)
+    {
+        const auto pick = [index](const auto& names) -> const char* {
+            return names[std::clamp(index, 0, static_cast<int>(std::size(names)) - 1)];
+        };
+        switch (parameter) {
+        case kParamScale: return pick(kScaleNames);
+        case kParamGenre: return pick(kGenreNames);
+        case kParamStyleMode: return pick(kStyleNames);
+        case kParamSubdivision: return pick(kSubdivisionNames);
+        case kParamInputMatchMode: return pick(kMatchNames);
+        case kParamRepeat: return pick(kRepeatNames);
+        case kParamConductorChannel:
+        case kParamGuideChannel:
+            if (index == 0)
+                return "Off";
+            break;
+        default: break;
+        }
+        std::snprintf(buffer, size, "Ch %d", index + itemOffset(parameter));
+        return buffer;
+    }
+
+    void drawDropdown(const uint32_t parameter, const char* name, const Rect b)
+    {
+        const auto& t = theme();
+        label(b.x, b.y, name);
+        const Rect box {b.x, b.y + 15.0f, b.w, 22.0f};
+        char buffer[16];
+        beginPath();
+        fc(t.buttonFace);
+        roundedRect(box.x, box.y, box.w, box.h, laf::kRadiusSmall);
+        fill();
+        beginPath();
+        sc(t.border);
+        strokeWidth(1.0f);
+        roundedRect(box.x, box.y, box.w, box.h, laf::kRadiusSmall);
+        stroke();
+        fc(t.textPrimary);
+        fontSize(12.0f);
+        textAlign(ALIGN_LEFT | ALIGN_MIDDLE);
+        text(box.x + 8.0f, box.y + box.h * 0.5f, itemText(parameter, itemFor(parameter), buffer, sizeof(buffer)), nullptr);
+        fc(t.textDim);
+        textAlign(ALIGN_RIGHT | ALIGN_MIDDLE);
+        text(box.x + box.w - 8.0f, box.y + box.h * 0.5f, "v", nullptr);
+        if (dropdownCount_ < dropdowns_.size())
+            dropdowns_[dropdownCount_++] = {parameter, box};
+    }
+
+    [[nodiscard]] static int columnsFor(const int count) { return count > 12 ? 2 : 1; }
+
+    [[nodiscard]] Rect dropdownPopup(const Dropdown& d) const
+    {
+        const int count = itemCount(d.parameter);
+        const int columns = columnsFor(count);
+        const int rows = (count + columns - 1) / columns;
+        const float columnW = std::max(d.box.w, 120.0f);
+        const float w = columnW * static_cast<float>(columns);
+        const float h = 24.0f * static_cast<float>(rows) + 8.0f;
+        const float x = std::clamp(d.box.x, 8.0f, static_cast<float>(getWidth()) - w - 8.0f);
+        const float below = d.box.y + d.box.h + 3.0f;
+        const float y = below + h <= static_cast<float>(getHeight()) - 8.0f ? below : std::max(8.0f, d.box.y - 3.0f - h);
+        return {x, y, w, h};
+    }
+
+    void drawOpenDropdown()
+    {
+        if (openDropdown_ < 0 || openDropdown_ >= static_cast<int>(dropdownCount_))
+            return;
+        const auto& t = theme();
+        const Dropdown& d = dropdowns_[static_cast<std::size_t>(openDropdown_)];
+        const Rect popup = dropdownPopup(d);
+        const int count = itemCount(d.parameter);
+        const int columns = columnsFor(count);
+        const int rows = (count + columns - 1) / columns;
+        const float columnW = popup.w / static_cast<float>(columns);
+        const int selected = itemFor(d.parameter);
+
+        beginPath();
+        fc(t.surface);
+        roundedRect(popup.x, popup.y, popup.w, popup.h, laf::kRadiusSmall);
+        fill();
+        beginPath();
+        sc(t.border);
+        strokeWidth(1.0f);
+        roundedRect(popup.x, popup.y, popup.w, popup.h, laf::kRadiusSmall);
+        stroke();
+
+        char buffer[16];
+        fontSize(12.0f);
+        textAlign(ALIGN_LEFT | ALIGN_MIDDLE);
+        for (int i = 0; i < count; ++i) {
+            const Rect item {popup.x + static_cast<float>(i / rows) * columnW + 4.0f, popup.y + 4.0f + static_cast<float>(i % rows) * 24.0f,
+                             columnW - 8.0f, 24.0f};
+            if (i == selected) {
+                beginPath();
+                fillColor(kPatternAccent.r, kPatternAccent.g, kPatternAccent.b, 255);
+                roundedRect(item.x, item.y + 1.0f, item.w, item.h - 2.0f, 4.0f);
+                fill();
+                fillColor(250, 248, 242, 255);
+            } else {
+                fc(t.textPrimary);
+            }
+            text(item.x + 8.0f, item.y + item.h * 0.5f, itemText(d.parameter, i, buffer, sizeof(buffer)), nullptr);
+        }
+    }
+
+    // A click while a list is open picks an item or closes it; a click on a closed box opens its list.
+    bool handleDropdownMouse(const float mx, const float my)
+    {
+        if (openDropdown_ >= 0 && openDropdown_ < static_cast<int>(dropdownCount_)) {
+            const Dropdown d = dropdowns_[static_cast<std::size_t>(openDropdown_)];
+            const Rect popup = dropdownPopup(d);
+            openDropdown_ = -1;
+            if (popup.contains(mx, my)) {
+                const int count = itemCount(d.parameter);
+                const int columns = columnsFor(count);
+                const int rows = (count + columns - 1) / columns;
+                const float columnW = popup.w / static_cast<float>(columns);
+                const int column = std::clamp(static_cast<int>((mx - popup.x) / columnW), 0, columns - 1);
+                const int row = std::clamp(static_cast<int>((my - popup.y - 4.0f) / 24.0f), 0, rows - 1);
+                const int index = column * rows + row;
+                if (index < count)
+                    commit(d.parameter, downspout::bassgen::selectorValueForItem(itemOffset(d.parameter), count, index));
+            }
+            repaint();
+            return true;  // the click that closes a list does nothing else
+        }
+        for (std::size_t i = 0; i < dropdownCount_; ++i) {
+            if (dropdowns_[i].box.contains(mx, my)) {
+                openDropdown_ = static_cast<int>(i);
                 repaint();
                 return true;
             }
         }
-
-        for (std::size_t i = 0; i < buttonRects_.size(); ++i) {
-            if (buttonRects_[i].contains(x, y)) {
-                triggerButton(static_cast<int>(i));
-                return true;
-            }
-        }
-
         return false;
-    }
-
-    bool onMotion(const MotionEvent& ev) override
-    {
-        if (draggingSlider_ >= 0) {
-            updateSliderFromPosition(draggingSlider_, static_cast<float>(ev.pos.getX()));
-            return true;
-        }
-        return false;
-    }
-
-    bool onScroll(const ScrollEvent& ev) override
-    {
-        const float x = static_cast<float>(ev.pos.getX());
-        const float y = static_cast<float>(ev.pos.getY());
-        updateLayout(static_cast<float>(getWidth()), static_cast<float>(getHeight()));
-
-        for (std::size_t i = 0; i < sliderRects_.size(); ++i) {
-            if (sliderRects_[i].contains(x, y)) {
-                nudgeSlider(static_cast<int>(i), ev.delta.getY() > 0.0f ? 1.0f : -1.0f);
-                return true;
-            }
-        }
-
-        for (std::size_t i = 0; i < selectorRects_.size(); ++i) {
-            if (selectorRects_[i].contains(x, y)) {
-                if (openSelector_ == static_cast<int>(i)) {
-                    openSelector_ = -1;
-                    repaint();
-                } else {
-                    cycleSelector(static_cast<int>(i), ev.delta.getY() > 0.0f ? -1 : 1);
-                }
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-private:
-    const laf::Theme& t_ { laf::defaultTheme() };
-
-    std::array<float, kParameterCount> values_ {};
-    std::array<int, std::size(kButtons)> actionCounters_ {};
-    std::array<Rect, std::size(kSliders)> sliderRects_ {};
-    std::array<Rect, std::size(kSelectors)> selectorRects_ {};
-    std::array<Rect, std::size(kButtons)> buttonRects_ {};
-    int draggingSlider_ = -1;
-    int openSelector_ = -1;
-
-    static constexpr float kSelectorItemHeight = 24.0f;
-    static constexpr int kSelectorMenuMaxRows = 12;
-
-    void fc(const laf::Colour& c) { fillColor(c.r, c.g, c.b, c.a); }
-    void sc(const laf::Colour& c) { strokeColor(c.r, c.g, c.b, c.a); }
-
-    void updateLayout(float width, float height)
-    {
-        const float pad = 20.0f;
-        const float headerH = 72.0f;
-        const float selectorH = 42.0f;
-        const float buttonH = 44.0f;
-        const float contentY = pad + headerH + 18.0f;
-        const float contentH = height - contentY - pad;
-        const float leftW = width * 0.64f;
-        const float rightX = pad * 2.0f + leftW;
-        const float rightW = width - leftW - pad * 3.0f;
-
-        const float innerX = pad + 20.0f;
-        const float innerY = contentY + 52.0f;
-        const float innerW = leftW - 40.0f;
-        const float rowGap = 10.0f;
-        const float rowH = 40.0f;
-        const float colGap = 16.0f;
-        const float colW = (innerW - colGap) * 0.5f;
-
-        for (std::size_t i = 0; i < std::size(kSliders); ++i) {
-            const int col = static_cast<int>(i % 2);
-            const int row = static_cast<int>(i / 2);
-            const float rx = innerX + static_cast<float>(col) * (colW + colGap);
-            const float ry = innerY + static_cast<float>(row) * (rowH + rowGap);
-            sliderRects_[i] = {rx, ry + 18.0f, colW, 22.0f};
-        }
-
-        const float panelBottom = contentY + contentH - 20.0f;
-        const float sx = rightX + 20.0f;
-        const float sw = rightW - 40.0f;
-        const float step = selectorH + 8.0f;
-        float cy = contentY + 16.0f;
-
-        cy += 16.0f;  // Pattern header
-        for (std::size_t i = 0; i < 5; ++i) {
-            selectorRects_[i] = {sx, cy, sw, selectorH};
-            cy += step;
-        }
-        cy += 4.0f + 14.0f;  // MIDI Follow header
-        selectorRects_[5] = {sx, cy, sw, selectorH};
-        cy += step;
-        cy += 4.0f + 14.0f;  // Conductor header
-        selectorRects_[6] = {sx, cy, sw, selectorH};
-        cy += step;
-        selectorRects_[7] = {sx, cy, sw, selectorH};
-        cy += step;
-        cy += 4.0f + 14.0f;  // Actions header
-
-        const float buttonGap = 8.0f;
-        const float buttonW = (sw - buttonGap * (static_cast<float>(std::size(kButtons)) - 1.0f))
-            / static_cast<float>(std::size(kButtons));
-        const float drawButtonH = std::min(buttonH, std::max(34.0f, panelBottom - cy));
-        for (std::size_t i = 0; i < std::size(kButtons); ++i) {
-            buttonRects_[i] = {sx + static_cast<float>(i) * (buttonW + buttonGap), cy, buttonW, drawButtonH};
-        }
-    }
-
-    void drawBackground(float width, float height)
-    {
-        beginPath();
-        fc(t_.background);
-        rect(0.0f, 0.0f, width, height);
-        fill();
-        closePath();
-
-        beginPath();
-        fc(t_.surface);
-        rect(0.0f, 0.0f, width, height * 0.28f);
-        fill();
-        closePath();
-    }
-
-    void drawHeader(float x, float y, float w, float h)
-    {
-        beginPath();
-        roundedRect(x, y, w, h, laf::kRadiusPanel);
-        fc(t_.panel.withAlpha(230));
-        fill();
-        closePath();
-
-        fontSize(28.0f);
-        textAlign(ALIGN_LEFT | ALIGN_TOP);
-        fc(t_.textPrimary);
-        text(x + 20.0f, y + 16.0f, "BassGen", nullptr);
-
-        fontSize(laf::kFontSizeLabel);
-        fc(t_.textDim);
-        text(x + 22.0f, y + 48.0f,
-             DOWNSPOUT_PLUGIN_VERSION_STRING "  |  Transport-synced bassline generator",
-             nullptr);
-    }
-
-    void drawSliderPanel(float x, float y, float w, float h)
-    {
-        beginPath();
-        roundedRect(x, y, w, h, laf::kRadiusPanel);
-        fc(t_.panel.withAlpha(250));
-        fill();
-        closePath();
-
-        fontSize(laf::kFontSizeTitle);
-        textAlign(ALIGN_LEFT | ALIGN_TOP);
-        fc(t_.textPrimary);
-        text(x + 20.0f, y + 18.0f, "Shape", nullptr);
-
-        const float innerX = x + 20.0f;
-        const float innerY = y + 52.0f;
-        const float innerW = w - 40.0f;
-        const float rowGap = 10.0f;
-        const float rowH = 40.0f;
-        const float colGap = 16.0f;
-        const float colW = (innerW - colGap) * 0.5f;
-
-        for (std::size_t i = 0; i < std::size(kSliders); ++i) {
-            const int col = static_cast<int>(i % 2);
-            const int row = static_cast<int>(i / 2);
-            const float rx = innerX + col * (colW + colGap);
-            const float ry = innerY + row * (rowH + rowGap);
-            sliderRects_[i] = {rx, ry + 18.0f, colW, 22.0f};
-            drawSlider(kSliders[i], sliderRects_[i], values_[kSliders[i].index], draggingSlider_ == static_cast<int>(i));
-        }
-    }
-
-    void drawSlider(const SliderDef& def, const Rect& rect, float value, bool active)
-    {
-        fontSize(12.0f);
-        textAlign(ALIGN_LEFT | ALIGN_TOP);
-        fc(t_.textPrimary);
-        text(rect.x, rect.y - 18.0f, def.label, nullptr);
-
-        const std::string valueText = formatSliderValue(def.index, value);
-        textAlign(ALIGN_RIGHT | ALIGN_TOP);
-        fc(t_.textPrimary);
-        text(rect.x + rect.w, rect.y - 18.0f, valueText.c_str(), nullptr);
-
-        beginPath();
-        roundedRect(rect.x, rect.y, rect.w, rect.h, laf::kRadiusSmall);
-        fc(t_.controlTrack);
-        fill();
-        closePath();
-
-        const float t = (value - def.min) / (def.max - def.min);
-        beginPath();
-        roundedRect(rect.x, rect.y, rect.w * clampf(t, 0.0f, 1.0f), rect.h, laf::kRadiusSmall);
-        fc(active ? t_.accent : t_.accent.darker(40));
-        fill();
-        closePath();
-    }
-
-    void drawSectionLabel(float x, float cy, const char* label)
-    {
-        fontSize(laf::kFontSizeSmall);
-        textAlign(ALIGN_LEFT | ALIGN_TOP);
-        fc(t_.textDim);
-        text(x, cy + 1.0f, label, nullptr);
-    }
-
-    void drawRightPanel(float x, float y, float w, float h, float selectorH, float buttonH)
-    {
-        beginPath();
-        roundedRect(x, y, w, h, laf::kRadiusPanel);
-        fc(t_.panel.withAlpha(250));
-        fill();
-        closePath();
-
-        const float panelBottom = y + h - 20.0f;
-        const float sx = x + 20.0f;
-        const float sw = w - 40.0f;
-        const float step = selectorH + 8.0f;
-        float cy = y + 16.0f;
-
-        // Pattern group
-        drawSectionLabel(sx, cy, "Pattern");
-        cy += 16.0f;
-        for (std::size_t i = 0; i < 5; ++i) {
-            selectorRects_[i] = {sx, cy, sw, selectorH};
-            drawSelector(kSelectors[i], selectorRects_[i], static_cast<int>(std::lround(values_[kSelectors[i].index])));
-            cy += step;
-        }
-
-        // MIDI Follow group
-        cy += 4.0f;
-        drawSectionLabel(sx, cy, "MIDI Follow · note-on triggers");
-        cy += 14.0f;
-        selectorRects_[5] = {sx, cy, sw, selectorH};
-        drawSelector(kSelectors[5], selectorRects_[5], static_cast<int>(std::lround(values_[kSelectors[5].index])));
-        cy += step;
-
-        // Conductor group
-        cy += 4.0f;
-        drawSectionLabel(sx, cy, "Conductor · CC 20–24");
-        cy += 14.0f;
-        selectorRects_[6] = {sx, cy, sw, selectorH};
-        drawSelector(kSelectors[6], selectorRects_[6], static_cast<int>(std::lround(values_[kSelectors[6].index])));
-        cy += step;
-        selectorRects_[7] = {sx, cy, sw, selectorH};
-        drawSelector(kSelectors[7], selectorRects_[7], static_cast<int>(std::lround(values_[kSelectors[7].index])));
-        cy += step;
-
-        // Actions group
-        cy += 4.0f;
-        drawSectionLabel(sx, cy, "Actions");
-        cy += 14.0f;
-
-        const float buttonGap = 8.0f;
-        const float buttonW = (sw - buttonGap * (static_cast<float>(std::size(kButtons)) - 1.0f))
-            / static_cast<float>(std::size(kButtons));
-        const float drawButtonH = std::min(buttonH, std::max(34.0f, panelBottom - cy));
-        for (std::size_t i = 0; i < std::size(kButtons); ++i) {
-            buttonRects_[i] = {sx + static_cast<float>(i) * (buttonW + buttonGap), cy, buttonW, drawButtonH};
-            drawButton(kButtons[i], buttonRects_[i]);
-        }
-    }
-
-    void drawSelector(const SelectorDef& def, const Rect& rect, int value)
-    {
-        beginPath();
-        roundedRect(rect.x, rect.y, rect.w, rect.h, laf::kRadiusPanel);
-        fc(t_.surface);
-        fill();
-        closePath();
-
-        fontSize(laf::kFontSizeTitle);
-        textAlign(ALIGN_LEFT | ALIGN_TOP);
-        fc(t_.textDim);
-        text(rect.x + 16.0f, rect.y + 12.0f, def.label, nullptr);
-
-        fontSize(14.0f);
-        textAlign(ALIGN_LEFT | ALIGN_BOTTOM);
-        fc(t_.textPrimary);
-        text(rect.x + 16.0f, rect.y + rect.h - 7.0f, def.items[clampi(value, 0, def.count - 1)], nullptr);
-
-        fontSize(20.0f);
-        textAlign(ALIGN_RIGHT | ALIGN_MIDDLE);
-        fc(t_.textDim);
-        text(rect.x + rect.w - 18.0f, rect.y + rect.h * 0.5f + 1.0f, openSelector_ == static_cast<int>(&def - kSelectors) ? "˄" : "˅", nullptr);
-    }
-
-    void drawButton(const ButtonDef& def, const Rect& rect)
-    {
-        beginPath();
-        roundedRect(rect.x, rect.y, rect.w, rect.h, laf::kRadiusPanel);
-        fc(t_.buttonFace);
-        fill();
-        closePath();
-
-        beginPath();
-        roundedRect(rect.x + 1.0f, rect.y + 1.0f, rect.w - 2.0f, rect.h - 2.0f, laf::kRadiusPanel);
-        sc(t_.bezel.withAlpha(110));
-        strokeWidth(1.0f);
-        stroke();
-        closePath();
-
-        fontSize(rect.w < 76.0f ? 14.0f : 17.0f);
-        textAlign(ALIGN_CENTER | ALIGN_MIDDLE);
-        fc(t_.textPrimary);
-        text(rect.x + rect.w * 0.5f, rect.y + rect.h * 0.5f, def.label, nullptr);
-    }
-
-    void updateSliderFromPosition(int sliderIndex, float mouseX)
-    {
-        const SliderDef& def = kSliders[sliderIndex];
-        const Rect& rect = sliderRects_[sliderIndex];
-        const float t = clampf((mouseX - rect.x) / rect.w, 0.0f, 1.0f);
-        float value = def.min + t * (def.max - def.min);
-        if (def.integer) {
-            value = std::round(value);
-        }
-        setParameter(def.index, value);
-    }
-
-    void nudgeSlider(int sliderIndex, float direction)
-    {
-        const SliderDef& def = kSliders[sliderIndex];
-        float step = def.integer ? 1.0f : (def.max - def.min) / 100.0f;
-        setParameter(def.index, values_[def.index] + direction * step);
-    }
-
-    void cycleSelector(int selectorIndex, int direction)
-    {
-        const SelectorDef& def = kSelectors[selectorIndex];
-        int value = clampi(static_cast<int>(std::lround(values_[def.index])) + direction, 0, def.count - 1);
-        setParameter(def.index, static_cast<float>(value));
-    }
-
-    void drawOpenSelectorMenu(int selectorIndex)
-    {
-        const SelectorDef& def = kSelectors[selectorIndex];
-        const int selected = clampi(static_cast<int>(std::lround(values_[def.index])), 0, def.count - 1);
-        const Rect menuRect = selectorMenuRect(selectorIndex);
-        const int columns = selectorMenuColumnCount(def);
-        const int rows = selectorMenuRowCount(def);
-        const float itemW = menuRect.w / static_cast<float>(columns);
-
-        beginPath();
-        roundedRect(menuRect.x, menuRect.y, menuRect.w, menuRect.h, laf::kRadiusPanel);
-        fc(t_.panel.withAlpha(248));
-        fill();
-        sc(t_.border.withAlpha(220));
-        strokeWidth(1.0f);
-        stroke();
-        closePath();
-
-        for (int i = 0; i < def.count; ++i) {
-            const int col = i / rows;
-            const int row = i % rows;
-            const float itemX = menuRect.x + static_cast<float>(col) * itemW;
-            const float rowY = menuRect.y + static_cast<float>(row) * kSelectorItemHeight;
-            if (i == selected) {
-                beginPath();
-                roundedRect(itemX + 4.0f, rowY + 3.0f, itemW - 8.0f, kSelectorItemHeight - 6.0f, laf::kRadiusSmall);
-                fc(t_.accent.withAlpha(180));
-                fill();
-                closePath();
-            }
-
-            fontSize(columns > 1 ? 11.0f : laf::kFontSizeTitle);
-            textAlign(ALIGN_LEFT | ALIGN_MIDDLE);
-            fc(t_.textPrimary);
-            text(itemX + 14.0f, rowY + kSelectorItemHeight * 0.5f + 1.0f, def.items[i], nullptr);
-        }
-    }
-
-    bool handleOpenSelectorClick(float x, float y)
-    {
-        const Rect& base = selectorRects_[openSelector_];
-        if (base.contains(x, y)) {
-            openSelector_ = -1;
-            repaint();
-            return true;
-        }
-
-        const SelectorDef& def = kSelectors[openSelector_];
-        const Rect menuRect = selectorMenuRect(openSelector_);
-        if (!menuRect.contains(x, y)) {
-            return false;
-        }
-
-        const int columns = selectorMenuColumnCount(def);
-        const int rows = selectorMenuRowCount(def);
-        const float itemW = menuRect.w / static_cast<float>(columns);
-        const int col = clampi(static_cast<int>((x - menuRect.x) / itemW), 0, columns - 1);
-        const int row = clampi(static_cast<int>((y - menuRect.y) / kSelectorItemHeight), 0, rows - 1);
-        const int item = col * rows + row;
-        if (item >= def.count) {
-            return true;
-        }
-
-        setParameter(def.index, static_cast<float>(item));
-        openSelector_ = -1;
-        repaint();
-        return true;
-    }
-
-    [[nodiscard]] int selectorMenuColumnCount(const SelectorDef& def) const
-    {
-        return std::max(1, (def.count + kSelectorMenuMaxRows - 1) / kSelectorMenuMaxRows);
-    }
-
-    [[nodiscard]] int selectorMenuRowCount(const SelectorDef& def) const
-    {
-        const int columns = selectorMenuColumnCount(def);
-        return (def.count + columns - 1) / columns;
-    }
-
-    [[nodiscard]] Rect selectorMenuRect(int selectorIndex) const
-    {
-        const SelectorDef& def = kSelectors[selectorIndex];
-        const Rect& base = selectorRects_[selectorIndex];
-        const int columns = selectorMenuColumnCount(def);
-        const int rows = selectorMenuRowCount(def);
-        const float itemW = std::max(base.w, 158.0f);
-        const float menuW = itemW * static_cast<float>(columns);
-        const float menuH = static_cast<float>(rows) * kSelectorItemHeight;
-        const float windowW = static_cast<float>(getWidth());
-        const float windowH = static_cast<float>(getHeight());
-        const float margin = 14.0f;
-
-        float menuX = clampf(base.x, margin, std::max(margin, windowW - margin - menuW));
-        float menuY = base.y + base.h + 6.0f;
-        if (menuY + menuH > windowH - margin) {
-            menuY = base.y - menuH - 6.0f;
-        }
-        menuY = clampf(menuY, margin, std::max(margin, windowH - margin - menuH));
-        return {menuX, menuY, menuW, menuH};
-    }
-
-    void syncActionCounter(uint32_t index, float value)
-    {
-        for (std::size_t i = 0; i < std::size(kButtons); ++i) {
-            if (kButtons[i].index == index) {
-                actionCounters_[i] = std::max(actionCounters_[i], clampi(static_cast<int>(std::lround(value)), 0, 1048576));
-                return;
-            }
-        }
-    }
-
-    void triggerButton(int buttonIndex)
-    {
-        if (buttonIndex < 0 || buttonIndex >= static_cast<int>(std::size(kButtons))) {
-            return;
-        }
-
-        const uint32_t index = kButtons[buttonIndex].index;
-        int next = actionCounters_[static_cast<std::size_t>(buttonIndex)] + 1;
-        if (next > 1048576) {
-            next = 1;
-        }
-        actionCounters_[static_cast<std::size_t>(buttonIndex)] = next;
-
-        const float value = static_cast<float>(next);
-        editParameter(index, true);
-        setParameterValue(index, value);
-        editParameter(index, false);
-        values_[index] = value;
-        repaint();
-    }
-
-    void setParameter(uint32_t index, float value)
-    {
-        editParameter(index, true);
-        setParameterValue(index, value);
-        editParameter(index, false);
-        values_[index] = value;
-        repaint();
     }
 
     DISTRHO_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(BassgenUI)

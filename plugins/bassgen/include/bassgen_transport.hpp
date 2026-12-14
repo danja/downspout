@@ -18,6 +18,10 @@ namespace downspout::bassgen {
                                              double absStepsEnd,
                                              std::uint32_t nframes,
                                              std::int64_t boundary);
+[[nodiscard]] std::uint32_t frameForPosition(double absStepsStart,
+                                            double absStepsEnd,
+                                            std::uint32_t nframes,
+                                            double position);
 [[nodiscard]] int localStepForBoundary(const PatternState& pattern, std::int64_t boundary);
 
 }  // namespace downspout::bassgen

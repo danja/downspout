@@ -8,7 +8,17 @@
 dsp:bassgen a trn:PluginProfile ;
     rdfs:label "BassGen" ;
     rdfs:comment """Transport-synced monophonic bass generator with persistent patterns, meter-aware
-rhythm, scale/style/genre selection, Follow/Dodge MIDI input, Offset (0–1 beat delay of the whole pattern), and Conductor CC control.
+rhythm, scale/style/genre selection, Follow/Dodge MIDI input, Offset (0–1 beat delay of the whole pattern),
+Swing (0–100 %: odd 1/8 or 1/16 steps delayed by up to half a step), Slide (0–100 %: share of notes held
+into the next note with an overlapping note-on, i.e. legato glide; same pitch ties), and Conductor CC control.
+Moving a shaping control re-fits the same generation (Accent only re-voices velocities, Hold only durations),
+so a control moved back restores the line; New, Notes, Rhythm and Vary draw new material.
+Guide Ch (guide_ch, 0 = off, default 1) chooses the channel whose note-ons steer Follow toward their pitch;
+Key Follow (key_follow, default off) transposes the line so Root follows the lowest held guide note (-5..+6).
+Repeat (repeat: Auto/Off/1 bar/2 bars, default Auto) loops a riff cell with a turnaround into bar 1.
+Riff genres map their note functions onto non-heptatonic scales by nearest tone. Randomise (panel) sets the sound only.
+Conductor CC changes are reported back to the host as parameter changes.
+Read-only outputs: key_shift, play_step, strip_layout and strip_1..strip_64 (the panel's pattern strip).
 Jazz mode outlines ii-V-I movement; Fugue mode uses subject/answer/episode shapes;
 Moroder mode produces short, bright, subdivided pulse lines.
 Descending mode walks one line down the scale to the root across the pattern; Color sets how much it wanders.""" ;
@@ -43,7 +53,7 @@ Descending mode walks one line down the scale to the root across the pattern; Co
         trn:ccNumber 22 ;
         trn:ccRole "Energy" ;
         trn:targetParameter "accent" ;
-        rdfs:comment "0–127 → 0.0–1.0 accent strength."
+        rdfs:comment "0–127 → 0.0–1.0 accent strength; changes velocities only, never the notes or rhythm."
     ] ;
     trn:ccMapping [
         trn:ccNumber 23 ;

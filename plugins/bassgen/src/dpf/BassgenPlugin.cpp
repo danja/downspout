@@ -1,6 +1,6 @@
 #include "DistrhoPlugin.hpp"
 
-#include "bassgen_conductor_scene.hpp"
+#include "bassgen_conductor.hpp"
 #include "bassgen_engine.hpp"
 #include "bassgen_pattern.hpp"
 #include "bassgen_serialization.hpp"
@@ -40,6 +40,16 @@ enum ParameterIndex : uint32_t {
     kParamConductorChannel,
     kParamOffset,
     kParamConductorScene,  // appended: indices above are saved in projects
+    kParamSwing,           // appended
+    kParamSlide,           // appended
+    kParamGuideChannel,    // appended
+    kParamKeyFollow,       // appended
+    kParamRepeat,          // appended
+    kParamKeyShift,        // read-only output: key follow's transposition in semitones
+    kParamPlayStep,        // read-only output: the pattern step playing, -1 stopped
+    kParamStripLayout,     // read-only output: pattern length and grid for the strip
+    kParamStrip0,          // read-only outputs: the strip, 3 steps per value (bassgen_strip.hpp)
+    kParamStripLast = kParamStrip0 + downspout::bassgen::strip::kValueCount - 1,
     kParameterCount
 };
 
@@ -131,7 +141,7 @@ protected:
 
     const char* getDescription() const override
     {
-        return "Transport-synced MIDI bassline generator.";
+        return "Transport-synced MIDI bassline generator with swing and legato slides.";
     }
 
     const char* getMaker() const override
@@ -174,6 +184,17 @@ protected:
     void initParameter(uint32_t index, Parameter& parameter) override
     {
         parameter.hints = kParameterIsAutomatable;
+
+        if (index >= kParamStrip0 && index <= kParamStripLast) {
+            const uint32_t n = index - kParamStrip0;
+            parameter.name = String("Strip ") + String(n + 1);
+            parameter.symbol = String("strip_") + String(n + 1);
+            parameter.hints = kParameterIsOutput | kParameterIsInteger;
+            parameter.ranges.min = 0.0f;
+            parameter.ranges.max = downspout::bassgen::strip::kMaxPackedValue;
+            parameter.ranges.def = 0.0f;
+            return;
+        }
 
         switch (index) {
         case kParamRootNote:
@@ -349,6 +370,85 @@ protected:
             parameter.ranges.max = 1.0f;
             parameter.ranges.def = downspout::bassgen::conductor_scene::kDefaultEnabled ? 1.0f : 0.0f;
             break;
+        case kParamSwing:
+            parameter.name = "Swing";
+            parameter.symbol = "swing";
+            parameter.unit = "%";
+            parameter.ranges.min = 0.0f;
+            parameter.ranges.max = 100.0f;
+            parameter.ranges.def = 0.0f;
+            break;
+        case kParamSlide:
+            parameter.name = "Slide";
+            parameter.symbol = "slide";
+            parameter.unit = "%";
+            parameter.ranges.min = 0.0f;
+            parameter.ranges.max = 100.0f;
+            parameter.ranges.def = 0.0f;
+            break;
+        case kParamGuideChannel:
+            parameter.name = "Guide Ch";
+            parameter.symbol = "guide_ch";
+            parameter.hints |= kParameterIsInteger;
+            parameter.ranges.min = 0.0f;
+            parameter.ranges.max = 16.0f;
+            parameter.ranges.def = 1.0f;
+            break;
+        case kParamKeyFollow:
+            parameter.name = "Key Follow";
+            parameter.symbol = "key_follow";
+            parameter.hints |= kParameterIsBoolean | kParameterIsInteger;
+            parameter.ranges.min = 0.0f;
+            parameter.ranges.max = 1.0f;
+            parameter.ranges.def = 0.0f;
+            break;
+        case kParamRepeat:
+            parameter.name = "Repeat";
+            parameter.symbol = "repeat";
+            parameter.hints |= kParameterIsInteger;
+            parameter.ranges.min = 0.0f;
+            parameter.ranges.max = static_cast<float>(static_cast<int>(downspout::bassgen::RepeatId::count) - 1);
+            parameter.ranges.def = 0.0f;
+            parameter.enumValues.count = 4;
+            parameter.enumValues.restrictedMode = true;
+            {
+                ParameterEnumerationValue* const values = new ParameterEnumerationValue[4];
+                values[0].label = "Auto";
+                values[0].value = 0.0f;
+                values[1].label = "Off";
+                values[1].value = 1.0f;
+                values[2].label = "1 bar";
+                values[2].value = 2.0f;
+                values[3].label = "2 bars";
+                values[3].value = 3.0f;
+                parameter.enumValues.values = values;
+            }
+            break;
+        case kParamKeyShift:
+            parameter.name = "Key Shift";
+            parameter.symbol = "key_shift";
+            parameter.unit = "st";
+            parameter.hints = kParameterIsOutput | kParameterIsInteger;
+            parameter.ranges.min = -5.0f;
+            parameter.ranges.max = 6.0f;
+            parameter.ranges.def = 0.0f;
+            break;
+        case kParamPlayStep:
+            parameter.name = "Play Step";
+            parameter.symbol = "play_step";
+            parameter.hints = kParameterIsOutput | kParameterIsInteger;
+            parameter.ranges.min = -1.0f;
+            parameter.ranges.max = static_cast<float>(downspout::bassgen::kMaxPatternSteps - 1);
+            parameter.ranges.def = -1.0f;
+            break;
+        case kParamStripLayout:
+            parameter.name = "Strip Layout";
+            parameter.symbol = "strip_layout";
+            parameter.hints = kParameterIsOutput | kParameterIsInteger;
+            parameter.ranges.min = 0.0f;
+            parameter.ranges.max = downspout::bassgen::strip::kMaxLayoutValue;
+            parameter.ranges.def = 0.0f;
+            break;
         case kParamActionNew:
             parameter.name = "New";
             parameter.symbol = "new";
@@ -399,6 +499,9 @@ protected:
 
     float getParameterValue(uint32_t index) const override
     {
+        if (index >= kParamStrip0 && index <= kParamStripLast) {
+            return stripValues_[index - kParamStrip0];
+        }
         switch (index) {
         case kParamRootNote: return static_cast<float>(controls_.rootNote);
         case kParamScale: return static_cast<float>(static_cast<int>(controls_.scale));
@@ -422,6 +525,14 @@ protected:
         case kParamConductorChannel: return static_cast<float>(conductorChannel_);
         case kParamConductorScene: return static_cast<float>(conductorScene_);
         case kParamOffset: return controls_.offset;
+        case kParamSwing: return controls_.swing * 100.0f;
+        case kParamSlide: return controls_.slide * 100.0f;
+        case kParamGuideChannel: return static_cast<float>(controls_.guideChannel);
+        case kParamKeyFollow: return controls_.keyFollow ? 1.0f : 0.0f;
+        case kParamRepeat: return static_cast<float>(static_cast<int>(controls_.repeat));
+        case kParamKeyShift: return static_cast<float>(keyShift_);
+        case kParamPlayStep: return static_cast<float>(playStep_);
+        case kParamStripLayout: return stripLayout_;
         case kParamActionNew: return static_cast<float>(controls_.actionNew);
         case kParamActionNotes: return static_cast<float>(controls_.actionNotes);
         case kParamActionRhythm: return static_cast<float>(controls_.actionRhythm);
@@ -455,6 +566,11 @@ protected:
         case kParamConductorChannel: conductorChannel_ = static_cast<int>(value); break;
         case kParamConductorScene: conductorScene_ = value >= 0.5f ? 1 : 0; break;
         case kParamOffset: controls_.offset = value; break;
+        case kParamSwing: controls_.swing = value / 100.0f; break;
+        case kParamSlide: controls_.slide = value / 100.0f; break;
+        case kParamGuideChannel: controls_.guideChannel = static_cast<int>(value); break;
+        case kParamKeyFollow: controls_.keyFollow = value >= 0.5f; break;
+        case kParamRepeat: controls_.repeat = static_cast<downspout::bassgen::RepeatId>(static_cast<int>(value)); break;
         case kParamActionNew: controls_.actionNew = static_cast<int>(value); break;
         case kParamActionNotes: controls_.actionNotes = static_cast<int>(value); break;
         case kParamActionRhythm: controls_.actionRhythm = static_cast<int>(value); break;
@@ -529,30 +645,21 @@ protected:
             for (uint32_t i = 0; i < midiEventCount; ++i) {
                 const auto& ev = midiEvents[i];
                 if (ev.size >= 3 && (ev.data[0] & 0xf0) == 0xb0 && (ev.data[0] & 0x0f) == ch) {
-                    const uint8_t cc  = ev.data[1];
-                    const uint8_t val = ev.data[2];
-                    switch (cc) {
-                    case 20:
-                        if (conductorScene_ != 0) {
-                            const auto response =
-                                downspout::bassgen::conductor_scene::forSceneCc(val);
-                            if (response.apply)
-                                controls_.color = response.color;
-                        }
-                        break;
-                    case 21: controls_.density = val / 127.0f; break;
-                    case 22: controls_.accent  = val / 127.0f; break;
-                    case 23: controls_.vary    = val / 127.0f; break;
-                    case 24: if (val == 127) ++controls_.actionNew; break;
-                    default: break;
-                    }
+                    const auto moved = downspout::bassgen::applyConductorCc(controls_, ev.data[1], ev.data[2], conductorScene_ != 0);
+                    // Report the new values as ordinary parameter changes (the host echoes them back).
+                    if (moved.color) requestParameterValueChange(kParamColor, controls_.color);
+                    if (moved.density) requestParameterValueChange(kParamDensity, controls_.density);
+                    if (moved.accent) requestParameterValueChange(kParamAccent, controls_.accent);
+                    if (moved.vary) requestParameterValueChange(kParamVary, controls_.vary * 100.0f);
+                    if (moved.actionNew) requestParameterValueChange(kParamActionNew, static_cast<float>(controls_.actionNew));
                 }
             }
             controls_ = downspout::bassgen::clampControls(controls_);
         }
 
         std::array<CoreInputMidiEvent, downspout::bassgen::kMaxInputMidiEvents> inputEvents {};
-        const bool responseEnabled = std::fabs(controls_.followDodge) > 0.001f && controls_.inputSensitivity > 0.001f;
+        const bool responseEnabled = (std::fabs(controls_.followDodge) > 0.001f && controls_.inputSensitivity > 0.001f) ||
+            controls_.keyFollow;
         const uint32_t inputCount = responseEnabled && midiEvents != nullptr
             ? std::min<uint32_t>(midiEventCount, static_cast<uint32_t>(inputEvents.size()))
             : 0u;
@@ -573,12 +680,27 @@ protected:
             const MidiEvent midiEvent = toDpfMidiEvent(result.events[index]);
             writeMidiEvent(midiEvent);
         }
+
+        // Read-only outputs; DPF reports changed outputs to the host and UI after the block.
+        keyShift_ = controls_.keyFollow ? engine_.keyTranspose : 0;
+        playStep_ = downspout::bassgen::playingStep(engine_);
+        if (++stripBlock_ % 4u == 0u) {   // the strip is a display: every 4th block is plenty
+            stripValues_ = downspout::bassgen::strip::encodeCells(downspout::bassgen::stripCells(engine_));
+            stripLayout_ = engine_.patternValid
+                ? downspout::bassgen::strip::encodeLayout({engine_.pattern.patternSteps, engine_.pattern.stepsPerBeat, engine_.pattern.stepsPerBar})
+                : 0.0f;
+        }
     }
 
 private:
     CoreControls controls_ {};
     CoreEngineState engine_ {};
     int conductorChannel_ = 0;
+    int keyShift_ = 0;
+    int playStep_ = -1;
+    float stripLayout_ = 0.0f;
+    downspout::bassgen::strip::Values stripValues_ {};
+    uint32_t stripBlock_ = 0;
     int conductorScene_ = downspout::bassgen::conductor_scene::kDefaultEnabled ? 1 : 0;
 
     DISTRHO_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(BassgenPlugin)

@@ -222,6 +222,20 @@ constexpr ScaleDef kScales[] = {
         if (roll < 0.76f) return 4;
         if (roll < 0.88f + color * 0.08f) return 5;
         return color > 0.55f ? 6 : 2;
+    case GenreId::house:
+        // Octave jumps on the off-steps are the house/disco bass signature.
+        if (roll < 0.26f) return prevDegree >= 7 ? 0 : 7;
+        if (roll < 0.48f - color * 0.06f) return 0;
+        if (roll < 0.62f) return 4;
+        if (color > 0.6f && roll < 0.74f) return 6;
+        return clampi(prevDegree + rng.nextInt(-1, 1), 0, 6);
+    case GenreId::electro:
+        // Octaves and the seventh: electro-funk.
+        if (roll < 0.20f) return prevDegree >= 7 ? 0 : 7;
+        if (roll < 0.30f + color * 0.06f) return 6;
+        if (roll < 0.50f) return 0;
+        if (roll < 0.64f) return 4;
+        return clampi(prevDegree + rng.nextInt(-1, 1), 0, 6);
     case GenreId::acid:
         if (roll < 0.25f - color * 0.10f) return prevDegree;
         if (roll < 0.55f - color * 0.08f) return clampi(prevDegree + rng.nextInt(-1, 1), 0, 6);
@@ -249,6 +263,31 @@ constexpr ScaleDef kScales[] = {
     const int interval = scale.intervals[degree] + 12 * octave;
     const int base = controls.rootNote + registerOffset(controls.reg);
     return clampi(base + interval, 0, 127);
+}
+
+// The riff genres' note tables name functions of a seven-note scale: 0 root, 4 fifth, 6 seventh, 7 octave.
+// In a scale with another number of notes (pentatonic, blues, bebop, whole tone, diminished) a function maps
+// to the scale tone nearest its interval, so a "fifth" is still a fifth and not the pentatonic minor's b7.
+// Seven-note scales are unchanged. Thirds, sixths and sevenths sit between their two qualities, leaning to the
+// minor third and seventh and the major sixth when both exist.
+[[nodiscard]] int noteFromFunctionalDegree(const Controls& controls, int degree) {
+    const ScaleDef& scale = kScales[static_cast<int>(controls.scale)];
+    if (scale.count == 7) {
+        return noteFromDegree(controls, degree);
+    }
+    static constexpr float kFunctionInterval[7] = {0.0f, 2.0f, 3.4f, 5.0f, 7.0f, 8.6f, 10.4f};
+    degree = std::max(0, degree);
+    const float target = kFunctionInterval[degree % 7];
+    int best = 0;
+    float bestDistance = 1.0e9f;
+    for (int i = 0; i < scale.count; ++i) {
+        const float distance = std::fabs(static_cast<float>(scale.intervals[i]) - target);
+        if (distance < bestDistance - 1.0e-4f) {
+            best = scale.intervals[i];
+            bestDistance = distance;
+        }
+    }
+    return clampi(controls.rootNote + registerOffset(controls.reg) + best + 12 * (degree / 7), 0, 127);
 }
 
 [[nodiscard]] int noteFromSemitoneOffset(const Controls& controls,
@@ -1436,7 +1475,8 @@ void buildSabbathDegreeCell(std::array<int, 4>& cell, int cellLen, Rng& rng) {
                                         Rng& rng,
                                         const NoteEvent& event,
                                         const int previousDegree) {
-    const int degreeCount = std::max(1, scaleDegreeCount(controls));
+    // Functional degrees (noteFromFunctionalDegree): seven a octave whatever the scale.
+    constexpr int degreeCount = 7;
     const int stepInBar = stepInBarFor(pattern, event.startStep);
     const int pulseStep = std::max(1, pattern.stepsPerBeat / 4);
     const int pulseIndex = pulseStep > 0 ? stepInBar / pulseStep : 0;
@@ -1600,6 +1640,129 @@ void buildSabbathDegreeCell(std::array<int, 4>& cell, int cellLen, Rng& rng) {
     return clampi(std::max(degree, previousDegree - 2), 0, span + 1);
 }
 
+// Riff genres: the note tables of chooseDegree/Sabbath, whose lines are cells rather than whole-pattern shapes.
+[[nodiscard]] bool isRiffGenre(const GenreId genre) {
+    switch (genre) {
+    case GenreId::techno:
+    case GenreId::acid:
+    case GenreId::house:
+    case GenreId::electro:
+    case GenreId::dub:
+    case GenreId::ambient:
+    case GenreId::funk:
+    case GenreId::sabbath:
+    case GenreId::rock:
+        return true;
+    default:
+        return false;
+    }
+}
+
+// Repeat: the bars in a repeated cell, 0 for none. Auto repeats the riff genres (one bar for the loop-based
+// ones, two for the phrase-based ones) and leaves the genres that shape the whole pattern alone.
+[[nodiscard]] int repeatBars(const Controls& controls) {
+    switch (controls.repeat) {
+    case RepeatId::off: return 0;
+    case RepeatId::oneBar: return 1;
+    case RepeatId::twoBars: return 2;
+    default: break;
+    }
+    switch (controls.genre) {
+    case GenreId::techno:
+    case GenreId::acid:
+    case GenreId::electro:
+    case GenreId::dub:
+    case GenreId::sabbath:
+        return 1;
+    case GenreId::house:
+    case GenreId::funk:
+    case GenreId::rock:
+    case GenreId::ambient:
+        return 2;
+    default:
+        return 0;
+    }
+}
+
+// Steps in the repeated cell, or 0 when the pattern is not longer than one cell.
+[[nodiscard]] int repeatCellSteps(const PatternState& pattern, const Controls& controls) {
+    const int bars = repeatBars(controls);
+    if (bars <= 0 || pattern.stepsPerBar <= 0) {
+        return 0;
+    }
+    const int cell = bars * pattern.stepsPerBar;
+    return cell < pattern.patternSteps ? cell : 0;
+}
+
+// The turnaround: the pattern's last beat (at least two steps), never inside the first cell.
+[[nodiscard]] int turnaroundStart(const PatternState& pattern, const int cell) {
+    return std::max(cell, pattern.patternSteps - std::max(2, pattern.stepsPerBeat));
+}
+
+// Rhythm half of Repeat: later cells copy the first cell's onsets, and the turnaround's off-beat steps are
+// drawn again, a little busier, as a fill back into the loop. A turnaround always has a pickup half a beat
+// before the loop point, so there is a note to lead back with.
+void repeatRhythm(std::array<bool, kMaxPatternSteps>& onset, const PatternState& pattern, const Controls& controls, Rng& rng) {
+    const int cell = repeatCellSteps(pattern, controls);
+    if (cell <= 0) {
+        return;
+    }
+    for (int step = cell; step < pattern.patternSteps; ++step) {
+        onset[step] = onset[step % cell];
+    }
+    for (int step = turnaroundStart(pattern, cell); step < pattern.patternSteps; ++step) {
+        if (pattern.stepsPerBeat > 0 && step % pattern.stepsPerBeat == 0) {
+            continue;
+        }
+        onset[step] = rng.nextFloat() < clampf(controls.density * 1.25f, 0.10f, 0.85f);
+    }
+    onset[static_cast<std::size_t>(pattern.patternSteps - std::max(1, pattern.stepsPerBeat / 2))] = true;
+}
+
+// Notes half of Repeat (riff genres): events in later cells take the note and velocity of the event at the
+// same place in the first cell, and the pattern's last note leads back to the root: from a fifth below, a
+// step above or the seventh below. The choice is hashed, so it uses none of the generation's random stream.
+void repeatRiffNotes(PatternState& pattern, const Controls& controls, const std::uint32_t seedMix) {
+    const int cell = repeatCellSteps(pattern, controls);
+    if (!isRiffGenre(controls.genre) || cell <= 0 || pattern.eventCount < 2) {
+        return;
+    }
+    std::array<int, kMaxPatternSteps> cellNote {};
+    std::array<int, kMaxPatternSteps> cellVelocity {};
+    cellNote.fill(-1);
+    for (int index = 0; index < pattern.eventCount; ++index) {
+        const NoteEvent& event = pattern.events[index];
+        if (event.startStep < cell) {
+            cellNote[static_cast<std::size_t>(event.startStep)] = event.note;
+            cellVelocity[static_cast<std::size_t>(event.startStep)] = event.velocity;
+        }
+    }
+    const int turn = turnaroundStart(pattern, cell);
+    for (int index = 0; index < pattern.eventCount; ++index) {
+        NoteEvent& event = pattern.events[index];
+        if (event.startStep < cell || event.startStep >= turn) {
+            continue;
+        }
+        const int position = event.startStep % cell;
+        if (cellNote[static_cast<std::size_t>(position)] >= 0) {
+            event.note = cellNote[static_cast<std::size_t>(position)];
+            event.velocity = cellVelocity[static_cast<std::size_t>(position)];
+        }
+    }
+    NoteEvent& last = pattern.events[pattern.eventCount - 1];
+    if (last.startStep < turn) {
+        return;
+    }
+    const int root = clampi(controls.rootNote + registerOffset(controls.reg), 0, 127);
+    int approach = root;
+    switch (mixU32(seedMix ^ 0x7E57A11Eu) % 3u) {
+    case 0: approach = noteFromFunctionalDegree(controls, 4) - 12; break;   // fifth below
+    case 1: approach = noteFromFunctionalDegree(controls, 1); break;        // step above
+    default: approach = noteFromFunctionalDegree(controls, 6) - 12; break;  // seventh below
+    }
+    last.note = clampi(approach < 0 ? approach + 12 : approach, 0, 127);
+}
+
 void ensureFirstEvent(PatternState& pattern, const Controls& controls) {
     if (pattern.eventCount > 0) {
         return;
@@ -1653,6 +1816,7 @@ void generateRhythm(PatternState& pattern,
     reinforceFugueSubjectSteps(onset, pattern, controls, rng);
     reinforceRockBeatAnchors(onset, pattern, controls);
     reinforceMoroderPulse(onset, pattern, controls, rng);
+    repeatRhythm(onset, pattern, controls, rng);
 
     for (int step = 0; step < pattern.patternSteps && pattern.eventCount < kMaxEvents; ++step) {
         if (!onset[step]) {
@@ -1729,7 +1893,8 @@ void generateNotes(PatternState& pattern, const Controls& controls, Rng& rng) {
                                 ? ascendingDegreeForEvent(controls, rng, index - groupFirst, groupCount, prevDegree)
                                 : chooseDegree(rng, controls, strong, prevDegree);
             prevDegree = degree;
-            event.note = noteFromDegree(controls, degree);
+            const bool functional = isRiffGenre(controls.genre) || controls.genre == GenreId::moroder;
+            event.note = functional ? noteFromFunctionalDegree(controls, degree) : noteFromDegree(controls, degree);
             prevJazzNote = event.note;
         }
 
@@ -1785,6 +1950,10 @@ Controls clampControls(const Controls& raw) {
     controls.vary = clampf(controls.vary, 0.0f, 1.0f);
     controls.followDodge = clampf(controls.followDodge, -1.0f, 1.0f);
     controls.offset = clampf(controls.offset, 0.0f, 1.0f);
+    controls.repeat = static_cast<RepeatId>(clampi(static_cast<int>(controls.repeat), 0, static_cast<int>(RepeatId::count) - 1));
+    controls.swing = clampf(controls.swing, 0.0f, 1.0f);
+    controls.slide = clampf(controls.slide, 0.0f, 1.0f);
+    controls.guideChannel = clampi(controls.guideChannel, 0, 16);
     controls.listenChannel = clampi(controls.listenChannel, 1, 16);
     controls.listenNote = clampi(controls.listenNote, 0, 127);
     controls.inputMatchMode = static_cast<InputMatchModeId>(clampi(static_cast<int>(controls.inputMatchMode), 0, static_cast<int>(InputMatchModeId::count) - 1));
@@ -1802,6 +1971,7 @@ bool structuralControlsChanged(const Controls& a, const Controls& b) {
            a.styleMode != b.styleMode ||
            a.lengthBeats != b.lengthBeats ||
            a.subdivision != b.subdivision ||
+           a.repeat != b.repeat ||
            std::fabs(a.density - b.density) > 0.0001f ||
            a.reg != b.reg ||
            std::fabs(a.hold - b.hold) > 0.0001f ||
@@ -1835,13 +2005,16 @@ void regeneratePattern(PatternState& pattern,
                        const Controls& controls,
                        const ::downspout::Meter& meter,
                        bool regenRhythm,
-                       bool regenNotes) {
+                       bool regenNotes,
+                       const bool advanceSerial) {
     if (!regenRhythm && pattern.eventCount <= 0) {
         regenRhythm = true;
         regenNotes = true;
     }
 
-    const std::int32_t nextSerial = nextGenerationSerial(pattern.generationSerial);
+    const std::int32_t nextSerial = advanceSerial || pattern.generationSerial <= 0
+        ? nextGenerationSerial(pattern.generationSerial)
+        : pattern.generationSerial;
     const std::uint32_t seedMix = seedMixForSerial(controls, nextSerial);
     const PatternState previousPattern = pattern;
     const bool hadPreviousPattern = previousPattern.eventCount > 0;
@@ -1876,6 +2049,7 @@ void regeneratePattern(PatternState& pattern,
     }
 
     sortEvents(pattern);
+    repeatRiffNotes(pattern, controls, seedMix);
     pattern.version = kPatternStateVersion;
     pattern.generationSerial = nextSerial;
 }

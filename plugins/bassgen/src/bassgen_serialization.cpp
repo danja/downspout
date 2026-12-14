@@ -62,6 +62,11 @@ std::string serializeControls(const Controls& controls) {
     out << "vary=" << controls.vary << '\n';
     out << "followDodge=" << controls.followDodge << '\n';
     out << "offset=" << controls.offset << '\n';
+    out << "repeat=" << static_cast<int>(controls.repeat) << '\n';
+    out << "swing=" << controls.swing << '\n';
+    out << "slide=" << controls.slide << '\n';
+    out << "guideChannel=" << controls.guideChannel << '\n';
+    out << "keyFollow=" << (controls.keyFollow ? 1 : 0) << '\n';
     out << "listenChannel=" << controls.listenChannel << '\n';
     out << "listenNote=" << controls.listenNote << '\n';
     out << "inputMatchMode=" << static_cast<int>(controls.inputMatchMode) << '\n';
@@ -148,8 +153,18 @@ std::optional<Controls> deserializeControls(const std::string& text) {
             controls.vary = floatValue;
         } else if (key == "followDodge" && parseFloat(value, floatValue)) {
             controls.followDodge = floatValue;
+        } else if (key == "repeat" && parseInteger(value, intValue)) {
+            controls.repeat = static_cast<RepeatId>(intValue);
         } else if (key == "offset" && parseFloat(value, floatValue)) {
             controls.offset = floatValue;
+        } else if (key == "swing" && parseFloat(value, floatValue)) {
+            controls.swing = floatValue;
+        } else if (key == "slide" && parseFloat(value, floatValue)) {
+            controls.slide = floatValue;
+        } else if (key == "guideChannel" && parseInteger(value, intValue)) {
+            controls.guideChannel = intValue;
+        } else if (key == "keyFollow" && parseInteger(value, intValue)) {
+            controls.keyFollow = intValue != 0;
         } else if (key == "listenChannel" && parseInteger(value, intValue)) {
             controls.listenChannel = intValue;
         } else if (key == "listenNote" && parseInteger(value, intValue)) {

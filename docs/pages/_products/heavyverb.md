@@ -8,7 +8,7 @@ group: space
 role: Master-bus reverb
 screenshot: /assets/plugins/heavyverb.png
 capabilities: [audio input, audio output]
-summary: A high-quality reverb for the master bus, built from one to six wall-pair dimensions with their own distance, damping and filter, plus shimmer, swell, duck, gate and freeze and fifteen presets.
+summary: A high-quality reverb for the master bus, built from one to six wall-pair dimensions with their own distance, damping and filter, an 8-channel Hadamard diffuser, separate bass and treble decay, plus shimmer, swell, duck, gate and freeze and twenty-three presets.
 ---
 
 ## Opinion
@@ -29,9 +29,16 @@ its own **Damping** (how fast the highs die) and **Filter** (a low-pass or high-
 changes the character of every repeat). Early reflections are placed from the distances, so a dimension with
 far-apart walls gives late, separate echoes.
 
+Version 0.2 follows Geraint Luff's [Let's write a reverb](https://signalsmith-audio.co.uk/writing/2021/lets-write-a-reverb/).
+The input passes through an **8-channel diffuser**: four steps, each a different delay per channel, a shuffle with polarity flips
+and a Hadamard mix, with the step lengths doubling. **Diffuser Size** sets its total length (5-300 ms). **Diffusion** blends it in,
+and **Early Density** turns the discrete wall reflections into the diffuser's dense burst. Low and high shelves in every loop give
+**Bass Decay** and **Treble Decay** their own RT60 as a share of Decay. **Mod Rate** sets how fast the delay lengths move, from a slow
+drift to a chorus.
+
 ### Parameters
 
-Seven global shaping controls (Decay, Pre-delay, Mix, Width, Modulation, Diffusion, Early Level), Low Cut, High Cut and Output on the
+Global shaping controls (Decay, Bass Decay, Treble Decay, Pre-delay, Mix, Width, Modulation depth and rate, Diffusion, Diffuser Size, Early Level, Early Density), Low Cut, High Cut and Output on the
 wet signal, and per dimension Distance (0.5-100 m), Damping and Filter. The full table is in the plugin README.
 
 ### Effects
@@ -45,7 +52,7 @@ wet signal, and per dimension Distance (0.5-100 m), Damping and Filter. The full
 ### Randomise
 **Randomise** (button on the Dimensions panel) draws a new space as ordinary parameter values, like a
 preset: dimensions 2-6, distances 1.5-60 m, damping, tilt filters, decay 0.4-14 s, pre-delay, modulation,
-diffusion, early level, width and the wet cuts. Mix, Output, Effect, Effect Amount, Shimmer Shift and Freeze
+diffusion, diffuser size, early level and density, bass and treble decay, modulation rate, width and the wet cuts. Mix, Output, Effect, Effect Amount, Shimmer Shift and Freeze
 are kept, so a press never gets louder, starts an effect or freezes the tail. The result is Custom, and the
 draw is `randomiseParameters(base, seed)` in `heavyverb_presets.hpp` (the panel seeds it from
 `std::random_device`, so it is a UI action, not a saved parameter).
@@ -69,9 +76,18 @@ draw is `randomiseParameters(base, seed)` in `heavyverb_presets.hpp` (the panel 
 | 13 | Bloom | 4 | 16 / 22 / 29 / 38 | 5 s | Swell 70% | each hit fades the reverb in: the tail swells after the note |
 | 14 | Gated 80s | 3 | 5 / 6.5 / 4.2 | 3 s | Gate 45% | a big room cut off abruptly after the hit |
 | 15 | Frozen Cloud | 6 | 19 / 27 / 36 / 47 / 59 / 73 | 45 s | Shimmer +7 st, 25% | a near-endless wash with a fifth on top: press Freeze to hold it |
+| 16 | Vocal Plate | 4 | 1.9 / 2.4 / 3.1 / 3.9 | 1.8 s | - | a smooth, dense plate: short bass, silky highs (diffuser 12 ms, density wash, bass 70 %, treble 65 %) |
+| 17 | Drum Room | 3 | 4.8 / 6.1 / 3.4 | 0.7 s | - | a punchy wooden room: strong early slap, a tail that gets out of the way (bass 80 %, treble 55 %) |
+| 18 | Scoring Stage | 4 | 17 / 24 / 11 / 29 | 2.4 s | - | a large wooden stage: warm, long lows and a soft, even top (bass 140 %, treble 60 %) |
+| 19 | Ambience | 3 | 2.2 / 3 / 1.6 | 0.35 s | - | presence without a tail: a dense early burst and almost no decay |
+| 20 | Glass Room | 3 | 5.5 / 7.2 / 3.8 | 1.6 s | - | hard, bright surfaces: ringing highs, the bass gone almost at once (bass 40 %) |
+| 21 | Chorus Space | 4 | 12 / 16 / 21 / 27 | 3.5 s | - | fast, deep modulation (1.6 Hz, 90 %): a lush, detuned tail |
+| 22 | Deep Space | 6 | 23 / 31 / 41 / 53 / 67 / 83 | 25 s | Swell 60% | a slow-blooming cloud: the lows hang on (250 %), the highs fade first (25 %), 300 ms diffuser |
+| 23 | Smear | 3 | 9 / 13 / 17 | 1.2 s | - | a 300 ms diffuser blurs every transient into a soft, reverse-like rush |
 
 ### Status
 
-Core covered by about 520 checks: every control and every preset, reverb time against Decay at three sample rates, pitch
+Core covered by about 790 checks: every control and every preset, reverb time against Decay at three sample rates, pitch
 accuracy, the effects, freeze, stability under random sweeps and overload at 44.1 to 192 kHz, block-size independence and
-bit-exact dry at Mix 0. Not yet listened to or validated in a host.
+bit-exact dry at Mix 0. The v0.2 checks cover the Hadamard (orthonormal), the diffuser's slots, Early Density and
+Diffuser Size, the band RT60s and freeze with them. Not yet listened to or validated in a host.

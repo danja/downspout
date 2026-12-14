@@ -84,6 +84,15 @@ enum class StyleModeId : std::int32_t {
     count
 };
 
+// Repeat: riffs repeat a cell of bars with a turnaround in the pattern's last beat. Auto picks per genre.
+enum class RepeatId : std::int32_t {
+    autoMode = 0,
+    off,
+    oneBar,
+    twoBars,
+    count
+};
+
 enum class InputMatchModeId : std::int32_t {
     exact = 0,
     channel,
@@ -107,6 +116,15 @@ struct Controls {
     float vary = 0.0f;
     float followDodge = 0.0f;
     float offset = 0.0f;  // beats the whole pattern is delayed by, 0..1
+    RepeatId repeat = RepeatId::autoMode;
+    // Playback-only (they never regenerate the pattern):
+    float swing = 0.0f;   // 0..1: every odd step is delayed by swing x half a step (straight 1/8 and 1/16 grids only)
+    float slide = 0.0f;   // 0..1: share of notes that are held into the next note and overlap it (legato glide)
+    // The guide channel's note-ons steer Follow notes toward their pitch (0 = off; 1 was fixed before).
+    int guideChannel = 1;
+    // Key follow: transpose the pattern so Root follows the lowest note held on the guide channel
+    // (-5..+6 semitones, latched when released). Playback-only, like Swing and Slide.
+    bool keyFollow = false;
     int listenChannel = 10;
     int listenNote = 36;
     InputMatchModeId inputMatchMode = InputMatchModeId::exact;

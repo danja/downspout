@@ -66,7 +66,14 @@ std::uint32_t frameForBoundary(double absStepsStart,
                                double absStepsEnd,
                                std::uint32_t nframes,
                                std::int64_t boundary) {
-    const double relSteps = static_cast<double>(boundary) - absStepsStart;
+    return frameForPosition(absStepsStart, absStepsEnd, nframes, static_cast<double>(boundary));
+}
+
+std::uint32_t frameForPosition(double absStepsStart,
+                               double absStepsEnd,
+                               std::uint32_t nframes,
+                               double position) {
+    const double relSteps = position - absStepsStart;
     const double t = relSteps / (absStepsEnd - absStepsStart + 1e-12);
     return static_cast<std::uint32_t>(clampi(static_cast<int>(std::floor(t * static_cast<double>(nframes))),
                                              0,

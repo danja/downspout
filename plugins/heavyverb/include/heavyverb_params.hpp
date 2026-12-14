@@ -28,6 +28,12 @@ enum ParameterIndex : std::uint32_t {
     kShift,
     kFreeze,
     kPreset,
+    // v0.2, appended
+    kDiffuserSize,
+    kEarlyDensity,
+    kBassDecay,
+    kTrebleDecay,
+    kModRate,
     kParameterCount
 };
 
@@ -75,7 +81,12 @@ inline constexpr std::array<ParameterSpec, kParameterCount> kParameterSpecs = {{
     {"effect_amount", "Effect Amount", "%", 0.0f, 100.0f, 50.0f, false, false, false},
     {"shift",      "Shimmer Shift", "st", -12.0f, 24.0f,  12.0f, false, true,  false},
     {"freeze",     "Freeze",       "",    0.0f,   1.0f,    0.0f, false, true,  true },
-    {"preset",     "Preset",       "",    0.0f,  15.0f,    0.0f, false, true,  false},
+    {"preset",     "Preset",       "",    0.0f,  23.0f,    0.0f, false, true,  false},
+    {"diffuser_size", "Diffuser Size", "ms", 5.0f, 300.0f,  30.0f, true,  false, false},
+    {"early_density", "Early Density", "%",  0.0f, 100.0f,   0.0f, false, false, false},
+    {"bass_decay",  "Bass Decay",   "%",  25.0f, 400.0f,  100.0f, true,  false, false},
+    {"treble_decay", "Treble Decay", "%", 10.0f, 100.0f,  100.0f, true,  false, false},
+    {"mod_rate",   "Mod Rate",     "Hz",  0.02f,  5.0f,    0.06f, true,  false, false},
 }};
 
 // The defaults here must equal the core's Parameters{} (the tests check it).
@@ -100,6 +111,11 @@ inline float& field(Parameters& p, const std::uint32_t index) noexcept
     case kEffectAmount: return p.effectAmount;
     case kShift:        return p.shiftSemitones;
     case kFreeze:       return p.freeze;
+    case kDiffuserSize: return p.diffuserMs;
+    case kEarlyDensity: return p.earlyDensity;
+    case kBassDecay:    return p.bassDecay;
+    case kTrebleDecay:  return p.trebleDecay;
+    case kModRate:      return p.modRateHz;
     default:            return p.preset;
     }
 }

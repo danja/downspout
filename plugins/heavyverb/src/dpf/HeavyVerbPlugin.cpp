@@ -23,7 +23,7 @@ public:
 
 protected:
     const char* getLabel() const override       { return "HeavyVerb"; }
-    const char* getDescription() const override { return "High-quality stereo reverb for the master bus: one to six dimensions, each with its own wall distance, damping and feedback filter, plus shimmer, swell, duck, gate and freeze, and fifteen presets."; }
+    const char* getDescription() const override { return "High-quality stereo reverb for the master bus: one to six dimensions, each with its own wall distance, damping and feedback filter, an 8-channel Hadamard diffuser, bass and treble decay, shimmer, swell, duck, gate and freeze, and twenty-three presets."; }
     const char* getMaker() const override       { return "danja"; }
     const char* getHomePage() const override    { return "https://danja.github.io/downspout/"; }
     const char* getLicense() const override     { return "MIT"; }

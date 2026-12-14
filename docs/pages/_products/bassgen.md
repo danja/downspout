@@ -32,6 +32,29 @@ from a strict staircase. Descend/bar restarts that line in every bar. Incoming
 note velocity blends into emitted velocity when Follow/Dodge matches the input,
 both at matched pattern-note boundaries and for injected notes.
 
+**Swing** delays the off-steps of a straight 1/8 or 1/16 grid (about 67 % is a
+triplet shuffle). **Slide** holds a share of notes into the next one with an
+overlapping note-on, so a mono synth with legato or portamento glides, the way
+acid lines do; a slide to the same pitch is a tie.
+
+Turning a control no longer throws the bassline away: the pattern re-fits the
+same generation, so moving a knob back restores the line, Accent only changes
+velocities, and a held note is not retriggered by automation or Conductor CCs.
+Use **New**, **Notes** or **Rhythm** (or Vary) when you want new material.
+
+Riffs now repeat: **Repeat** (Auto by default) loops a one- or two-bar cell
+and ends the pattern with a turnaround that leads back to the root, so a line
+sounds like a bass part rather than a stream of notes. Pentatonic, blues and
+bebop scales keep the root and fifth on the strong beats, House and Electro jump
+octaves, and **Randomise** dials in a new sound without touching the key,
+length or MIDI routing.
+
+The panel shows the line as a strip, with the playing step highlighted.
+**Key Follow** lets a chord track steer the bass: it moves Root to the lowest
+note held on the **Guide Ch** (default 1; set it Off so a keyboard on channel 1
+leaves the line alone). Conductor changes now show up in the panel and in host
+automation.
+
 ### Conductor integration
 
 Set **Conductor Ch** (0 = off, 1–16) to receive Conductor's section CCs on

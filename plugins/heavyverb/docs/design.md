@@ -4,17 +4,25 @@ An original reverb (no source plugin). The brief: a master-bus reverb of high qu
 dimensions (default 3), each with a distance in metres, a damping control and a feedback-filter control, a
 set of special effects such as shimmer, and fifteen presets (ten typical spaces, five effects).
 
+v0.2 brings in the design from Geraint Luff's "Let's write a reverb" (Signalsmith Audio, 2021,
+https://signalsmith-audio.co.uk/writing/2021/lets-write-a-reverb/). It adds a multichannel Hadamard diffuser
+before the FDN, early reflections that can come from it, and frequency-dependent decay from shelves in the loop
+(bass and treble RT60). It also adds a modulation rate and eight more presets. The FDN with a Householder
+matrix was already the article's recommended feedback stage, so it is kept.
+
 The portable core is `include/heavyverb_core.hpp` / `src/heavyverb_core.cpp`; the DPF wrapper and the
 MagnetoKit panel are thin. Presets are data in `include/heavyverb_presets.hpp`, applied by the panel only.
 
 ## Signal path
 
 ```
-in -> pre-delay -> [swell x (1 - freeze)] --+--> early reflections ------------------------+
-                                            |                                              |
-                                            +--> 4 all-pass diffusers -> 2N-line FDN -> late
-                                                      ^                       |
-                                                      +-- shimmer shifter <---+
+in -> pre-delay -> [swell x (1 - freeze)] --+--> wall taps --------------x cos(density)--+--> early
+                                            |                                            |
+                                            +--> 8-ch diffuser --+-- ch 0/1 x sin(density)
+                                            |   (4 steps)        |
+                                            +-- x cos(diffusion) + x sin(diffusion) --> 2N-line FDN -> late
+                                                      ^                                     |
+                                                      +-------- shimmer shifter <-----------+
 late + early (+ shimmer) -> low cut -> high cut -> width -> [duck, gate] x output -> sin(mix)
 dry --------------------------------------------------------------------------> cos(mix)
 ```
@@ -56,11 +64,65 @@ with opposite signs, opposite pan, level falling with path length (1 / (1 + path
 Damping applied. The six dimensions are panned to different places (`kPan`). A test checks the first tap
 against the distance (80 ms at 34.3 m).
 
-## Input diffusion
+## Input diffusion (v0.2, after Signalsmith)
 
-Four Schroeder all-passes per channel (4.8, 3.6, 12.7, 9.3 ms left; 5.3, 3.1, 11.9, 8.1 ms right), gain
-0.7 x Diffusion. At Diffusion 0 an all-pass is a plain delay, so the late reverb starts a further 30.4 ms
-late (the early reflections are unaffected). At the default 70 % the direct term arrives at once. Tested.
+The stereo input is spread over **8 channels** (even channels left, odd right) and passed through **4 steps**. Each step:
+
+1. delays each channel by a different amount: the step's span is divided into eight equal slots and each channel
+   has one fixed, pre-drawn random position in its slot (`kDiffuserFraction`). Every echo of the step lands at a
+   different time;
+2. shuffles the channels and flips some polarities (a different permutation and sign pattern per step);
+3. mixes with an orthonormal **8-point Hadamard** (fast butterfly, 24 adds, scaled by 1/sqrt 8).
+
+Each step multiplies the echo count by eight, and energy is preserved. The step spans double (1:2:4:8, so
+2^s/15 of **Diffuser Size**): the article finds doubling smoother than equal steps. At 300 ms that gives the
+article's 20/40/80/160 ms. The delays are read with the Hermite interpolator, so Diffuser Size can glide
+(80 ms smoothing).
+
+**Diffusion** is an equal-power blend into the FDN: `cos(d) x input + sin(d) x diffuser`, with d = Diffusion x
+pi/2. The two parts are uncorrelated, so the level holds (tested within 2 dB from 0 to 100 %). FDN line j takes
+diffuser channel j mod 8, with the existing sign pattern. At Diffusion 0 the lines see exactly what v0.1's did
+with no all-pass delay, so the first line is exactly distance / c late (tested). At 100 % the first echo is
+smeared and at least 10 dB lower in peak (tested).
+
+Assumption: replacing the all-passes changes the sound of v0.1 patches at the same Diffusion value. Parameter
+IDs and every other control are unchanged. A v0.1 project loads with the new controls at their defaults (30 ms
+diffuser, taps, 100 % band decays, 0.06 Hz). The old 0.061 Hz base rate becomes 0.06 Hz.
+
+## Early Density (v0.2)
+
+The article notes that the diffuser's output works as early reflections. Its channels hold aligned echoes, so
+channels 0 and 1 go to left and right. **Early Density** blends equal-power from the geometric wall taps (0)
+to this dense burst (100), at 0.45 x Early Level. The burst lasts about the Diffuser Size, so the two controls
+together set a plate-like (short, dense) or smeared (long) onset. Tested: density 100 gives more than 10 times
+the non-zero samples of the taps, and a 10 times larger diffuser moves the burst's energy centre more than 4
+times later.
+
+## Bass and Treble Decay (v0.2)
+
+The article gives highs their own decay with a shelf in the loop. Each line here has a **low shelf** at 250 Hz
+and a **high shelf** at 4 kHz (one-pole splits) after the existing Damping and Filter, around the mid loop gain
+g = 10^(-3 L / (sr RT60)):
+
+```
+kLo = gLo / g,  gLo = 10^(-3 L / (sr RT60 x Bass Decay))
+kHi = gHi / g,  gHi = 10^(-3 L / (sr RT60 x Treble Decay))      (Treble Decay <= 100 %, so kHi <= 1)
+v1 = v + (kLo - 1) LP250(v)                 |v1/v| <= max(1, kLo)
+v2 = kHi v1 + (1 - kHi) LP4k(v1)            |v2/v1| <= 1
+```
+
+The loop magnitude is therefore at most max(g, gLo) < 1 at every frequency, so the loop is stable even at a
+60 s Decay with 400 % bass. This is why Treble Decay stops at 100 %: a longer treble than mid could push the
+product of the two shelves above one. At 100 % both shelves are exactly unity, so the tail matches v0.1. Freeze
+takes both shelves to unity with the gain. Measured (one-octave band RT60, Decay 2 s): bass at 60 Hz 1.86 s ->
+5.21 s at 300 %, mids unchanged within 25 %, and treble at 12 kHz 0.53 s at 25 % (nominal 0.49 s). A one-pole
+shelf is gentle, so the full ratio applies well above or below the crossover.
+
+## Modulation rate (v0.2)
+
+**Mod Rate** sets the base rate; line j moves at rate x (1 + 0.28 j), so twelve lines never share a rate (the
+spread of v0.1's 0.061 + 0.0173 j). Depth is still **Modulation**. Above about 1 Hz at high depth the tail
+choruses (tested: at 5 Hz a sustained 1 kHz tone is spread, its carrier 3 dB or more lower).
 
 ## Quality measures
 
@@ -100,8 +162,9 @@ for Swell and Gate (these are always fully on when selected).
 
 ## Parameters and state
 
-34 ordinary automatable parameters in a stable order (`heavyverb_params.hpp`): Dimensions, Distance 1-6,
-Damping 1-6, Filter 1-6, then the global ones, Effect, Effect Amount, Shift, Freeze and Preset. `Preset` is
+39 ordinary automatable parameters in a stable order (`heavyverb_params.hpp`): Dimensions, Distance 1-6,
+Damping 1-6, Filter 1-6, then the global ones, Effect, Effect Amount, Shift, Freeze and Preset, then (appended
+in v0.2) Diffuser Size, Early Density, Bass Decay, Treble Decay and Mod Rate. `Preset` is
 stored by the host but ignored by the engine (tested): the panel applies a preset by sending its values as
 parameters, so a reloaded project keeps what was saved. No plugin state, no MIDI, no transport, no
 latency. The engine is created in the plugin constructor and re-prepared in `sampleRateChanged()`.
@@ -110,19 +173,33 @@ latency. The engine is created in the plugin constructor and re-prepared in `sam
 
 **Randomise** (button on the Dimensions panel) draws a new space as ordinary parameter values, like a
 preset: dimensions 2-6, distances 1.5-60 m, damping, tilt filters, decay 0.4-14 s, pre-delay, modulation,
-diffusion, early level, width and the wet cuts. Mix, Output, Effect, Effect Amount, Shimmer Shift and Freeze
+diffusion, diffuser size, early level and density, bass and treble decay, modulation rate, width and the wet
+cuts. Mix, Output, Effect, Effect Amount, Shimmer Shift and Freeze
 are kept, so a press never gets louder, starts an effect or freezes the tail. The result is Custom, and the
 draw is `randomiseParameters(base, seed)` in `heavyverb_presets.hpp` (the panel seeds it from
 `std::random_device`, so it is a UI action, not a saved parameter).
 
 ## Cost
 
-About 2 to 5 % of one core at 48 kHz for 3 to 6 dimensions with shimmer (measured on a busy machine, so an
+v0.2 (diffuser: 32 interpolated reads and four 8-point Hadamards per sample) measures 1.9 % of one core at 48 kHz for 3 dimensions with shimmer and 2.4 % for 6 (-O2, idle machine). v0.1 measured about 2 to 5 % of one core at 48 kHz for 3 to 6 dimensions with shimmer (measured on a busy machine, so an
 upper bound).
 
-## Tests (`tests/heavyverb_core_tests.cpp`, about 525 checks)
+## Presets (v0.2)
 
-Parameter table against the core; the 15 presets (ranges, names, no duplicates, ten typical and five special,
+Presets are append-only: 1-15 keep their numbers. 16-20 are typical spaces (Vocal Plate, Drum Room, Scoring
+Stage, Ambience, Glass Room) and 21-23 special textures (Chorus Space, Deep Space, Smear); `presetIsSpecial()`
+holds the split. Older presets that clearly benefit got values for the new controls: band decays for the halls
+and Cathedral, a short diffuser for the plate and rooms, a 5-10 ms diffuser for Tunnel and Canyon so their
+echoes stay discrete. A preset that omits the new fields gets the v0.1-compatible defaults.
+
+## Tests (`tests/heavyverb_core_tests.cpp`, about 790 checks)
+
+v0.2 adds: the Hadamard is orthonormal and its own inverse; diffuser delays sit in their slots with doubling
+spans; Diffusion keeps the level and smears the first echo; Early Density and Diffuser Size; band RT60s for
+Bass and Treble Decay with the mids unchanged; the longest bass decay still decays; freeze holds whatever the
+band decays; Mod Rate spreads a sustained tone; the stability sweep covers the new controls at their extremes.
+
+Parameter table against the core; the 23 presets (ranges, names, no duplicates, typical and special,
 coverage of the effects, each renders finite, audible and decaying); Mix 0 is bit-exact dry; Distance sets
 the delay (line and early reflection); pre-delay holds back the reverb; wet level across dimension counts;
 RT60 against Decay at three sample rates; Damping removes highs; Filter tilts the tail both ways; inactive

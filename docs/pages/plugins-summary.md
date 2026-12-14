@@ -192,8 +192,15 @@ Transport- and meter-aware bass line generator with persistent patterns, loop-bo
 variation and style set Auto, Straight, Reel, Waltz, Jig, Slip Jig. Emits bass-register
 MIDI (default channel 1) and consumes incoming MIDI as context: configurable Follow or
 Dodge, channel/note matching and sensitivity let existing parts guide or suppress
-generated notes. **Conductor Ch** (0 = off) maps CC 21 to density, 22 to accent, 23 to
-auto-variation rate and CC 24 = 127 to a fresh pattern. **Conductor Scene** (appended,
+generated notes. **Swing** (0-100 %, straight 1/8 and 1/16 grids) and **Slide** (0-100 % of notes held
+into the next with an overlapping note-on, for legato glides; same pitch ties) act at playback. Moving a
+shaping control re-fits the same generation, so moving it back restores the line and Accent changes only
+velocities. **Guide Ch** (default 1, 0 = off) sets the channel whose note-ons steer Follow; **Key Follow**
+(default off) transposes the line so Root follows the lowest note held on that channel. **Conductor Ch**
+(0 = off) maps CC 21 to density, 22 to accent, 23 to auto-variation rate and CC 24 = 127 to a fresh pattern;
+these changes are reported to the host as parameter changes. **Repeat** (Auto, Off, 1 bar, 2 bars)
+loops a riff cell with a turnaround into bar 1; **Randomise** sets a new sound but keeps key, length and routing.
+The panel shows the pattern as a strip. **Conductor Scene** (appended,
 default Off) opts CC 20 into block-to-Color mapping: Intro 0.25, Theme 0.45, Develop
 0.85, Break 1.0, Reprise 0.65, Coda 0.30, Null unchanged. The **Descending** genre plays one line down the scale
 across the pattern (top of the line at the start, the root at the end), with **Color** as the amount of
@@ -1087,11 +1094,12 @@ transients or to widen a sound without changing its level; use ladder or skream 
 Stereo master-bus reverb (original, no latency, dry path untouched, Mix 0 is bit-exact dry). **Dimensions** 1-6 (default 3); each
 dimension is a wall pair: two delay lines of length **Distance** / 343 m/s (0.5-100 m, logarithmic) in a 2N-line Householder
 feedback network, with its own **Damping** (0-100 %, high-frequency absorption) and **Filter** (-100..+100 %: negative low-pass, positive
-high-pass, applied each pass). Shared: **Decay** (RT60 0.1-60 s), **Pre-delay**, **Mix** (equal power), **Width**, **Modulation**, **Diffusion**
-(at 0 the input all-passes are a 30.4 ms delay), **Early Level** (taps from the distances), **Low Cut / High Cut** on the wet, **Output**.
+high-pass, applied each pass). Shared: **Decay** (RT60 0.1-60 s), **Pre-delay**, **Mix** (equal power), **Width**, **Modulation** and **Mod Rate** (0.02-5 Hz),
+**Diffusion** (blend into an 8-channel, 4-step Hadamard diffuser after Signalsmith's "Let's write a reverb") and **Diffuser Size** (5-300 ms), **Early Level** (taps from the distances)
+and **Early Density** (taps to the diffuser's dense burst), **Bass Decay** (25-400 % below 250 Hz) and **Treble Decay** (10-100 % above 4 kHz), **Low Cut / High Cut** on the wet, **Output**.
 **Effect** Off / Shimmer (pitch-shifted tail fed back; **Shift** -12..+24 st) / Swell (fade-in after each onset) / Duck / Gate, with
 **Effect Amount** (level, fade-in time, depth, hold time respectively), and **Freeze** (lossless hold, input off). **Preset** 0 = Custom,
-1-10 typical spaces, 11-15 effects: applied by the panel as ordinary parameters, ignored by the engine. A **Randomise** button on the Dimensions panel draws a new space the same way (keeps Mix, Output, Effect and Freeze). Stereo in/out, no MIDI, no transport,
+1-10 and 16-20 typical spaces, 11-15 and 21-23 effects and textures: applied by the panel as ordinary parameters, ignored by the engine. A **Randomise** button on the Dimensions panel draws a new space the same way (keeps Mix, Output, Effect and Freeze). Stereo in/out, no MIDI, no transport,
 no plugin state, no latency. Swell, Duck and Gate follow the dry input level (gate threshold -40 dBFS). Use it on the master bus or a return;
 use lightverb for a minimal, fixed-cost four-line reverb instead.
 

@@ -173,17 +173,27 @@ static void testParameterTableMatchesCore()
     }
     check("every parameter has its own symbol", symbols.size() == kParameterCount);
     check("every parameter maps to its own field", addresses.size() == kParameterCount);
-    check("34 parameters: dimensions, 18 per-dimension, 14 global and preset", kParameterCount == 34);
+    check("39 parameters: dimensions, 18 per-dimension, 14 global, preset and 5 appended", kParameterCount == 39);
+    check("the preset range is the preset table", kParameterSpecs[kPreset].maximum == static_cast<float>(kPresetCount));
+    check("v0.1 indices are unchanged (appended only)", kPreset == 33 && kDiffuserSize == 34 && kModRate == 38);
+    check("the new controls default to the v0.1 tail shape", defaults.earlyDensity == 0.0f && defaults.bassDecay == 100.0f &&
+                                                             defaults.trebleDecay == 100.0f);
     check("the user's defaults: three dimensions", defaults.dimensions == 3.0f);
 }
 
 static void testPresets()
 {
-    check("15 presets", kPresetCount == 15 && kPresets.size() == 15);
-    check("10 typical and 5 special effects", kTypicalPresets == 10);
+    check("23 presets", kPresetCount == 23 && kPresets.size() == 23);
+    check("10 typical and 5 special effects, then 5 typical and 3 special", kTypicalPresets == 10 && !presetIsSpecial(10) &&
+          presetIsSpecial(11) && presetIsSpecial(15) && !presetIsSpecial(16) && !presetIsSpecial(20) && presetIsSpecial(21) && presetIsSpecial(23));
     std::set<std::string> names;
     for (const Preset& p : kPresets) names.insert(p.name);
-    check("preset names are distinct", names.size() == 15);
+    check("preset names are distinct", names.size() == 23);
+    // The v0.2 presets each use the new material: a non-default diffuser, density or band decay.
+    for (int n = 16; n <= kPresetCount; ++n) {
+        const Parameters p = presetParameters(n);
+        check("a v0.2 preset uses the new controls", p.earlyDensity > 0.0f && (p.bassDecay != 100.0f || p.trebleDecay != 100.0f));
+    }
 
     for (int n = 1; n <= kPresetCount; ++n) {
         const Parameters p = presetParameters(n);
@@ -194,8 +204,8 @@ static void testPresets()
         check("preset records its own number", static_cast<int>(p.preset) == n);
         check("preset has 1-6 dimensions", dimensionCount(p) >= 1 && dimensionCount(p) <= 6);
         check("a preset never starts frozen (frozen takes no input)", p.freeze == 0.0f);
-        if (n > kTypicalPresets)
-            check("the last five presets use an effect", p.effect != 0.0f);
+        if (n > kTypicalPresets && n <= 15)
+            check("presets 11-15 use an effect", p.effect != 0.0f);
     }
     check("Custom (0) changes nothing", [] {
         const Parameters p = presetParameters(0), d;
@@ -204,7 +214,7 @@ static void testPresets()
     }());
     // The special-effect presets cover the engine's effects.
     std::set<int> effects;
-    for (int n = kTypicalPresets + 1; n <= kPresetCount; ++n) effects.insert(static_cast<int>(presetParameters(n).effect));
+    for (int n = kTypicalPresets + 1; n <= 15; ++n) effects.insert(static_cast<int>(presetParameters(n).effect));
     check("special presets cover shimmer, swell and gate", effects.count(kEffectShimmer) && effects.count(kEffectSwell) && effects.count(kEffectGate));
     check("Abyss shifts down and Shimmer Pad up", presetParameters(12).shiftSemitones < 0.0f && presetParameters(11).shiftSemitones > 0.0f);
 
@@ -261,16 +271,25 @@ static void testDistanceSetsTheDelay()
     Parameters p = wetOnly();
     p.dimensions = 1.0f;
     p.distance[0] = 34.3f;
-    p.diffusion = 100.0f;
+    p.diffusion = 0.0f;
     p.highCutHz = 20000.0f;
     p.lowCutHz = 20.0f;
     const auto in = impulse(48000);
     const double lines = onset(run(p, in).l, 0.01f);
     check("the first line is one wall spacing / c late (100 ms)", std::fabs(lines - 0.100) < 0.002);
-    // With no diffusion the four input all-passes are a plain 30.4 ms delay (documented).
+    // At Diffusion 0 the diffuser is bypassed: the first line is exact and a single strong echo.
     p.diffusion = 0.0f;
-    check("at Diffusion 0 the input is delayed a further 30.4 ms", std::fabs(onset(run(p, in).l, 0.01f) - 0.1304) < 0.002);
+    const Stereo plain = run(p, in);
+    check("at Diffusion 0 the first line is still one spacing late", std::fabs(onset(plain.l, 0.01f) - 0.100) < 0.002);
     p.diffusion = 100.0f;
+    const Stereo smeared = run(p, in);
+    double peakPlain = 0, peakSmeared = 0;
+    for (size_t i = 0; i < 9600; ++i) {
+        peakPlain = std::max(peakPlain, static_cast<double>(std::fabs(plain.l[i])));
+        peakSmeared = std::max(peakSmeared, static_cast<double>(std::fabs(smeared.l[i])));
+    }
+    check("the diffuser smears the first echo (its peak is 10 dB lower)", peakSmeared < peakPlain * 0.316);
+    check("the diffuser keeps the energy (within 2 dB)", std::fabs(db(energy(plain.l, 0.0, 1.0)) - db(energy(smeared.l, 0.0, 1.0))) < 2.0);
 
     // The early reflections come first: the source is 0.4 of the way across, so 0.8 spacings.
     p.earlyLevel = 100.0f;
@@ -618,6 +637,13 @@ static void testStabilityUnderSweepsAndOverload()
                 p.filter[i] = static_cast<float>((blk * 29) % 201 - 100);
             }
             p.decaySeconds = (blk / 5) % 2 ? 60.0f : 0.1f;
+            p.bassDecay = (blk / 3) % 2 ? 400.0f : 25.0f;
+            p.trebleDecay = (blk / 7) % 2 ? 100.0f : 10.0f;
+            p.diffuserMs = (blk / 11) % 2 ? 300.0f : 5.0f;
+            p.earlyDensity = static_cast<float>((blk * 17) % 101);
+            p.earlyLevel = 100.0f;
+            p.modulation = 100.0f;
+            p.modRateHz = (blk / 13) % 2 ? 5.0f : 0.02f;
             p.effect = static_cast<float>(blk % 5);
             p.effectAmount = 100.0f;
             p.shiftSemitones = static_cast<float>(-12 + blk % 37);
@@ -782,6 +808,185 @@ static void testRandomise()
     check("randomised spaces render finite and bounded", healthy);
 }
 
+
+// ---- v0.2: diffuser, early density, band decays, modulation rate -------------------------------------------
+
+static void testHadamardIsOrthonormal()
+{
+    bool ok = true;
+    for (int k = 0; k < kDiffuserChannels; ++k) {
+        float v[kDiffuserChannels] = {};
+        v[k] = 1.0f;
+        hadamard8(v);
+        double e = 0;
+        for (float x : v) e += static_cast<double>(x) * x;
+        ok = ok && std::fabs(e - 1.0) < 1e-6;
+        float w[kDiffuserChannels] = {};
+        for (int i = 0; i < kDiffuserChannels; ++i) w[i] = v[i];
+        hadamard8(w);   // H is symmetric and orthonormal, so H H = I
+        for (int i = 0; i < kDiffuserChannels; ++i) ok = ok && std::fabs(w[i] - (i == k ? 1.0f : 0.0f)) < 1e-6f;
+    }
+    check("the 8-point Hadamard keeps energy and is its own inverse", ok);
+
+    // Step lengths double, and every delay sits in its own eighth of its step.
+    bool slots = true;
+    for (int step = 0; step < kDiffuserSteps; ++step)
+        for (int c = 0; c < kDiffuserChannels; ++c) {
+            const float span = 0.3f * static_cast<float>(1 << step) / 15.0f;
+            const float d = diffuserDelaySeconds(300.0f, step, c);
+            slots = slots && d > span * c / 8.0f && d < span * (c + 1) / 8.0f;
+        }
+    check("diffuser delays fall in their slots, steps doubling (20/40/80/160 ms at 300 ms)", slots);
+}
+
+// The early-only window: distances of 100 m put the first FDN line 291 ms late.
+static Parameters earlyOnly()
+{
+    Parameters p = wetOnly();
+    p.dimensions = 1.0f;
+    p.distance = {100, 100, 100, 100, 100, 100};
+    p.earlyLevel = 100.0f;
+    p.lowCutHz = 20.0f;
+    p.highCutHz = 20000.0f;
+    p.damping = {0, 0, 0, 0, 0, 0};
+    return p;
+}
+
+static double centroid(const std::vector<float>& x, double toSec, float sr = 48000.0f)
+{
+    double m = 0, e = 0;
+    const size_t b = static_cast<size_t>(toSec * sr);
+    for (size_t i = 0; i < b; ++i) {
+        const double p = static_cast<double>(x[i]) * x[i];
+        m += p * static_cast<double>(i) / sr;
+        e += p;
+    }
+    return e > 0 ? m / e : -1.0;
+}
+
+static void testEarlyDensityAndDiffuserSize()
+{
+    const auto in = impulse(14400);
+    Parameters p = earlyOnly();
+    p.earlyDensity = 0.0f;      // two wall taps (233 ms in the window, 350 ms after it)
+    const Stereo taps = run(p, in);
+    p.earlyDensity = 100.0f;
+    p.diffuserMs = 120.0f;
+    const Stereo dense = run(p, in);
+    const auto count = [](const std::vector<float>& x) {
+        int n = 0;
+        for (size_t i = 0; i < 12000; ++i) if (std::fabs(x[i]) > 1e-4f) ++n;
+        return n;
+    };
+    if (count(dense.l) < 10 * count(taps.l)) std::printf("  early: %d samples from taps, %d dense\n", count(taps.l), count(dense.l));
+    check("Early Density 100 turns a few wall taps into a dense burst", count(dense.l) > 10 * count(taps.l));
+    check("the dense early burst is audible", db(energy(dense.l, 0.0, 0.25)) > db(energy(taps.l, 0.0, 0.25)) - 12.0);
+
+    p.diffuserMs = 20.0f;
+    const double shortC = centroid(run(p, in).l, 0.25);
+    p.diffuserMs = 200.0f;
+    const double longC = centroid(run(p, in).l, 0.25);
+    if (longC < 4.0 * shortC) std::printf("  diffuser centroid %.1f ms at 20 ms, %.1f ms at 200 ms\n", shortC * 1000, longC * 1000);
+    check("Diffuser Size stretches the burst (10x size, > 4x later centroid)", longC > 4.0 * shortC);
+    check("a 200 ms diffuser has its energy centre near its middle (40-130 ms)", longC > 0.04 && longC < 0.13);
+}
+
+// RT60 of one band: three cascaded RBJ band-passes (one octave each) so other bands cannot leak into the fit.
+static double bandRt60(const std::vector<float>& h, double centreHz, float sr = 48000.0f)
+{
+    const double w0 = 2.0 * M_PI * centreHz / sr, alpha = std::sin(w0) / (2.0 * 1.41);
+    const double a0 = 1.0 + alpha;
+    const double b0 = alpha / a0, b2 = -alpha / a0, a1 = -2.0 * std::cos(w0) / a0, a2 = (1.0 - alpha) / a0;
+    std::vector<double> y(h.begin(), h.end());
+    for (int pass = 0; pass < 3; ++pass) {
+        double x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+        for (double& v : y) {
+            const double out = b0 * v + b2 * x2 - a1 * y1 - a2 * y2;
+            x2 = x1; x1 = v; y2 = y1; y1 = out;
+            v = out;
+        }
+    }
+    std::vector<float> f(y.begin(), y.end());
+    return rt60(f, sr);
+}
+
+static void testBassAndTrebleDecay()
+{
+    Parameters p = wetOnly();
+    p.damping = {0, 0, 0, 0, 0, 0};
+    p.decaySeconds = 2.0f;
+    p.lowCutHz = 20.0f;
+    p.highCutHz = 20000.0f;
+    const auto in = impulse(static_cast<size_t>(48000 * 9));
+    const Stereo flat = run(p, in);
+    const double midFlat = bandRt60(flat.l, 1000.0);
+    p.bassDecay = 300.0f;
+    const Stereo bassy = run(p, in);
+    const double lowFlat = bandRt60(flat.l, 60.0), lowLong = bandRt60(bassy.l, 60.0);
+    const double midBassy = bandRt60(bassy.l, 1000.0);
+    if (lowLong < 2.2 * lowFlat) std::printf("  bass RT60 %.2f s flat, %.2f s at 300 %%\n", lowFlat, lowLong);
+    check("Bass Decay 300 % makes the lows ring well over twice as long", lowLong > 2.2 * lowFlat);
+    check("Bass Decay leaves the mids near Decay (within 25 %)", std::fabs(midBassy / midFlat - 1.0) < 0.25);
+
+    p.bassDecay = 100.0f;
+    p.trebleDecay = 25.0f;
+    const Stereo dull = run(p, in);
+    const double hiFlat = bandRt60(flat.l, 12000.0), hiShort = bandRt60(dull.l, 12000.0);
+    // The flat tail's highs are already a little short (interpolation and the loop filters), so the target is
+    // the nominal 25 % of the mid RT60, within 35 %.
+    if (std::fabs(hiShort / (0.25 * midFlat) - 1.0) > 0.35) std::printf("  treble RT60 %.2f s flat, %.2f s at 25 %%\n", hiFlat, hiShort);
+    check("Treble Decay 25 % gives the highs about a quarter of the mid RT60", std::fabs(hiShort / (0.25 * midFlat) - 1.0) < 0.35);
+    check("Treble Decay leaves the mids near Decay (within 25 %)", std::fabs(bandRt60(dull.l, 1000.0) / midFlat - 1.0) < 0.25);
+
+    // At the limits with a minute-long decay the loop is still lossy: the tail falls.
+    p.decaySeconds = 60.0f;
+    p.bassDecay = 400.0f;
+    p.trebleDecay = 10.0f;
+    p.distance = {100, 100, 100, 100, 100, 100};
+    const Stereo longest = run(p, burst(0.3, 40.0));
+    check("the longest bass decay still decays", energy(longest.l, 35.0, 39.0) < energy(longest.l, 2.0, 6.0));
+}
+
+static void testFreezeIgnoresBandDecays()
+{
+    Parameters p = wetOnly();
+    p.decaySeconds = 1.0f;
+    p.bassDecay = 25.0f;
+    p.trebleDecay = 10.0f;
+    p.freeze = 1.0f;
+    // Prime the tail unfrozen, then freeze: the level must hold although both bands are set short.
+    const auto in = burst(0.3, 10.0);
+    Engine engine(createEngine(48000.0f));
+    Stereo out{std::vector<float>(in.size()), std::vector<float>(in.size())};
+    for (size_t pos = 0; pos < in.size(); pos += 256) {
+        Parameters q = p;
+        q.freeze = pos >= 24000 ? 1.0f : 0.0f;
+        const uint32_t n = static_cast<uint32_t>(std::min<size_t>(256, in.size() - pos));
+        const float* ins[2] = {in.data() + pos, in.data() + pos};
+        float* outs[2] = {out.l.data() + pos, out.r.data() + pos};
+        processBlock(*engine, q, n, ins, outs);
+    }
+    const double a = db(energy(out.l, 1.5, 2.5)), b = db(energy(out.l, 8.5, 9.5));
+    if (std::fabs(a - b) > 1.0) std::printf("  frozen with band decays: %.2f then %.2f dB\n", a, b);
+    check("freeze holds the tail whatever the band decays", std::fabs(a - b) < 1.0);
+}
+
+static void testModRateSpeedsTheMovement()
+{
+    // A sustained sine through a long tail: faster modulation spreads it into more sidebands.
+    const auto in = sine(1000.0, 0.3, 48000.0f, 4.0);
+    Parameters p = wetOnly();
+    p.decaySeconds = 4.0f;
+    p.modulation = 100.0f;
+    p.diffusion = 0.0f;
+    p.modRateHz = 0.02f;
+    const double slow = goertzel(run(p, in).l, 2.0, 4.0, 1000.0);
+    p.modRateHz = 5.0f;
+    const double fast = goertzel(run(p, in).l, 2.0, 4.0, 1000.0);
+    if (db(slow * slow) - db(fast * fast) < 3.0) std::printf("  1 kHz carrier %.4f slow, %.4f fast\n", slow, fast);
+    check("a fast Mod Rate spreads the carrier (3 dB less at 1 kHz)", db(slow * slow) - db(fast * fast) > 3.0);
+}
+
 int main()
 {
     testRandomise();
@@ -811,6 +1016,11 @@ int main()
     testNoDenormalsAfterLongSilence();
     testResetClearsMemoryOnly();
     testFirstBlockStartsAtThePatch();
+    testHadamardIsOrthonormal();
+    testEarlyDensityAndDiffuserSize();
+    testBassAndTrebleDecay();
+    testFreezeIgnoresBandDecays();
+    testModRateSpeedsTheMovement();
     std::printf("heavyverb_core_tests: %d passed, %d failed\n", gPassed, gFailed);
     return gFailed == 0 ? 0 : 1;
 }

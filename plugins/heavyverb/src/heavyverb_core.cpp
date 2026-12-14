@@ -16,9 +16,29 @@ constexpr std::array<float, kMaxLines> kRatio = {1.000f, 1.137f, 0.953f, 1.211f,
                                                  0.987f, 1.149f, 1.033f, 1.231f, 0.917f, 1.097f};
 // Where each dimension's early reflections sit between the ears (-1 left .. +1 right).
 constexpr std::array<float, kMaxDimensions> kPan = {-0.6f, 0.6f, -0.25f, 0.25f, -0.9f, 0.9f};
-// Diffusion all-pass delays in milliseconds, left and right.
-constexpr std::array<float, 4> kDiffuseMsL = {4.8f, 3.6f, 12.7f, 9.3f};
-constexpr std::array<float, 4> kDiffuseMsR = {5.3f, 3.1f, 11.9f, 8.1f};
+// The diffuser (after Signalsmith's "Let's write a reverb"): step s is 2^s / 15 of the total length, split
+// into eight slots with one fixed random delay per slot; then a shuffle with polarity flips and a Hadamard.
+constexpr int kDC = kDiffuserChannels;
+constexpr std::array<std::array<float, kDC>, kDiffuserSteps> kDiffuserFraction = {{
+    {0.42f, 0.71f, 0.23f, 0.58f, 0.36f, 0.81f, 0.17f, 0.64f},
+    {0.67f, 0.29f, 0.53f, 0.84f, 0.19f, 0.47f, 0.76f, 0.33f},
+    {0.25f, 0.62f, 0.79f, 0.38f, 0.55f, 0.21f, 0.69f, 0.44f},
+    {0.73f, 0.35f, 0.48f, 0.16f, 0.82f, 0.59f, 0.27f, 0.66f},
+}};
+constexpr std::array<std::array<int, kDC>, kDiffuserSteps> kDiffuserShuffle = {{
+    {3, 6, 0, 5, 1, 7, 2, 4},
+    {5, 2, 7, 1, 4, 0, 6, 3},
+    {6, 4, 1, 3, 7, 2, 0, 5},
+    {2, 7, 5, 0, 6, 3, 4, 1},
+}};
+constexpr std::array<std::array<float, kDC>, kDiffuserSteps> kDiffuserFlip = {{
+    {1, -1, 1, 1, -1, 1, -1, -1},
+    {-1, 1, 1, -1, 1, -1, 1, 1},
+    {1, 1, -1, 1, -1, -1, 1, -1},
+    {-1, 1, -1, -1, 1, 1, -1, 1},
+}};
+
+float diffuserStepShare(const int step) noexcept { return static_cast<float>(1 << step) / 15.0f; }
 
 float hermite(const float* buf, const uint32_t mask, const uint32_t w, const float delay) noexcept
 {
@@ -56,28 +76,6 @@ struct Delay {
     void clear() noexcept { std::fill(buf.begin(), buf.end(), 0.0f); w = 0; }
     void push(const float x) noexcept { buf[w] = x; w = (w + 1) & mask; }
     [[nodiscard]] float read(const float d) const noexcept { return hermite(buf.data(), mask, w, d); }
-};
-
-struct Allpass {
-    std::vector<float> buf;
-    uint32_t mask = 0, w = 0, delay = 1;
-
-    void init(const uint32_t samples)
-    {
-        delay = std::max<uint32_t>(1, samples);
-        buf.assign(powerOfTwoAtLeast(delay + 2), 0.0f);
-        mask = static_cast<uint32_t>(buf.size()) - 1;
-        w = 0;
-    }
-    void clear() noexcept { std::fill(buf.begin(), buf.end(), 0.0f); w = 0; }
-    float process(const float x, const float g) noexcept
-    {
-        const float z = buf[(w - delay) & mask];
-        const float v = x + g * z;
-        buf[w] = v;
-        w = (w + 1) & mask;
-        return -g * v + z;
-    }
 };
 
 struct Biquad {
@@ -118,11 +116,19 @@ struct Ramp {
     [[nodiscard]] float at(const float f) const noexcept { return from + (to - from) * f; }
 };
 
+// Three-band loop gain: below the bass crossover, between, and above the treble crossover. Built as a low
+// shelf times a high shelf around the mid gain so that |H| <= max(mid, low) whenever the treble gain is at
+// most the mid (Treble Decay <= 100 %), which keeps the loop stable.
+struct Bands {
+    double lo = 0, hi = 0;
+};
+
 struct Line {
     Delay delay;
-    Ramp len, damp, tone, hpf, gain, act;
+    Ramp len, damp, tone, hpf, gain, act, bass, treble;
     float actSm = 0.0f;
     double lpDamp = 0, lpTone = 0, hpState = 0;
+    Bands bands;
     double phase = 0;
 };
 
@@ -149,7 +155,7 @@ struct EngineState {
     uint32_t sub = 0;
 
     Delay preL, preR, early;
-    std::array<std::array<Allpass, 4>, 2> diffuse;
+    std::array<std::array<Delay, kDC>, kDiffuserSteps> diffuser;
     std::array<Line, kMaxLines> lines;
     std::array<Tap, kMaxLines> taps;
     std::array<Biquad, 2> highpass, lowpass;
@@ -159,8 +165,10 @@ struct EngineState {
     std::array<float, kMaxDimensions> distSm {}, dampSm {}, filtSm {};
     float decaySm = 2.5f, modSm = 0, lowCutSm = 60, highCutSm = 14000, mixSm = 0, widthSm = 1, outSm = 1;
     float earlySm = 0, diffSm = 0, ratioSm = 2, freezeSm = 0;
+    float diffMsSm = 30, densitySm = 0, bassSm = 100, trebleSm = 100, rateSm = 0.06f;
+    float bassCoef = 0, trebleCoef = 0;   // one-pole coefficients of the two crossovers
     float shimSm = 0, duckSm = 0, swellOn = 0, gateOn = 0, swellTime = 1, gateHold = 0.3f;
-    Ramp pre, dry, wet, outGain, width, apGain, norm;
+    Ramp pre, dry, wet, outGain, width, diffDirect, diffWet, norm, diffSamples, geomGain, denseGain;
 
     // Per-sample effect state.
     float duckEnv = 0, gateEnv = 0, swellFast = 0, swellSlow = 0, swellGain = 1;
@@ -202,6 +210,26 @@ float PitchShifter::process(const float input, const float ratio) noexcept
            w2 * hermite(buffer.data(), mask, write, phase2 * windowSamples + 3.0f);
 }
 
+void hadamard8(float* x) noexcept
+{
+    for (int h = 1; h < kDC; h <<= 1)
+        for (int i = 0; i < kDC; i += 2 * h)
+            for (int j = i; j < i + h; ++j) {
+                const float a = x[j], b = x[j + h];
+                x[j] = a + b;
+                x[j + h] = a - b;
+            }
+    constexpr float kScale = 0.35355339059327376f;   // 1 / sqrt(8)
+    for (int i = 0; i < kDC; ++i) x[i] *= kScale;
+}
+
+float diffuserDelaySeconds(const float totalMs, const int step, const int channel) noexcept
+{
+    const int s = std::clamp(step, 0, kDiffuserSteps - 1), c = std::clamp(channel, 0, kDC - 1);
+    const float span = std::clamp(totalMs, 5.0f, kMaxDiffuserMs) * 0.001f * diffuserStepShare(s);
+    return span * (static_cast<float>(c) + kDiffuserFraction[static_cast<size_t>(s)][static_cast<size_t>(c)]) / kDC;
+}
+
 Parameters clampParameters(const Parameters& p) noexcept
 {
     Parameters q = p;
@@ -226,7 +254,12 @@ Parameters clampParameters(const Parameters& p) noexcept
     q.effectAmount = std::clamp(p.effectAmount, 0.0f, 100.0f);
     q.shiftSemitones = std::clamp(p.shiftSemitones, -12.0f, 24.0f);
     q.freeze = std::clamp(p.freeze, 0.0f, 1.0f);
-    q.preset = std::clamp(p.preset, 0.0f, 15.0f);
+    q.preset = std::clamp(p.preset, 0.0f, 23.0f);
+    q.diffuserMs = std::clamp(p.diffuserMs, 5.0f, kMaxDiffuserMs);
+    q.earlyDensity = std::clamp(p.earlyDensity, 0.0f, 100.0f);
+    q.bassDecay = std::clamp(p.bassDecay, 25.0f, 400.0f);
+    q.trebleDecay = std::clamp(p.trebleDecay, 10.0f, 100.0f);
+    q.modRateHz = std::clamp(p.modRateHz, 0.02f, 5.0f);
     return q;
 }
 
@@ -258,9 +291,9 @@ void prepareEngine(EngineState& s, const float sampleRate)
     s.preL.init(0.26 * sr);
     s.preR.init(0.26 * sr);
     s.early.init(0.40 * sr);
-    for (int c = 0; c < 2; ++c)
-        for (size_t k = 0; k < 4; ++k)
-            s.diffuse[static_cast<size_t>(c)][k].init(static_cast<uint32_t>(std::lround((c == 0 ? kDiffuseMsL[k] : kDiffuseMsR[k]) * 0.001 * sr)));
+    for (int k = 0; k < kDiffuserSteps; ++k)
+        for (Delay& d : s.diffuser[static_cast<size_t>(k)])
+            d.init(kMaxDiffuserMs * 0.001 * diffuserStepShare(k) * sr + 16.0);
     for (PitchShifter& shifter : s.shifter) shifter.prepare(s.sr);
     resetEngine(s);
 }
@@ -270,12 +303,13 @@ void resetEngine(EngineState& s) noexcept
     for (Line& line : s.lines) {
         line.delay.clear();
         line.lpDamp = line.lpTone = line.hpState = 0;
+        line.bands = {};
     }
     s.preL.clear();
     s.preR.clear();
     s.early.clear();
-    for (auto& channel : s.diffuse)
-        for (Allpass& a : channel) a.clear();
+    for (auto& step : s.diffuser)
+        for (Delay& d : step) d.clear();
     for (Tap& t : s.taps) t.lp = 0.0f;
     for (Biquad& b : s.highpass) b.clear();
     for (Biquad& b : s.lowpass) b.clear();
@@ -315,6 +349,13 @@ void controlUpdate(EngineState& s, const Parameters& p) noexcept
     track(s.earlySm, p.earlyLevel, a30);
     track(s.diffSm, p.diffusion, a50);
     track(s.freezeSm, p.freeze, a50);
+    track(s.diffMsSm, p.diffuserMs, a80);
+    track(s.densitySm, p.earlyDensity, a30);
+    track(s.bassSm, p.bassDecay, a50);
+    track(s.trebleSm, p.trebleDecay, a50);
+    track(s.rateSm, p.modRateHz, a50);
+    s.bassCoef = onePole(sr, kBassCrossoverHz);
+    s.trebleCoef = onePole(sr, kTrebleCrossoverHz);
     track(s.ratioSm, std::pow(2.0f, p.shiftSemitones / 12.0f), a80);
     track(s.shimSm, effect == kEffectShimmer ? amount : 0.0f, a50);
     track(s.swellOn, effect == kEffectSwell ? 1.0f : 0.0f, a50);
@@ -344,12 +385,19 @@ void controlUpdate(EngineState& s, const Parameters& p) noexcept
         const size_t u = static_cast<size_t>(j), i = u / 2;
         Line& line = s.lines[u];
         const float samples = std::clamp(s.distSm[i] / kSpeedOfSound * kRatio[u] * s.sr, 6.0f, maxLen);
-        line.phase += kTwoPi * (0.061 + 0.0173 * j) * kSub / sr;
+        line.phase += kTwoPi * s.rateSm * (1.0 + 0.2836 * j) * kSub / sr;
+        if (line.phase > kTwoPi) line.phase -= kTwoPi;
         const float depth = s.modSm * 0.01f * std::min(0.0025f * s.sr, 0.04f * samples);
         push(line.len, std::clamp(samples + depth * static_cast<float>(std::sin(line.phase + 0.7 * j)), 4.0f, maxLen));
 
         const float g = std::pow(10.0f, -3.0f * samples / (s.sr * s.decaySm));
         push(line.gain, g + (1.0f - g) * fz);
+        // Shelf gains relative to the mid gain, from the band's own RT60 (ratio of Decay).
+        const float gLo = std::pow(10.0f, -3.0f * samples / (s.sr * s.decaySm * s.bassSm * 0.01f));
+        const float gHi = std::pow(10.0f, -3.0f * samples / (s.sr * s.decaySm * s.trebleSm * 0.01f));
+        const float kLo = gLo / g, kHi = std::min(1.0f, gHi / g);
+        push(line.bass, kLo + (1.0f - kLo) * fz);
+        push(line.treble, kHi + (1.0f - kHi) * fz);
 
         const float a = onePole(sr, 20000.0 * std::pow(10.0, -1.65 * s.dampSm[i] * 0.01));
         push(line.damp, a + (1.0f - a) * fz);
@@ -386,7 +434,15 @@ void controlUpdate(EngineState& s, const Parameters& p) noexcept
     push(s.wet, std::sin(mix));
     push(s.outGain, std::pow(10.0f, s.outSm * 0.05f));
     push(s.width, s.widthSm * 0.01f);
-    push(s.apGain, 0.7f * s.diffSm * 0.01f);
+    // Diffusion is an equal-power blend from the plain input (0) to the diffuser's output (100).
+    const float blend = s.diffSm * 0.01f * 1.57079633f;
+    push(s.diffDirect, std::cos(blend));
+    push(s.diffWet, std::sin(blend));
+    push(s.diffSamples, s.diffMsSm * 0.001f * s.sr);
+    // Early Density: equal-power blend from the wall taps to the diffuser's first output channels.
+    const float dense = s.densitySm * 0.01f * 1.57079633f;
+    push(s.geomGain, std::cos(dense));
+    push(s.denseGain, std::sin(dense) * s.earlySm * 0.01f * 0.45f);
     push(s.norm, std::pow(2.0f / nEff, 0.25f));
 
     for (Biquad& b : s.highpass) b.set(true, s.lowCutSm, sr);
@@ -447,7 +503,28 @@ void processBlock(EngineState&      s,
         const float inGain = (1.0f - s.freezeSm) * swell;
         const float xL = s.preL.read(pd) * inGain, xR = s.preR.read(pd) * inGain;
 
-        // ---- Early reflections ----------------------------------------------------------------
+        // ---- Multichannel diffuser: delay, shuffle with polarity flips, Hadamard, four times ---------
+        std::array<float, kDC> diff {};
+        for (int c = 0; c < kDC; ++c) diff[static_cast<size_t>(c)] = (c & 1) ? xR : xL;
+        const float diffLen = s.diffSamples.at(f);
+        for (int k = 0; k < kDiffuserSteps; ++k) {
+            const size_t uk = static_cast<size_t>(k);
+            std::array<float, kDC> delayed {};
+            const float span = diffLen * diffuserStepShare(k) / kDC;
+            for (int c = 0; c < kDC; ++c) {
+                const size_t uc = static_cast<size_t>(c);
+                Delay& d = s.diffuser[uk][uc];
+                d.push(diff[uc]);
+                delayed[uc] = d.read(std::max(2.0f, span * (static_cast<float>(c) + kDiffuserFraction[uk][uc])));
+            }
+            for (int c = 0; c < kDC; ++c) {
+                const size_t uc = static_cast<size_t>(c);
+                diff[uc] = kDiffuserFlip[uk][uc] * delayed[static_cast<size_t>(kDiffuserShuffle[uk][uc])];
+            }
+            hadamard8(diff.data());
+        }
+
+        // ---- Early reflections: wall taps, blended with the diffuser's dense burst -------------------
         s.early.push(0.5f * (xL + xR));
         float erL = 0.0f, erR = 0.0f;
         for (int t = 0; t < kMaxLines; ++t) {
@@ -458,17 +535,18 @@ void processBlock(EngineState&      s,
             erL += tap.gL * tap.lp;
             erR += tap.gR * tap.lp;
         }
+        const float geom = s.geomGain.at(f), dense = s.denseGain.at(f);
+        erL = erL * geom + dense * diff[0];
+        erR = erR * geom + dense * diff[1];
 
-        // ---- Input diffusion, and the shimmer feedback ----------------------------------------
-        const float gAp = s.apGain.at(f);
-        float dL = xL, dR = xR;
-        for (size_t k = 0; k < 4; ++k) {
-            dL = s.diffuse[0][k].process(dL, gAp);
-            dR = s.diffuse[1][k].process(dR, gAp);
-        }
+        // ---- Reverb input: the plain signal blended with the diffused channels, plus shimmer feedback
+        const float direct = s.diffDirect.at(f), diffused = s.diffWet.at(f);
         const float feedback = 0.4f * s.shimSm * (1.0f - s.freezeSm);
-        dL += feedback * s.shimPrevL;
-        dR += feedback * s.shimPrevR;
+        std::array<float, kDC> inject {};
+        for (int c = 0; c < kDC; ++c) {
+            const size_t uc = static_cast<size_t>(c);
+            inject[uc] = ((c & 1) ? xR : xL) * direct + diff[uc] * diffused + feedback * ((c & 1) ? s.shimPrevR : s.shimPrevL);
+        }
 
         // ---- The feedback delay network -------------------------------------------------------
         std::array<float, kMaxLines> out {}, x {};
@@ -484,8 +562,15 @@ void processBlock(EngineState&      s,
             line.lpDamp += line.damp.at(f) * (y - line.lpDamp);
             line.lpTone += line.tone.at(f) * (line.lpDamp - line.lpTone);
             line.hpState += line.hpf.at(f) * (line.lpTone - line.hpState);
+            // Bass and treble decay: a low shelf and a high shelf around the mid loop gain.
+            const double v0 = line.lpTone - line.hpState;
+            line.bands.lo += s.bassCoef * (v0 - line.bands.lo);
+            const double v1 = v0 + (line.bass.at(f) - 1.0f) * line.bands.lo;
+            line.bands.hi += s.trebleCoef * (v1 - line.bands.hi);
+            const double kHi = line.treble.at(f);
+            const double v2 = kHi * v1 + (1.0 - kHi) * line.bands.hi;
             out[u] = y * a;
-            x[u] = static_cast<float>(line.lpTone - line.hpState) * line.gain.at(f) * a;
+            x[u] = static_cast<float>(v2) * line.gain.at(f) * a;
             sum += x[u];
             count += a;
         }
@@ -496,7 +581,7 @@ void processBlock(EngineState&      s,
             const size_t u = static_cast<size_t>(j);
             Line& line = s.lines[u];
             if (act[u] <= 0.0f && line.act.from <= 0.0f) { line.delay.push(0.0f); continue; }
-            const float injected = norm * ((j & 1) ? dR : dL) * (((j >> 1) & 1) ? -1.0f : 1.0f);
+            const float injected = norm * inject[static_cast<size_t>(j % kDC)] * (((j >> 1) & 1) ? -1.0f : 1.0f);
             float v = injected * act[u] + x[u] - reflect * act[u];
             if (std::fabs(v) < kFlush) v = 0.0f;
             line.delay.push(v);
@@ -551,6 +636,8 @@ void processBlock(EngineState&      s,
         if (std::fabs(line.lpDamp) < 1e-30) line.lpDamp = 0;
         if (std::fabs(line.lpTone) < 1e-30) line.lpTone = 0;
         if (std::fabs(line.hpState) < 1e-30) line.hpState = 0;
+        if (std::fabs(line.bands.lo) < 1e-30) line.bands.lo = 0;
+        if (std::fabs(line.bands.hi) < 1e-30) line.bands.hi = 0;
     }
     for (Tap& t : s.taps) if (std::fabs(t.lp) < kFlush) t.lp = 0.0f;
     for (Biquad& b : s.highpass) b.flush();

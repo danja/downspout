@@ -12,8 +12,13 @@ namespace downspout::heavyverb {
 // has its own absorption and tone filter, and the decay time is the same for every line, so the
 // tail is smooth however many dimensions are active. See docs/design.md.
 //
-//   in -> pre-delay -> [swell / freeze gate] -> early reflections + 4-stage diffusion -> FDN
+//   in -> pre-delay -> [swell / freeze gate] -> 8-channel Hadamard diffuser (4 steps) -> FDN
+//                                            \-> early reflections (wall taps blended with the diffuser)
 //      -> (shimmer shifter in the feedback) -> low/high cut -> width -> [duck / gate] -> mix with dry
+//
+// The diffuser and the frequency-dependent decay follow Geraint Luff's "Let's write a reverb"
+// (Signalsmith Audio, 2021): each step is a per-channel delay, a shuffle with polarity flips and a
+// Hadamard mix, step lengths doubling, and the loop has low and high shelves set from their own RT60.
 //
 // The dry path is never touched: no latency, and Mix 0 returns the input bit for bit.
 
@@ -22,6 +27,11 @@ inline constexpr int kMaxLines = 2 * kMaxDimensions;
 inline constexpr float kSpeedOfSound = 343.0f;   // m/s, so 1 m is 2.9 ms
 inline constexpr float kMinDistance = 0.5f;
 inline constexpr float kMaxDistance = 100.0f;
+inline constexpr int kDiffuserChannels = 8;
+inline constexpr int kDiffuserSteps = 4;
+inline constexpr float kMaxDiffuserMs = 300.0f;
+inline constexpr float kBassCrossoverHz = 250.0f;     // the Bass Decay shelf
+inline constexpr float kTrebleCrossoverHz = 4000.0f;  // the Treble Decay shelf
 
 enum Effect : int {
     kEffectOff = 0,
@@ -51,7 +61,13 @@ struct Parameters {
     float effectAmount   = 50.0f;    // 0-100 %
     float shiftSemitones = 12.0f;    // -12..+24, used by Shimmer
     float freeze         = 0.0f;     // 0/1: hold the current tail indefinitely and stop taking input
-    float preset         = 0.0f;     // 0 = Custom, 1-15; set by the panel, ignored by the engine
+    float preset         = 0.0f;     // 0 = Custom, 1-23; set by the panel, ignored by the engine
+    // Appended in v0.2 (the Signalsmith-style diffuser and decay shaping). The defaults keep a v0.1 patch's tail.
+    float diffuserMs     = 30.0f;    // 5-300 ms total length of the four diffuser steps (1:2:4:8)
+    float earlyDensity   = 0.0f;     // 0-100 %: early reflections from discrete wall taps (0) to the diffuser's dense burst (100)
+    float bassDecay      = 100.0f;   // 25-400 % of Decay below 250 Hz
+    float trebleDecay    = 100.0f;   // 10-100 % of Decay above 4 kHz
+    float modRateHz      = 0.06f;    // 0.02-5 Hz base rate of the delay modulation (each line a little faster)
 };
 
 [[nodiscard]] Parameters clampParameters(const Parameters& p) noexcept;
@@ -59,6 +75,13 @@ struct Parameters {
 
 // Two delay-line lengths per dimension are the wall spacing over c scaled by these, so no two lines are equal.
 [[nodiscard]] float lineLengthSeconds(const Parameters& p, int line) noexcept;
+
+// Delay of diffuser `step`, `channel`, in seconds for a total diffuser length of `totalMs`: step s spans
+// 2^s / 15 of the total, divided into eight equal slots with one fixed random delay in each.
+[[nodiscard]] float diffuserDelaySeconds(float totalMs, int step, int channel) noexcept;
+
+// In-place orthonormal 8-point Hadamard transform (energy-preserving).
+void hadamard8(float* x) noexcept;
 
 // Rotating-head pitch shifter: two crossfaded read heads on a short delay line. Exposed so the tests
 // can measure its pitch accuracy.

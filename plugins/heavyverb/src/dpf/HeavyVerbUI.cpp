@@ -96,8 +96,8 @@ protected:
         const float full = static_cast<float>(getWidth()) - 48.0f;
         drawSpacePanel({24.0f, 108.0f, full, 84.0f});
         drawDimensionsPanel({24.0f, 204.0f, full, 318.0f});
-        drawReverbPanel({24.0f, 534.0f, full, 150.0f});
-        drawEffectsPanel({24.0f, 696.0f, full, 100.0f});
+        drawReverbPanel({24.0f, 534.0f, full, 204.0f});
+        drawEffectsPanel({24.0f, 750.0f, full, 100.0f});
     }
 
 private:
@@ -111,7 +111,7 @@ private:
 
     void drawSpacePanel(const Rect b)
     {
-        drawPanel(b, "SPACE", kSpaceAccent, "ten typical spaces (1-10), five special effects (11-15)");
+        drawPanel(b, "SPACE", kSpaceAccent, "spaces 1-10 and 16-20, special effects 11-15 and 21-23");
         const int number = intValue(core::kPreset);
         drawStepper(core::kPreset, "Preset", presetName(number).c_str(), {b.x + 14.0f, b.y + 42.0f, 250.0f, 36.0f});
         const char* note = number >= 1 && number <= core::kPresetCount ? core::kPresets[static_cast<size_t>(number - 1)].note
@@ -159,18 +159,26 @@ private:
 
     void drawReverbPanel(const Rect b)
     {
-        drawPanel(b, "REVERB", kReverbAccent, "every dimension shares one Decay (RT60), so the tail stays even");
+        drawPanel(b, "REVERB", kReverbAccent, "bass decay (below 250 Hz) and treble decay (above 4 kHz) are shares of Decay");
         const float gap = 20.0f;
         const float w = (b.w - 28.0f - 4.0f * gap) / 5.0f;
-        const std::array<std::uint32_t, 5> top = {core::kDecay, core::kPreDelay, core::kMix, core::kWidth, core::kModulation};
-        const std::array<std::uint32_t, 5> bottom = {core::kDiffusion, core::kEarly, core::kLowCut, core::kHighCut, core::kOutput};
-        const std::array<const char*, 5> topNames = {"Decay (RT60)", "Pre-delay", "Mix (wet)", "Width", "Modulation"};
-        const std::array<const char*, 5> bottomNames = {"Diffusion", "Early reflections", "Low cut (wet)", "High cut (wet)", "Output (wet)"};
-        for (size_t k = 0; k < 5; ++k) {
-            const float x = b.x + 14.0f + static_cast<float>(k) * (w + gap);
-            drawSlider(top[k], topNames[k], format(top[k]).c_str(), {x, b.y + 44.0f, w, 34.0f}, kReverbAccent);
-            drawSlider(bottom[k], bottomNames[k], format(bottom[k]).c_str(), {x, b.y + 98.0f, w, 34.0f}, kReverbAccent);
-        }
+        // Rows: how long it rings, how the onset is built (diffuser, early), then movement and the wet bus.
+        const std::array<std::array<std::uint32_t, 5>, 3> rows = {{
+            {core::kDecay, core::kBassDecay, core::kTrebleDecay, core::kPreDelay, core::kMix},
+            {core::kDiffusion, core::kDiffuserSize, core::kEarly, core::kEarlyDensity, core::kWidth},
+            {core::kModulation, core::kModRate, core::kLowCut, core::kHighCut, core::kOutput},
+        }};
+        const std::array<std::array<const char*, 5>, 3> names = {{
+            {"Decay (RT60)", "Bass decay", "Treble decay", "Pre-delay", "Mix (wet)"},
+            {"Diffusion", "Diffuser size", "Early reflections", "Early density", "Width"},
+            {"Modulation depth", "Modulation rate", "Low cut (wet)", "High cut (wet)", "Output (wet)"},
+        }};
+        for (size_t r = 0; r < rows.size(); ++r)
+            for (size_t k = 0; k < 5; ++k) {
+                const float x = b.x + 14.0f + static_cast<float>(k) * (w + gap);
+                const std::uint32_t id = rows[r][k];
+                drawSlider(id, names[r][k], format(id).c_str(), {x, b.y + 44.0f + 54.0f * static_cast<float>(r), w, 34.0f}, kReverbAccent);
+            }
     }
 
     void drawEffectsPanel(const Rect b)
@@ -221,7 +229,21 @@ private:
             std::snprintf(buffer, sizeof(buffer), v < 10.0f ? "%.2f s" : "%.1f s", static_cast<double>(v));
             break;
         case core::kPreDelay:
+        case core::kDiffuserSize:
             std::snprintf(buffer, sizeof(buffer), "%.0f ms", static_cast<double>(v));
+            break;
+        case core::kBassDecay:
+        case core::kTrebleDecay:
+            std::snprintf(buffer, sizeof(buffer), "%.0f%% %.1fs", static_cast<double>(v),
+                          static_cast<double>(v * 0.01f * value(core::kDecay)));
+            break;
+        case core::kEarlyDensity:
+            if (v < 0.5f) return "taps";
+            if (v > 99.5f) return "wash";
+            std::snprintf(buffer, sizeof(buffer), "wash %.0f%%", static_cast<double>(v));
+            break;
+        case core::kModRate:
+            std::snprintf(buffer, sizeof(buffer), v < 1.0f ? "%.2f Hz" : "%.1f Hz", static_cast<double>(v));
             break;
         case core::kLowCut:
         case core::kHighCut:

@@ -7,7 +7,7 @@
 
 dsp:heavyverb a trn:PluginProfile ;
     rdfs:label "HeavyVerb" ;
-    rdfs:comment "Stereo master-bus reverb: one to six dimensions (wall pairs) each with its own distance in metres, damping and feedback filter, plus shimmer, swell, duck, gate and freeze effects and fifteen presets. No latency; the dry path is untouched." ;
+    rdfs:comment "Stereo master-bus reverb: one to six dimensions (wall pairs) each with its own distance in metres, damping and feedback filter, an 8-channel Hadamard input diffuser (after Signalsmith's "Let's write a reverb"), separate bass and treble decay times, plus shimmer, swell, duck, gate and freeze effects and twenty-three presets. No latency; the dry path is untouched." ;
     trn:bundleName "heavyverb.vst3" ;
     trn:vendor "danja" ;
     foaf:homepage <https://danja.github.io/downspout/plugins/heavyverb/> ;
@@ -134,7 +134,7 @@ dsp:heavyverb trn:hasParameter [
     trn:symbol "modulation" ;
     trn:label "Modulation" ;
     trn:minimum 0.0 ; trn:maximum 100.0 ; trn:default 35.0 ;
-    rdfs:comment "Slow movement of the delay lengths, percent, for a smoother tail"
+    rdfs:comment "Depth of the delay-length movement, percent (up to 2.5 ms or 4 % of a line); speed is Mod Rate"
 ], [
     trn:symbol "low_cut" ;
     trn:label "Low Cut" ;
@@ -149,7 +149,7 @@ dsp:heavyverb trn:hasParameter [
     trn:symbol "diffusion" ;
     trn:label "Diffusion" ;
     trn:minimum 0.0 ; trn:maximum 100.0 ; trn:default 70.0 ;
-    rdfs:comment "Input smearing percent; at 0 the input all-passes are a plain 30.4 ms delay"
+    rdfs:comment "Equal-power blend from the plain input (0) to the 8-channel, 4-step Hadamard diffuser output (100) feeding the delay network"
 ], [
     trn:symbol "early" ;
     trn:label "Early Level" ;
@@ -183,6 +183,31 @@ dsp:heavyverb trn:hasParameter [
 ], [
     trn:symbol "preset" ;
     trn:label "Preset" ;
-    trn:minimum 0.0 ; trn:maximum 15.0 ; trn:default 0.0 ;
-    rdfs:comment "Preset number 1-15 (0 is Custom); applied by the panel as ordinary parameter values, ignored by the engine"
+    trn:minimum 0.0 ; trn:maximum 23.0 ; trn:default 0.0 ;
+    rdfs:comment "Preset number 1-23 (0 is Custom); applied by the panel as ordinary parameter values, ignored by the engine"
+], [
+    trn:symbol "diffuser_size" ;
+    trn:label "Diffuser Size" ;
+    trn:minimum 5.0 ; trn:maximum 300.0 ; trn:default 30.0 ;
+    rdfs:comment "Total length in ms of the four diffuser steps, which double in length (1:2:4:8); logarithmic"
+], [
+    trn:symbol "early_density" ;
+    trn:label "Early Density" ;
+    trn:minimum 0.0 ; trn:maximum 100.0 ; trn:default 0.0 ;
+    rdfs:comment "Early reflections from discrete wall taps (0) to the diffuser's dense burst (100), equal-power"
+], [
+    trn:symbol "bass_decay" ;
+    trn:label "Bass Decay" ;
+    trn:minimum 25.0 ; trn:maximum 400.0 ; trn:default 100.0 ;
+    rdfs:comment "RT60 below 250 Hz as a percentage of Decay (low shelf in each loop); logarithmic"
+], [
+    trn:symbol "treble_decay" ;
+    trn:label "Treble Decay" ;
+    trn:minimum 10.0 ; trn:maximum 100.0 ; trn:default 100.0 ;
+    rdfs:comment "RT60 above 4 kHz as a percentage of Decay (high shelf in each loop); logarithmic"
+], [
+    trn:symbol "mod_rate" ;
+    trn:label "Mod Rate" ;
+    trn:minimum 0.02 ; trn:maximum 5.0 ; trn:default 0.06 ;
+    rdfs:comment "Base rate in Hz of the delay-length modulation; line j runs at (1 + 0.28 j) times it; logarithmic"
 ] .

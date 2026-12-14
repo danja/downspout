@@ -1,13 +1,18 @@
 #include "bassgen_conductor_scene.hpp"
 #include "bassgen_engine.hpp"
 #include "bassgen_pattern.hpp"
+#include "bassgen_selector_map.hpp"
+#include "bassgen_conductor.hpp"
+#include "bassgen_randomise.hpp"
 #include "bassgen_serialization.hpp"
 #include "bassgen_state.hpp"
 #include "bassgen_transport.hpp"
 #include "bassgen_variation.hpp"
 
 #include "downspout/test_assert.h"
+#include <algorithm>
 #include <cmath>
+#include <set>
 #include <vector>
 
 using namespace downspout::bassgen;
@@ -135,6 +140,7 @@ void testRhythmRegenerationKeepsPreviousNotes() {
     Controls controls;
     controls.seed = 77u;
     controls.genre = GenreId::dub;
+    controls.repeat = RepeatId::off;   // with Repeat the first cell keeps them (testRepeatMakesRiffs)
 
     PatternState pattern;
     regeneratePattern(pattern, controls, ::downspout::Meter {}, true, true);
@@ -1006,6 +1012,840 @@ void testEngineBoundaryEndThenStartScheduling() {
     assert(result.events[1].channel == 1);
 }
 
+int countNoteOns(const BlockResult& result, const int note) {
+    int count = 0;
+    for (int index = 0; index < result.eventCount; ++index) {
+        count += result.events[index].type == MidiEventType::noteOn && result.events[index].data1 == note ? 1 : 0;
+    }
+    return count;
+}
+
+// A step boundary exactly on a block edge belongs to the block that ends on it. The next block's host
+// position can round a hair below that step (floating-point song position), and must not play it again.
+void testBlockEdgeBoundaryIsNotPlayedTwice() {
+    Controls controls;
+    controls.lengthBeats = 4;
+    for (const double below : {0.0, 1e-9, 1e-7}) {
+        EngineState engine;
+        activate(engine, controls);
+        engine.patternValid = true;
+        engine.pattern.patternSteps = 16;
+        engine.pattern.stepsPerBeat = 4;
+        engine.pattern.stepsPerBar = 16;
+        engine.pattern.meter = ::downspout::Meter {};
+        engine.pattern.eventCount = 2;
+        engine.pattern.events[0] = NoteEvent{0, 2, 40, 100};
+        engine.pattern.events[1] = NoteEvent{4, 2, 48, 100};
+
+        // 6000 frames at 120 bpm and 48 kHz is a quarter beat, one 16th step.
+        // Block A covers beats 0.75-1.0, so it ends exactly on step 4; block B starts "at" beat 1.0.
+        BlockResult a = processBlock(engine, controls, playingTransport(0.75), 6000, 48000.0);
+        BlockResult b = processBlock(engine, controls, playingTransport(1.0 - below), 6000, 48000.0);
+        assert(countNoteOns(a, 48) + countNoteOns(b, 48) == 1);
+
+        // The same at the loop point: step 16 is step 0 of the next loop, and the loop is counted once.
+        engine = EngineState {};
+        activate(engine, controls);
+        engine.patternValid = true;
+        engine.pattern.patternSteps = 16;
+        engine.pattern.stepsPerBeat = 4;
+        engine.pattern.stepsPerBar = 16;
+        engine.pattern.meter = ::downspout::Meter {};
+        engine.pattern.eventCount = 2;
+        engine.pattern.events[0] = NoteEvent{0, 2, 40, 100};
+        engine.pattern.events[1] = NoteEvent{4, 2, 48, 100};
+        a = processBlock(engine, controls, playingTransport(3.75), 6000, 48000.0);
+        b = processBlock(engine, controls, playingTransport(4.0 - below), 6000, 48000.0);
+        assert(countNoteOns(a, 40) + countNoteOns(b, 40) == 1);
+        assert(engine.variation.completedLoops == 1);
+
+        // A real rewind still replays the step.
+        b = processBlock(engine, controls, playingTransport(0.0), 6000, 48000.0);
+        assert(countNoteOns(b, 40) == 1);
+    }
+}
+
+// The Channel selector lists "1".."16" for parameter values 1-16 (it used to show and commit index = value).
+void testChannelSelectorMapsItemsToChannels() {
+    const int first = kMidiChannelSelectorFirstValue;
+    assert(first == 1);
+    for (int channel = 1; channel <= 16; ++channel) {
+        const int item = selectorItemForValue(first, 16, static_cast<float>(channel));
+        assert(item == channel - 1);   // items[item] is the text of the channel number
+        assert(selectorValueForItem(first, 16, item) == static_cast<float>(channel));
+    }
+    assert(selectorValueForItem(first, 16, 15) == 16.0f);   // channel 16 is reachable from the list
+    assert(selectorItemForValue(first, 16, 0.0f) == 0);     // out-of-range values clamp to the list
+    assert(selectorItemForValue(first, 16, 40.0f) == 15);
+    // Zero-based selectors (scale, genre ...) are unchanged.
+    for (int item = 0; item < 5; ++item) {
+        assert(selectorItemForValue(0, 5, static_cast<float>(item)) == item);
+        assert(selectorValueForItem(0, 5, item) == static_cast<float>(item));
+    }
+}
+
+PatternState refit(EngineState& engine, const Controls& controls) {
+    TransportSnapshot stopped;
+    stopped.valid = true;
+    stopped.playing = false;
+    stopped.meter = ::downspout::Meter {};
+    (void)processBlock(engine, controls, stopped, 64, 48000.0);
+    return engine.pattern;
+}
+
+bool sameOnsets(const PatternState& a, const PatternState& b) {
+    if (a.eventCount != b.eventCount) return false;
+    for (int i = 0; i < a.eventCount; ++i)
+        if (a.events[i].startStep != b.events[i].startStep) return false;
+    return true;
+}
+
+bool sameField(const PatternState& a, const PatternState& b, std::int32_t NoteEvent::*field) {
+    if (a.eventCount != b.eventCount) return false;
+    for (int i = 0; i < a.eventCount; ++i)
+        if (a.events[i].*field != b.events[i].*field) return false;
+    return true;
+}
+
+// Moving a control re-fits the same generation: Accent re-voices velocities only, Hold changes durations
+// only, Color keeps the rhythm (Moroder's pulse uses Color by design), and any control moved back restores
+// the exact line. New still draws a different one.
+void testControlChangesKeepTheLine() {
+    for (int genre = 0; genre < static_cast<int>(GenreId::count); ++genre) {
+        Controls controls;
+        controls.genre = static_cast<GenreId>(genre);
+        controls.seed = 7u;
+        EngineState engine;
+        activate(engine, controls);
+        const PatternState base = refit(engine, controls);
+
+        Controls accent = controls;
+        accent.accent = 0.9f;
+        const PatternState accented = refit(engine, accent);
+        assert(sameOnsets(accented, base));
+        assert(sameField(accented, base, &NoteEvent::durationSteps));
+        assert(sameField(accented, base, &NoteEvent::note));
+        assert(!sameField(accented, base, &NoteEvent::velocity));
+
+        Controls hold = controls;
+        hold.hold = 0.8f;
+        const PatternState held = refit(engine, hold);
+        assert(sameOnsets(held, base));
+        assert(sameField(held, base, &NoteEvent::note));
+        if (controls.genre != GenreId::moroder) {   // Moroder squeezes Hold into short notes
+            assert(!sameField(held, base, &NoteEvent::durationSteps));
+        }
+
+        if (controls.genre != GenreId::moroder) {
+            Controls color = controls;
+            color.color = 0.9f;
+            const PatternState colored = refit(engine, color);
+            assert(sameOnsets(colored, base));
+            assert(sameField(colored, base, &NoteEvent::durationSteps));
+        }
+
+        // Every control that reshapes the pattern restores the line when moved back.
+        const auto restores = [&](auto&& change) {
+            Controls moved = controls;
+            change(moved);
+            (void)refit(engine, moved);
+            return !patternsDiffer(refit(engine, controls), base);
+        };
+        assert(restores([](Controls& c) { c.accent = 0.1f; }));
+        assert(restores([](Controls& c) { c.hold = 0.95f; }));
+        assert(restores([](Controls& c) { c.color = 0.05f; }));
+        assert(restores([](Controls& c) { c.density = 0.9f; }));
+        assert(restores([](Controls& c) { c.rootNote = 41; }));
+        assert(restores([](Controls& c) { c.scale = ScaleId::dorian; }));
+        assert(restores([](Controls& c) { c.reg = 2; }));
+        assert(restores([](Controls& c) { c.subdivision = SubdivisionId::eighth; }));
+        assert(restores([](Controls& c) { c.lengthBeats = 24; }));
+        assert(restores([](Controls& c) { c.styleMode = StyleModeId::reel; }));
+        assert(restores([](Controls& c) { c.seed = 99u; }));
+        assert(restores([genre](Controls& c) { c.genre = static_cast<GenreId>((genre + 1) % static_cast<int>(GenreId::count)); }));
+
+        Controls fresh = controls;
+        fresh.actionNew += 1;
+        assert(patternsDiffer(refit(engine, fresh), base));
+    }
+}
+
+// An Accent sweep (automation or conductor CC 22) must not retrigger the note that is sounding.
+void testControlSweepDoesNotRetriggerTheHeldNote() {
+    Controls controls;
+    controls.seed = 11u;
+    controls.hold = 1.0f;
+    EngineState engine;
+    activate(engine, controls);
+    const NoteEvent* held = nullptr;
+    for (int i = 0; i < engine.pattern.eventCount; ++i) {
+        if (engine.pattern.events[i].durationSteps >= 3) {
+            held = &engine.pattern.events[i];
+            break;
+        }
+    }
+    assert(held != nullptr);
+    const int note = held->note;
+    const double startBeat = (static_cast<double>(held->startStep) + 1.1) / 4.0;   // inside the note
+
+    TransportSnapshot transport = playingTransport(startBeat);
+    transport.bar = std::floor(startBeat / 4.0);
+    transport.barBeat = startBeat - transport.bar * 4.0;
+    BlockResult result = processBlock(engine, controls, transport, 64, 48000.0);
+    assert(countNoteOns(result, note) == 1);
+
+    const double blockBeats = 64.0 * 120.0 / (60.0 * 48000.0);
+    for (int block = 1; block <= 6; ++block) {
+        controls.accent = 0.1f * static_cast<float>(block);
+        const double beat = startBeat + blockBeats * block;
+        transport.bar = std::floor(beat / 4.0);
+        transport.barBeat = beat - transport.bar * 4.0;
+        result = processBlock(engine, controls, transport, 64, 48000.0);
+        assert(result.eventCount == 0);
+        assert(engine.activeNote == note);
+    }
+
+    // A control that ends the note where the transport is (Hold to zero) does stop it.
+    controls.hold = 0.0f;
+    const double beat = startBeat + blockBeats * 7;
+    transport.bar = std::floor(beat / 4.0);
+    transport.barBeat = beat - transport.bar * 4.0;
+    result = processBlock(engine, controls, transport, 64, 48000.0);
+    const double local = localStepFromAbsolute(engine.pattern, beat * 4.0);
+    const NoteEvent* now = findActiveEvent(engine.pattern, local);
+    if (now == nullptr) {
+        assert(hasNoteOffFor(result, note));
+        assert(engine.activeNote == -1);
+    } else {
+        assert(engine.activeNote == now->note);
+    }
+}
+
+// A Rhythm press arriving in the same block as a control change still draws a new generation.
+void testActionPressedWithAControlChangeStillDraws() {
+    Controls controls;
+    controls.seed = 5u;
+    EngineState engine;
+    activate(engine, controls);
+    const int serial = engine.pattern.generationSerial;
+    controls.accent = 0.8f;
+    controls.actionRhythm += 1;
+    (void)refit(engine, controls);
+    assert(engine.pattern.generationSerial > serial);
+}
+
+struct TimedMidi {
+    long frame;
+    MidiEventType type;
+    int note;
+};
+
+// Plays the engine continuously from `startBeat` for `frames` frames in blocks of `block` (120 bpm, 48 kHz).
+std::vector<TimedMidi> playFrom(EngineState& engine, const Controls& controls, double startBeat, long frames, std::uint32_t block) {
+    std::vector<TimedMidi> out;
+    for (long pos = 0; pos < frames; pos += block) {
+        const double beat = startBeat + static_cast<double>(pos) / 24000.0;
+        TransportSnapshot transport = playingTransport(0.0);
+        transport.bar = std::floor(beat / 4.0);
+        transport.barBeat = beat - transport.bar * 4.0;
+        const BlockResult result = processBlock(engine, controls, transport, block, 48000.0);
+        for (int i = 0; i < result.eventCount; ++i)
+            out.push_back({pos + static_cast<long>(result.events[i].frame), result.events[i].type, result.events[i].data1});
+    }
+    return out;
+}
+
+EngineState manualEngine(const Controls& controls, std::initializer_list<NoteEvent> events, int patternSteps, int stepsPerBeat = 4) {
+    EngineState engine;
+    activate(engine, controls);
+    engine.patternValid = true;
+    engine.pattern.patternSteps = patternSteps;
+    engine.pattern.stepsPerBeat = stepsPerBeat;
+    engine.pattern.stepsPerBar = stepsPerBeat * 4;
+    engine.pattern.meter = ::downspout::Meter {};
+    engine.pattern.eventCount = 0;
+    for (const NoteEvent& event : events) engine.pattern.events[engine.pattern.eventCount++] = event;
+    return engine;
+}
+
+long firstNoteOnFrame(const std::vector<TimedMidi>& midi, int note) {
+    for (const TimedMidi& m : midi)
+        if (m.type == MidiEventType::noteOn && m.note == note) return m.frame;
+    return -1;
+}
+
+int noteOnCount(const std::vector<TimedMidi>& midi, int note) {
+    int count = 0;
+    for (const TimedMidi& m : midi) count += m.type == MidiEventType::noteOn && m.note == note ? 1 : 0;
+    return count;
+}
+
+// Swing delays odd steps by swing x half a step on the pattern grid (one 16th step is 6000 frames here).
+void testSwingDelaysOddSteps() {
+    Controls controls;
+    for (const std::uint32_t block : {256u, 1000u, 37u}) {
+        for (const float swing : {0.0f, 0.5f, 1.0f}) {
+            controls.swing = swing;
+            EngineState engine = manualEngine(controls, {{0, 1, 40, 100}, {1, 1, 41, 100}, {2, 1, 42, 100}, {3, 1, 43, 100}}, 16);
+            const auto midi = playFrom(engine, controls, 0.0, 24000, block);
+            const long delay = static_cast<long>(std::lround(swing * 0.5 * 6000.0));
+            // +-2 frames: a step exactly on a block edge is sent on the last frame of the earlier block.
+            assert(firstNoteOnFrame(midi, 40) == 0);
+            assert(std::labs(firstNoteOnFrame(midi, 41) - (6001 + delay)) <= 2);   // odd: swung
+            assert(std::labs(firstNoteOnFrame(midi, 42) - 12001) <= 2);            // even: on the grid
+            assert(std::labs(firstNoteOnFrame(midi, 43) - (18001 + delay)) <= 2);
+            for (int note = 40; note <= 43; ++note) assert(noteOnCount(midi, note) == 1);
+        }
+    }
+
+    // Triplet grids are left alone.
+    controls.subdivision = SubdivisionId::sixteenthTriplet;
+    controls.swing = 0.0f;
+    EngineState straight = manualEngine(controls, {{0, 1, 40, 100}, {1, 1, 41, 100}}, 24, 6);
+    controls.swing = 1.0f;
+    EngineState swung = manualEngine(controls, {{0, 1, 40, 100}, {1, 1, 41, 100}}, 24, 6);
+    controls.swing = 0.0f;
+    const auto a = playFrom(straight, controls, 0.0, 12000, 256);
+    controls.swing = 1.0f;
+    const auto b = playFrom(swung, controls, 0.0, 12000, 256);
+    assert(firstNoteOnFrame(a, 41) == firstNoteOnFrame(b, 41));
+
+    // A restart inside a swung step (step 1.2, before its swung start at 1.5) hears the previous step and
+    // plays the swung note once, on time.
+    controls = Controls {};
+    controls.swing = 1.0f;
+    EngineState restart = manualEngine(controls, {{0, 2, 40, 100}, {1, 1, 41, 100}}, 16);
+    const auto r = playFrom(restart, controls, 1.2 / 4.0, 6000, 256);
+    assert(!r.empty() && r.front().type == MidiEventType::noteOn && r.front().note == 40);
+    assert(noteOnCount(r, 41) == 1);
+    assert(std::labs(firstNoteOnFrame(r, 41) - static_cast<long>(0.3 * 6000.0) - 1) <= 2);
+
+    // Turning swing down past a step that has not played yet plays it at once instead of losing it.
+    EngineState reduce = manualEngine(controls, {{0, 1, 40, 100}, {1, 1, 41, 100}}, 16);
+    auto first = playFrom(reduce, controls, 0.0, static_cast<long>(1.3 * 6000.0), 256);
+    assert(noteOnCount(first, 41) == 0);
+    controls.swing = 0.0f;
+    const double resume = (static_cast<double>((static_cast<long>(1.3 * 6000.0) + 255) / 256 * 256)) / 24000.0;
+    const auto second = playFrom(reduce, controls, resume, 2048, 256);
+    assert(noteOnCount(second, 41) == 1);
+    assert(firstNoteOnFrame(second, 41) <= 1);
+}
+
+// Returns how many note-ons arrive while another note is still sounding, and checks nothing is left on.
+int overlappingNoteOns(const std::vector<TimedMidi>& midi) {
+    std::vector<int> sounding;
+    int overlaps = 0;
+    for (const TimedMidi& m : midi) {
+        if (m.type == MidiEventType::noteOn) {
+            overlaps += sounding.empty() ? 0 : 1;
+            sounding.push_back(m.note);
+        } else {
+            for (auto it = sounding.begin(); it != sounding.end(); ++it)
+                if (*it == m.note) { sounding.erase(it); break; }
+        }
+    }
+    return overlaps;
+}
+
+void testSlideHoldsIntoTheNextNote() {
+    Controls controls;
+    for (const float slide : {0.0f, 1.0f}) {
+        controls.slide = slide;
+        EngineState engine = manualEngine(controls, {{0, 1, 40, 100}, {2, 1, 43, 100}, {4, 1, 43, 100}, {6, 1, 45, 100}}, 8);
+        // Two loops of 8 steps (2 beats), stopping short of the third loop's first step.
+        auto midi = playFrom(engine, controls, 0.0, 4 * 24000 - 2048, 256);
+        TransportSnapshot stopped = playingTransport(0.0);
+        stopped.playing = false;
+        const BlockResult stop = processBlock(engine, controls, stopped, 64, 48000.0);
+        for (int i = 0; i < stop.eventCount; ++i) midi.push_back({4 * 24000, stop.events[i].type, stop.events[i].data1});
+
+        // Notes balance: nothing hangs after the transport stops.
+        int balance = 0;
+        for (const TimedMidi& m : midi) balance += m.type == MidiEventType::noteOn ? 1 : -1;
+        assert(balance == 0);
+        if (slide == 0.0f) {
+            assert(overlappingNoteOns(midi) == 0);   // off before on: a retrigger every note
+            assert(noteOnCount(midi, 43) == 4);
+        } else {
+            // Every change of pitch after the first note is a legato overlap, the repeated 43 is a tie, and
+            // the last note slides round the loop into the first.
+            assert(overlappingNoteOns(midi) == static_cast<int>(noteOnCount(midi, 40) + noteOnCount(midi, 43) + noteOnCount(midi, 45)) - 1);
+            assert(noteOnCount(midi, 43) == 2);
+            assert(noteOnCount(midi, 40) == 2);
+        }
+    }
+
+    // A restart in the gap of a sliding note hears the held note.
+    controls.slide = 1.0f;
+    EngineState gap = manualEngine(controls, {{0, 1, 40, 100}, {4, 1, 43, 100}}, 8);
+    const auto g = playFrom(gap, controls, 2.0 / 4.0, 6000, 256);
+    assert(!g.empty() && g.front().type == MidiEventType::noteOn && g.front().note == 40 && g.front().frame == 0);
+
+    // On a generated line, more Slide never means fewer glides, and none at zero.
+    Controls generated;
+    generated.seed = 3u;
+    generated.density = 0.7f;
+    int previous = -1;
+    for (const float slide : {0.0f, 0.3f, 0.6f, 1.0f}) {
+        generated.slide = slide;
+        EngineState engine;
+        activate(engine, generated);
+        const int overlaps = overlappingNoteOns(playFrom(engine, generated, 0.0, 4 * 24000, 256));
+        if (slide == 0.0f) assert(overlaps == 0);
+        assert(overlaps >= previous);
+        previous = overlaps;
+    }
+    assert(previous > 0);
+}
+
+void testSwingAndSlideRoundTrip() {
+    Controls controls;
+    controls.swing = 0.42f;
+    controls.slide = 0.7f;
+    const auto restored = deserializeControls(serializeControls(controls));
+    assert(restored.has_value());
+    assert(std::fabs(restored->swing - 0.42f) < 1e-6f && std::fabs(restored->slide - 0.7f) < 1e-6f);
+    // A state saved before Swing and Slide existed loads with both off.
+    const auto old = deserializeControls("version=2\nrootNote=40\n");
+    assert(old.has_value() && old->swing == 0.0f && old->slide == 0.0f);
+    Controls wild;
+    wild.swing = 3.0f;
+    wild.slide = -1.0f;
+    const Controls clamped = clampControls(wild);
+    assert(clamped.swing == 1.0f && clamped.slide == 0.0f);
+}
+
+InputMidiEvent noteOff(std::uint32_t frame, int channel, int note) {
+    InputMidiEvent event;
+    event.frame = frame;
+    event.size = 3;
+    event.data[0] = static_cast<std::uint8_t>(0x80 | ((channel - 1) & 0x0f));
+    event.data[1] = static_cast<std::uint8_t>(note);
+    event.data[2] = 0;
+    return event;
+}
+
+// One block at `beat` (120 bpm, 48 kHz, 256 frames) with optional input.
+BlockResult blockAt(EngineState& engine, const Controls& controls, double beat, std::initializer_list<InputMidiEvent> input = {}) {
+    std::vector<InputMidiEvent> events(input);
+    TransportSnapshot transport = playingTransport(0.0);
+    transport.bar = std::floor(beat / 4.0);
+    transport.barBeat = beat - transport.bar * 4.0;
+    return processBlock(engine, controls, transport, 256, 48000.0, events.empty() ? nullptr : events.data(),
+                        static_cast<std::uint32_t>(events.size()));
+}
+
+int firstNoteOnPitch(const BlockResult& result) {
+    for (int i = 0; i < result.eventCount; ++i)
+        if (result.events[i].type == MidiEventType::noteOn) return result.events[i].data1;
+    return -1;
+}
+
+// Key follow transposes the pattern so Root follows the lowest note held on the guide channel (-5..+6),
+// from the next note on: a sounding note is never bent.
+void testKeyFollowTransposesToTheGuideRoot() {
+    Controls controls;   // root C2 (36), guide channel 1, Follow/Dodge off
+    controls.keyFollow = true;
+    const auto engineWith = [&](const Controls& c) {
+        return manualEngine(c, {{0, 2, 36, 100}, {4, 2, 43, 100}, {8, 2, 36, 100}}, 16);
+    };
+
+    EngineState engine = engineWith(controls);
+    assert(firstNoteOnPitch(blockAt(engine, controls, 0.0, {noteOn(0, 1, 52)})) == 40);   // E: +4
+    assert(engine.keyTranspose == 4);
+    // Lowest held wins (a chord), into -5..+6: G (7 above C) is -5.
+    (void)blockAt(engine, controls, 0.1, {noteOn(0, 1, 55), noteOff(10, 1, 52)});
+    assert(engine.keyTranspose == -5);
+    // Released: the key stays latched.
+    (void)blockAt(engine, controls, 0.2, {noteOff(0, 1, 55)});
+    assert(engine.keyTranspose == -5);
+    // B is one below C.
+    (void)blockAt(engine, controls, 0.3, {noteOn(0, 1, 47)});
+    assert(engine.keyTranspose == -1);
+
+    // A change while a note sounds does not bend or retrigger it; the next note carries the new key.
+    engine = engineWith(controls);
+    assert(firstNoteOnPitch(blockAt(engine, controls, 0.0)) == 36);
+    const BlockResult during = blockAt(engine, controls, 0.1, {noteOn(0, 1, 50)});   // D: +2
+    assert(during.eventCount == 0);
+    BlockResult next;
+    for (double beat = 0.1 + 256.0 / 24000.0; beat < 1.2 && firstNoteOnPitch(next) < 0; beat += 256.0 / 24000.0)
+        next = blockAt(engine, controls, beat);
+    assert(firstNoteOnPitch(next) == 45);   // 43 + 2
+
+    // A key played while the transport is stopped is the key the line starts in.
+    engine = engineWith(controls);
+    {
+        const InputMidiEvent key = noteOn(0, 1, 53);   // F: +5
+        TransportSnapshot stopped = playingTransport(0.0);
+        stopped.playing = false;
+        (void)processBlock(engine, controls, stopped, 256, 48000.0, &key, 1);
+    }
+    assert(firstNoteOnPitch(blockAt(engine, controls, 0.0)) == 41);
+
+    // Off, another channel, or the guide channel set to Off: no transposition.
+    Controls off = controls;
+    off.keyFollow = false;
+    engine = engineWith(off);
+    assert(firstNoteOnPitch(blockAt(engine, off, 0.0, {noteOn(0, 1, 52)})) == 36);
+    engine = engineWith(controls);
+    assert(firstNoteOnPitch(blockAt(engine, controls, 0.0, {noteOn(0, 2, 52)})) == 36);
+    Controls noGuide = controls;
+    noGuide.guideChannel = 0;
+    engine = engineWith(noGuide);
+    assert(firstNoteOnPitch(blockAt(engine, noGuide, 0.0, {noteOn(0, 1, 52)})) == 36);
+    Controls guide5 = controls;
+    guide5.guideChannel = 5;
+    engine = engineWith(guide5);
+    assert(firstNoteOnPitch(blockAt(engine, guide5, 0.0, {noteOn(0, 5, 52)})) == 40);
+}
+
+// The guide channel is a parameter: the default 1 keeps the old behaviour, Off stops channel-1 notes
+// steering Follow, and another channel takes over.
+void testGuideChannelParameter() {
+    const auto followEngine = [](const Controls& controls) {
+        EngineState engine;
+        activate(engine, controls);
+        engine.patternValid = true;
+        engine.pattern.patternSteps = 16;
+        engine.pattern.stepsPerBeat = 4;
+        engine.pattern.stepsPerBar = 16;
+        engine.pattern.meter = ::downspout::Meter {};
+        engine.pattern.eventCount = 1;
+        engine.pattern.events[0] = NoteEvent{8, 2, 36, 92};
+        engine.wasPlaying = true;
+        engine.lastTransportStep = 3;
+        return engine;
+    };
+    Controls controls;
+    controls.followDodge = 1.0f;
+    controls.inputSensitivity = 1.0f;
+    controls.inputMatchMode = InputMatchModeId::exact;
+    controls.listenChannel = 10;
+    controls.listenNote = 36;
+    assert(controls.guideChannel == 1);
+
+    const auto run = [&](const Controls& c, int channel) {
+        EngineState engine = followEngine(c);
+        const InputMidiEvent input = noteOn(0, channel, 52, 120);
+        return processBlock(engine, c, playingTransport(0.999), 1024, 48000.0, &input, 1);
+    };
+    assert(firstNoteOnPitch(run(controls, 1)) == 40);    // default: as before
+    Controls off = controls;
+    off.guideChannel = 0;
+    assert(run(off, 1).eventCount == 0);                 // channel 1 no longer steers
+    Controls five = controls;
+    five.guideChannel = 5;
+    assert(firstNoteOnPitch(run(five, 5)) == 40);
+    assert(run(five, 1).eventCount == 0);
+
+    const auto restored = deserializeControls(serializeControls(five));
+    assert(restored.has_value() && restored->guideChannel == 5 && !restored->keyFollow);
+    Controls keyed;
+    keyed.keyFollow = true;
+    assert(deserializeControls(serializeControls(keyed))->keyFollow);
+    assert(deserializeControls("version=2\n")->guideChannel == 1);   // old states keep channel 1
+}
+
+// Conductor CCs set the controls and report which moved, so the wrapper can tell the host.
+void testConductorCcsReportTheControlsTheyMove() {
+    Controls controls;
+    auto moved = applyConductorCc(controls, 21, 127, false);
+    assert(moved.density && !moved.accent && controls.density == 1.0f);
+    moved = applyConductorCc(controls, 21, 127, false);
+    assert(!moved.any());                                   // unchanged: nothing to report
+    moved = applyConductorCc(controls, 22, 0, false);
+    assert(moved.accent && controls.accent == 0.0f);
+    moved = applyConductorCc(controls, 23, 127, false);
+    assert(moved.vary && controls.vary == 1.0f);
+    const float color = controls.color;
+    assert(!applyConductorCc(controls, 20, 64, false).any() && controls.color == color);   // scene opt-in
+    moved = applyConductorCc(controls, 20, 64, true);
+    assert(moved.color && controls.color == 1.0f);          // Break
+    assert(!applyConductorCc(controls, 24, 100, false).any());
+    const int before = controls.actionNew;
+    moved = applyConductorCc(controls, 24, 127, false);
+    assert(moved.actionNew && controls.actionNew == before + 1);
+    assert(!applyConductorCc(controls, 7, 100, false).any());
+}
+
+// The strip codec survives the trip through a host's normalised parameter value, for every cell value
+// in every slot, and the layout word round-trips.
+void testStripCodecRoundTrips() {
+    namespace st = downspout::bassgen::strip;
+    for (int v = 0; v < 256; ++v) {
+        st::Cells cells {};
+        for (int i = 0; i < kMaxPatternSteps; ++i)
+            cells[static_cast<std::size_t>(i)] = static_cast<std::uint8_t>((v + i * 37) & 0xff);
+        const st::Values values = st::encodeCells(cells);
+        st::Cells back {};
+        for (int i = 0; i < st::kValueCount; ++i) {
+            const double normalised = static_cast<double>(values[static_cast<std::size_t>(i)]) / st::kMaxPackedValue;
+            assert(values[static_cast<std::size_t>(i)] <= st::kMaxPackedValue);
+            st::decodeValue(back, i, static_cast<float>(normalised * st::kMaxPackedValue));
+        }
+        assert(back == cells);
+    }
+    assert(st::cellNote(st::makeCell(-1, true)) == -1 && !st::cellOnset(st::makeCell(-1, true)));
+    assert(st::cellNote(st::makeCell(0, true)) == 0 && st::cellOnset(st::makeCell(0, true)));
+    assert(st::cellNote(st::makeCell(126, false)) == 126 && !st::cellOnset(st::makeCell(126, false)));
+    const st::Layout layout = st::decodeLayout(st::encodeLayout({192, 6, 36}));
+    assert(layout.patternSteps == 192 && layout.stepsPerBeat == 6 && layout.stepsPerBar == 36);
+    assert(st::encodeLayout({255, 15, 255}) <= st::kMaxLayoutValue);
+}
+
+// The strip shows what plays: onsets, held steps, gaps, slides held over a gap and the key-follow shift.
+void testStripShowsWhatPlays() {
+    namespace st = downspout::bassgen::strip;
+    Controls controls;
+    EngineState engine = manualEngine(controls, {{0, 2, 36, 100}, {4, 1, 43, 100}}, 8);
+    st::Cells cells = stripCells(engine);
+    assert(st::cellOnset(cells[0]) && st::cellNote(cells[0]) == 36);
+    assert(!st::cellOnset(cells[1]) && st::cellNote(cells[1]) == 36);
+    assert(st::cellNote(cells[2]) == -1 && st::cellNote(cells[3]) == -1);
+    assert(st::cellOnset(cells[4]) && st::cellNote(cells[4]) == 43);
+    assert(st::cellNote(cells[5]) == -1 && st::cellNote(cells[8]) == -1);   // past the pattern
+
+    controls.slide = 1.0f;
+    engine = manualEngine(controls, {{0, 2, 36, 100}, {4, 1, 43, 100}}, 8);
+    cells = stripCells(engine);
+    assert(st::cellNote(cells[3]) == 36 && !st::cellOnset(cells[3]));      // held into the next note
+    assert(st::cellNote(cells[7]) == 43);                                   // and round the loop
+
+    controls.slide = 0.0f;
+    controls.keyFollow = true;
+    engine = manualEngine(controls, {{0, 2, 36, 100}, {4, 1, 43, 100}}, 8);
+    engine.keyTranspose = 3;
+    assert(st::cellNote(stripCells(engine)[4]) == 46);
+
+    assert(playingStep(engine) == -1);
+    (void)blockAt(engine, controls, 0.0);
+    (void)blockAt(engine, controls, 1.26);   // step 5 of 8 at 1/16
+    assert(playingStep(engine) == 5);
+    engine.patternValid = false;
+    assert(stripCells(engine) == st::Cells {});
+}
+
+// A forward seek resyncs like a restart: the note sounding at the new position starts, the old one stops.
+void testForwardSeekResyncs() {
+    Controls controls;
+    EngineState engine = manualEngine(controls, {{0, 2, 36, 100}, {4, 4, 43, 100}}, 8);
+    assert(firstNoteOnPitch(blockAt(engine, controls, 0.0)) == 36);
+    const BlockResult seek = blockAt(engine, controls, 1.26);   // into the middle of the 43
+    bool off36 = false;
+    for (int i = 0; i < seek.eventCount; ++i)
+        off36 = off36 || (seek.events[i].type == MidiEventType::noteOff && seek.events[i].data1 == 36);
+    assert(off36);
+    assert(firstNoteOnPitch(seek) == 43 && engine.activeNote == 43);
+    assert(playingStep(engine) == 5);
+    // Continuous playback after the seek is not a seek.
+    const BlockResult next = blockAt(engine, controls, 1.26 + 256.0 / 24000.0);
+    assert(next.eventCount == 0);
+}
+
+// Onset steps of one bar of a pattern, relative to the bar.
+std::vector<int> barOnsets(const PatternState& p, int bar) {
+    std::vector<int> out;
+    for (int i = 0; i < p.eventCount; ++i)
+        if (p.events[i].startStep / p.stepsPerBar == bar) out.push_back(p.events[i].startStep % p.stepsPerBar);
+    return out;
+}
+
+// Repeat makes riffs: later cells copy the first cell's rhythm and notes, the last beat is a turnaround whose
+// last note leads to the root, and Off keeps every bar free. Auto repeats riff genres, not whole-pattern shapes.
+void testRepeatMakesRiffs() {
+    for (std::uint32_t seed = 1; seed <= 30; ++seed) {
+        Controls c;   // Techno, 16 beats of 1/16 in 4/4: four bars
+        c.seed = seed;
+        c.repeat = RepeatId::oneBar;
+        PatternState p;
+        regeneratePattern(p, c, ::downspout::Meter {}, true, true);
+        assert(p.patternSteps == 64 && p.stepsPerBar == 16);
+        const std::vector<int> first = barOnsets(p, 0);
+        assert(barOnsets(p, 1) == first && barOnsets(p, 2) == first);
+        // Bar 4 matches bar 1 up to its last beat (the turnaround).
+        for (int step : barOnsets(p, 3)) {
+            if (step < 12) assert(std::find(first.begin(), first.end(), step) != first.end());
+        }
+        for (int step : first) {
+            if (step < 12) {
+                const auto b4 = barOnsets(p, 3);
+                assert(std::find(b4.begin(), b4.end(), step) != b4.end());
+            }
+        }
+        // Notes repeat by position, outside the turnaround.
+        for (int i = 0; i < p.eventCount; ++i) {
+            const NoteEvent& e = p.events[i];
+            if (e.startStep < 16 || e.startStep >= 60) continue;
+            for (int j = 0; j < p.eventCount; ++j)
+                if (p.events[j].startStep == e.startStep % 16) assert(p.events[j].note == e.note);
+        }
+        // The last note leads back: a fifth below, a step above or the seventh below the root (Minor, C2).
+        const int last = p.events[p.eventCount - 1].note;
+        assert(last == 36 - 5 || last == 38 || last == 36 - 2);
+
+        c.repeat = RepeatId::twoBars;
+        regeneratePattern(p, c, ::downspout::Meter {}, true, true);
+        assert(barOnsets(p, 2) == barOnsets(p, 0));
+    }
+
+    // Off: across 30 seeds the bars are not copies of bar 1.
+    int repeatedBars = 0;
+    for (std::uint32_t seed = 1; seed <= 30; ++seed) {
+        Controls c;
+        c.seed = seed;
+        c.repeat = RepeatId::off;
+        PatternState p;
+        regeneratePattern(p, c, ::downspout::Meter {}, true, true);
+        repeatedBars += barOnsets(p, 1) == barOnsets(p, 0) ? 1 : 0;
+    }
+    assert(repeatedBars < 5);
+
+    // Auto: Techno repeats one bar; Descending keeps its whole-pattern line (no copying).
+    Controls autoTechno;
+    PatternState p;
+    regeneratePattern(p, autoTechno, ::downspout::Meter {}, true, true);
+    assert(barOnsets(p, 1) == barOnsets(p, 0));
+    Controls autoDesc;
+    autoDesc.genre = GenreId::descending;
+    Controls offDesc = autoDesc;
+    offDesc.repeat = RepeatId::off;
+    PatternState a, b;
+    regeneratePattern(a, autoDesc, ::downspout::Meter {}, true, true);
+    regeneratePattern(b, offDesc, ::downspout::Meter {}, true, true);
+    assert(!patternsDiffer(a, b));
+
+    // A pattern no longer than the cell is unchanged by Repeat.
+    Controls shortOn;
+    shortOn.lengthBeats = 4;
+    shortOn.repeat = RepeatId::oneBar;
+    Controls shortOff = shortOn;
+    shortOff.repeat = RepeatId::off;
+    regeneratePattern(a, shortOn, ::downspout::Meter {}, true, true);
+    regeneratePattern(b, shortOff, ::downspout::Meter {}, true, true);
+    assert(!patternsDiffer(a, b));
+
+    // New rhythm under Repeat keeps the first cell's notes in order.
+    Controls dub;
+    dub.genre = GenreId::dub;
+    dub.seed = 77u;
+    PatternState pattern;
+    regeneratePattern(pattern, dub, ::downspout::Meter {}, true, true);
+    const PatternState original = pattern;
+    regeneratePattern(pattern, dub, ::downspout::Meter {}, true, false);
+    for (int i = 0; i < pattern.eventCount && pattern.events[i].startStep < 16; ++i)
+        assert(pattern.events[i].note == original.events[i % original.eventCount].note);
+
+    const auto restored = deserializeControls(serializeControls(dub));
+    assert(restored.has_value() && restored->repeat == RepeatId::autoMode);
+    Controls two;
+    two.repeat = RepeatId::twoBars;
+    assert(deserializeControls(serializeControls(two))->repeat == RepeatId::twoBars);
+}
+
+// Strong-beat notes of the riff genres land on the root or fifth as often in a pentatonic, blues or bebop
+// scale as in a seven-note one (the note tables name seven-note functions).
+void testRiffScalesKeepRootAndFifth() {
+    const auto rootFifthShare = [](ScaleId scale) {
+        int hits = 0, total = 0;
+        for (GenreId genre : {GenreId::techno, GenreId::house, GenreId::funk, GenreId::rock, GenreId::acid}) {
+            for (std::uint32_t seed = 1; seed <= 40; ++seed) {
+                Controls c;
+                c.genre = genre;
+                c.scale = scale;
+                c.seed = seed;
+                PatternState p;
+                regeneratePattern(p, c, ::downspout::Meter {}, true, true);
+                for (int i = 0; i < p.eventCount; ++i) {
+                    const NoteEvent& e = p.events[i];
+                    if (e.startStep % (p.stepsPerBeat * 2) != 0) continue;
+                    const int pc = ((e.note - c.rootNote) % 12 + 12) % 12;
+                    hits += pc == 0 || pc == 7 ? 1 : 0;
+                    ++total;
+                }
+            }
+        }
+        return static_cast<double>(hits) / static_cast<double>(total);
+    };
+    const double minor = rootFifthShare(ScaleId::minor);
+    for (ScaleId scale : {ScaleId::pentMinor, ScaleId::pentMajor, ScaleId::blues, ScaleId::bebopDominant, ScaleId::bebopMinor}) {
+        assert(rootFifthShare(scale) > minor - 0.05);
+    }
+    // Every note stays in the scale.
+    for (std::uint32_t seed = 1; seed <= 20; ++seed) {
+        Controls c;
+        c.scale = ScaleId::pentMinor;
+        c.genre = GenreId::funk;
+        c.seed = seed;
+        PatternState p;
+        regeneratePattern(p, c, ::downspout::Meter {}, true, true);
+        for (int i = 0; i < p.eventCount; ++i) {
+            const int pc = ((p.events[i].note - c.rootNote) % 12 + 12) % 12;
+            assert(pc == 0 || pc == 3 || pc == 5 || pc == 7 || pc == 10);
+        }
+    }
+}
+
+// House and Electro jump octaves; Techno rarely does.
+void testHouseAndElectroUseOctaves() {
+    const auto octaveShare = [](GenreId genre) {
+        int octaves = 0, moves = 0;
+        for (std::uint32_t seed = 1; seed <= 60; ++seed) {
+            Controls c;
+            c.genre = genre;
+            c.seed = seed;
+            PatternState p;
+            regeneratePattern(p, c, ::downspout::Meter {}, true, true);
+            for (int i = 1; i < p.eventCount; ++i) {
+                octaves += std::abs(p.events[i].note - p.events[i - 1].note) == 12 ? 1 : 0;
+                ++moves;
+            }
+        }
+        return static_cast<double>(octaves) / static_cast<double>(moves);
+    };
+    assert(octaveShare(GenreId::house) > 0.08);
+    assert(octaveShare(GenreId::electro) > 0.06);
+    assert(octaveShare(GenreId::techno) < 0.03);
+}
+
+// Randomise sets the sound and leaves the song's settings alone; it is deterministic and in range.
+void testRandomiseChangesOnlyTheSound() {
+    Controls base;
+    base.rootNote = 41;
+    base.lengthBeats = 24;
+    base.reg = 2;
+    base.subdivision = SubdivisionId::eighth;
+    base.styleMode = StyleModeId::reel;
+    base.offset = 0.25f;
+    base.vary = 0.3f;
+    base.channel = 5;
+    base.followDodge = 0.5f;
+    base.guideChannel = 3;
+    base.keyFollow = true;
+    base.repeat = RepeatId::off;
+    std::set<int> genres;
+    std::set<std::uint32_t> seeds;
+    for (std::uint32_t s = 0; s < 200; ++s) {
+        const Controls r = randomiseControls(base, s);
+        assert(r.rootNote == 41 && r.lengthBeats == 24 && r.reg == 2 && r.subdivision == SubdivisionId::eighth);
+        assert(r.styleMode == StyleModeId::reel && r.offset == 0.25f && r.vary == 0.3f && r.channel == 5);
+        assert(r.followDodge == 0.5f && r.guideChannel == 3 && r.keyFollow);
+        assert(r.repeat == RepeatId::autoMode);
+        assert(r.density >= 0.30f && r.density <= 0.75f && r.hold >= 0.15f && r.hold <= 0.70f);
+        assert(r.accent >= 0.25f && r.accent <= 0.80f && r.color >= 0.15f && r.color <= 0.85f);
+        assert(r.swing == 0.0f || (r.swing >= 0.2f && r.swing <= 0.6f));
+        assert(r.slide >= 0.0f && r.slide <= 0.45f && r.seed >= 1u && r.seed <= 65535u);
+        assert(static_cast<int>(r.scale) >= 0 && r.scale < ScaleId::count);
+        const Controls again = randomiseControls(base, s);
+        assert(again.genre == r.genre && again.seed == r.seed && again.density == r.density);
+        assert(!structuralControlsChanged(clampControls(r), r));   // already in range
+        genres.insert(static_cast<int>(r.genre));
+        seeds.insert(r.seed);
+    }
+    assert(genres.size() == static_cast<std::size_t>(GenreId::count));
+    assert(seeds.size() > 190);
+}
+
 void testOffsetDelaysNoteOnset() {
     // One note on step 0 of a 4-step-per-beat pattern. Offset 0.5 beat moves its onset to step 2.
     auto firstNoteOnBeat = [](float offset) {
@@ -1439,7 +2279,7 @@ void testEngineRegeneratesOnMeterChange() {
 
     EngineState engine;
     activate(engine, controls);
-    const int originalSerial = engine.pattern.generationSerial;
+    const PatternState original = engine.pattern;
 
     TransportSnapshot transport;
     transport.valid = true;
@@ -1456,7 +2296,15 @@ void testEngineRegeneratesOnMeterChange() {
     assert(engine.pattern.meter.numerator == 6);
     assert(engine.pattern.meter.denominator == 8);
     assert(engine.pattern.stepsPerBar == 24);
-    assert(engine.pattern.generationSerial > originalSerial);
+
+    // A meter change refits the same generation rather than drawing a new line: back in 4/4 the
+    // original pattern returns.
+    transport.beatsPerBar = 4.0;
+    transport.beatType = 4.0;
+    transport.meter = ::downspout::Meter {};
+    (void)processBlock(engine, controls, transport, 128, 48000.0);
+    assert(engine.pattern.stepsPerBar == 16);
+    assert(!patternsDiffer(engine.pattern, original));
 }
 
 void testEngineActionCountersRegenerateAndResync() {
@@ -1605,6 +2453,24 @@ int main() {
     testTripleMeterGenerationTracksSecondaryBeat();
     testEngineRegeneratesOnMeterChange();
     testEngineActionCountersRegenerateAndResync();
+    testBlockEdgeBoundaryIsNotPlayedTwice();
+    testChannelSelectorMapsItemsToChannels();
+    testControlChangesKeepTheLine();
+    testControlSweepDoesNotRetriggerTheHeldNote();
+    testActionPressedWithAControlChangeStillDraws();
+    testSwingDelaysOddSteps();
+    testSlideHoldsIntoTheNextNote();
+    testSwingAndSlideRoundTrip();
+    testKeyFollowTransposesToTheGuideRoot();
+    testGuideChannelParameter();
+    testConductorCcsReportTheControlsTheyMove();
+    testStripCodecRoundTrips();
+    testStripShowsWhatPlays();
+    testForwardSeekResyncs();
+    testRepeatMakesRiffs();
+    testRiffScalesKeepRootAndFifth();
+    testHouseAndElectroUseOctaves();
+    testRandomiseChangesOnlyTheSound();
     testOffsetDelaysNoteOnset();
     return 0;
 }

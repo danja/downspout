@@ -10,9 +10,9 @@
 #define DISTRHO_PLUGIN_UNIQUE_ID BsGn
 
 #define DOWNSPOUT_PLUGIN_VERSION_MAJOR  0
-#define DOWNSPOUT_PLUGIN_VERSION_MINOR  1
+#define DOWNSPOUT_PLUGIN_VERSION_MINOR  2
 #define DOWNSPOUT_PLUGIN_VERSION_PATCH  0
-#define DOWNSPOUT_PLUGIN_VERSION_STRING "v0.1.0"
+#define DOWNSPOUT_PLUGIN_VERSION_STRING "v0.2.0"
 
 #define DISTRHO_PLUGIN_HAS_UI           1
 #define DISTRHO_PLUGIN_IS_RT_SAFE       1
@@ -23,9 +23,12 @@
 #define DISTRHO_PLUGIN_WANT_STATE       1
 #define DISTRHO_PLUGIN_WANT_FULL_STATE  1
 #define DISTRHO_PLUGIN_WANT_TIMEPOS     1
+// Conductor CCs change controls inside run(); they are reported to the host so it, a saved project
+// and the panel show what is playing.
+#define DISTRHO_PLUGIN_WANT_PARAMETER_VALUE_CHANGE_REQUEST 1
 #define DISTRHO_PLUGIN_VST3_CATEGORIES  "Fx|Generator"
-#define DISTRHO_UI_DEFAULT_WIDTH        920
-#define DISTRHO_UI_DEFAULT_HEIGHT       700
+#define DISTRHO_UI_DEFAULT_WIDTH        1000
+#define DISTRHO_UI_DEFAULT_HEIGHT       760
 #define DISTRHO_UI_USE_NANOVG           1
 #define DISTRHO_UI_FILE_BROWSER         0
 
