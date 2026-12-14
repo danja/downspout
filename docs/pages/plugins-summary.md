@@ -240,7 +240,8 @@ longer-range form, and reacts to incoming musical context. **Inertia** (default 
 unchanged output) biases the next interval Narmour-style: after a leap it favours
 reversal, after a step it favours continuation. Moving a Shape or phrase control re-fits the current
 melody (move it back and the line returns); **New notes** keeps the rhythm, **New rhythm** keeps the tune,
-**Randomise** draws a new phrase design, shape and seed. New/Notes/Rhythm are request counters (they were
+**Randomise** draws a new phrase design, shape and seed. **Harmony** (default 0 = unchanged) moves notes on a beat and held
+notes onto the chords of a **Progression** (I IV V I, I vi IV V, I V vi IV, ii V I I, I IV I V, vi IV I V) spread across each phrase. New/Notes/Rhythm are request counters (they were
 trigger parameters, which VST3 hosts dropped). The Magneto panel shows the melody as a piano roll with a
 playhead (read-only `play_step`, `strip_layout`, `strip_0`..`strip_63`). Accepts MIDI and control MIDI, emits
 melody MIDI. Persistent state. Requires transport.

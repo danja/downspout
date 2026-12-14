@@ -44,6 +44,10 @@ enum ParameterIndex : uint32_t {
     kParamColor,
     kParamConductorChannel,
     kParamInertia,
+    // v0.3: implied harmony. Placed before the read-only outputs, which are new in v0.2 and never saved or
+    // automated, so the controls stay one contiguous block.
+    kParamHarmony,
+    kParamProgression,
     // v0.2, appended read-only outputs for the panel's strip (DPF's VST3 bridge has no DSP-to-UI state path).
     kParamPlayStep,        // the pattern step playing, -1 stopped
     kParamStripLayout,     // strip::encodeLayout
@@ -201,6 +205,10 @@ protected:
         case kParamColor: initFloat(parameter, "Color", "color", 0.0f, 1.0f, 0.5f); break;
         case kParamInertia: initFloat(parameter, "Inertia", "inertia", 0.0f, 1.0f, 0.0f); break;
         case kParamConductorChannel: initInteger(parameter, "Conductor Ch", "conductor_ch", 0.0f, 16.0f, 0.0f); break;
+        case kParamHarmony: initFloat(parameter, "Harmony", "harmony", 0.0f, 1.0f, 0.0f); break;
+        case kParamProgression:
+            initInteger(parameter, "Progression", "progression", 0.0f, static_cast<float>(downspout::melgen::kProgressionCount - 1), 0.0f);
+            break;
         case kParamPlayStep:
             initInteger(parameter, "Play Step", "play_step", -1.0f, static_cast<float>(downspout::melgen::kMaxPatternSteps - 1), -1.0f);
             parameter.hints = kParameterIsOutput | kParameterIsInteger;
@@ -275,6 +283,8 @@ protected:
         case kParamFollow: return controls_.follow;
         case kParamColor: return controls_.color;
         case kParamInertia: return controls_.inertia;
+        case kParamHarmony: return controls_.harmony;
+        case kParamProgression: return static_cast<float>(controls_.progression);
         case kParamConductorChannel: return static_cast<float>(conductorChannel_);
         case kParamPlayStep: return static_cast<float>(playStep_);
         case kParamStripLayout: return stripLayout_;
@@ -314,6 +324,8 @@ protected:
         case kParamFollow: controls_.follow = value; break;
         case kParamColor: controls_.color = value; break;
         case kParamInertia: controls_.inertia = value; break;
+        case kParamHarmony: controls_.harmony = value; break;
+        case kParamProgression: controls_.progression = static_cast<int>(std::lround(value)); break;
         case kParamConductorChannel: conductorChannel_ = static_cast<int>(value); break;
         case kParamActionNew: controls_.actionNew = static_cast<int>(std::lround(value)); break;
         case kParamActionNotes: controls_.actionNotes = static_cast<int>(std::lround(value)); break;

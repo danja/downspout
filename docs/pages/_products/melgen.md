@@ -54,3 +54,13 @@ The generator was reworked after measuring it:
 - Some notes on block edges were sent twice, and a seek did not resync.
 - The panel is now the Magneto look, with a piano-roll strip, a playhead and a
   **Randomise** button.
+
+### v0.3
+
+**Harmony** gives the line an implied chord progression. Pick a
+**Progression** (I IV V I, I vi IV V, I V vi IV, ii V I I, I IV I V or
+vi IV I V); its four chords are spread across each phrase, and Harmony sets
+how often a note on a beat or a held note moves onto the chord (by one scale
+step, toward the previous note). At full Harmony about 95 % of the notes on a
+beat are chord notes, against about half with it off. The default, 0, leaves
+every melody exactly as before. The chord names show along the piano roll.

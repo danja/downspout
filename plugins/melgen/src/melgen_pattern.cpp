@@ -29,6 +29,17 @@ struct Motif {
     int lengthSteps = 0;
 };
 
+// Chord roots for Harmony, as scale steps from the tonic; four chords spread evenly across each phrase.
+// Order must match the panel's Progression list (MelgenUI.cpp kProgressionNames).
+constexpr int kProgressions[kProgressionCount][4] = {
+    {0, 3, 4, 0},  // I IV V I
+    {0, 5, 3, 4},  // I vi IV V
+    {0, 4, 5, 3},  // I V vi IV
+    {1, 4, 0, 0},  // ii V I I
+    {0, 3, 0, 4},  // I IV I V
+    {5, 3, 0, 4},  // vi IV I V
+};
+
 constexpr int kScaleMinor[] = {0, 2, 3, 5, 7, 8, 10};
 constexpr int kScaleMajor[] = {0, 2, 4, 5, 7, 9, 11};
 constexpr int kScaleDorian[] = {0, 2, 3, 5, 7, 9, 10};
@@ -580,6 +591,79 @@ void sortEvents(PatternState& pattern)
 
 // Builds the whole pattern from the controls and two serials: the rhythm serial seeds every phrase's onsets,
 // the note serial every pitch choice. The same controls and serials always give the same pattern.
+// Implied harmony: the Progression's four chords are spread evenly across the phrase. With probability Harmony,
+// a note on a beat, or one followed by at least a beat before the next onset, moves to the nearest note of the
+// chord under it (one scale step at most: chord notes are every other step). The phrase's last note is left to
+// Cadence. Harmony draws from its own stream, two values per note, so Harmony 0 leaves the line exactly as it was
+// and moving Harmony changes only which notes move.
+[[nodiscard]] std::array<int, 64> harmonisedDegrees(const Controls& controls,
+                                                    const PatternState& pattern,
+                                                    const Motif& motif,
+                                                    const std::int32_t noteSerial,
+                                                    const int phrase)
+{
+    std::array<int, 64> degrees {};
+    for (int i = 0; i < motif.eventCount; ++i) {
+        degrees[static_cast<std::size_t>(i)] = motif.events[static_cast<std::size_t>(i)].degree;
+    }
+    const float harmony = clampf(controls.harmony, 0.0f, 1.0f);
+    if (harmony <= 0.0f) {
+        return degrees;
+    }
+
+    Rng rng;
+    rng.seed(phraseSeed(controls, noteSerial, phrase, 0x4841524Du));
+    const int stepsInScale = std::max(1, kScales[static_cast<int>(controls.scale)].count);
+    const int spb = std::max(1, pattern.stepsPerBeat);
+    const int length = std::max(1, motif.lengthSteps);
+    const int maxDegree = maxDegreeFor(controls);
+    const int* progression = kProgressions[clampi(controls.progression, 0, kProgressionCount - 1)];
+    const auto isChordTone = [stepsInScale](const int degree, const int root) {
+        const int offset = ((degree - root) % stepsInScale + stepsInScale) % stepsInScale;
+        return offset == 0 || offset == 2 || offset == 4;
+    };
+
+    for (int i = 0; i < motif.eventCount; ++i) {
+        const float applyRoll = rng.nextFloat();
+        const float directionRoll = rng.nextFloat();
+        if (i == motif.eventCount - 1) {
+            continue;  // the cadence note
+        }
+        const MotifEvent& event = motif.events[static_cast<std::size_t>(i)];
+        const int nextStart = motif.events[static_cast<std::size_t>(i + 1)].startStep;
+        const bool onBeat = event.startStep % spb == 0;
+        const bool exposed = nextStart - event.startStep >= spb;
+        if ((!onBeat && !exposed) || applyRoll >= harmony) {
+            continue;
+        }
+        const int slot = clampi(event.startStep * 4 / length, 0, 3);
+        const int root = progression[slot] % stepsInScale;
+        int& degree = degrees[static_cast<std::size_t>(i)];
+        if (isChordTone(degree, root)) {
+            continue;
+        }
+        // Of the nearest chord notes, take the one closer to the previous note, so a move never widens a leap
+        // it can avoid; a tie (or the first note) goes the way the roll says.
+        const int previous = i > 0 ? degrees[static_cast<std::size_t>(i - 1)] : degree;
+        int best = degree;
+        int bestCost = 1 << 20;
+        for (const int move : {-1, 1, -2, 2}) {
+            const int candidate = degree + move;
+            if (candidate < 0 || candidate > maxDegree || !isChordTone(candidate, root)) {
+                continue;
+            }
+            const int towardsRoll = (move < 0) == (directionRoll < 0.5f) ? 0 : 1;
+            const int cost = std::abs(move) * 1000 + std::abs(candidate - previous) * 10 + towardsRoll;
+            if (cost < bestCost) {
+                best = candidate;
+                bestCost = cost;
+            }
+        }
+        degree = best;
+    }
+    return degrees;
+}
+
 void buildPattern(PatternState& pattern, const Controls& controls, const ::downspout::Meter& meter, const std::int32_t rhythmSerial,
                   const std::int32_t noteSerial, const std::int32_t generationSerial)
 {
@@ -631,14 +715,15 @@ void buildPattern(PatternState& pattern, const Controls& controls, const ::downs
     for (int phrase = 0; phrase < phraseCount; ++phrase) {
         const Motif& motif = motifs[static_cast<std::size_t>(phrase)];
         const int phraseStart = pattern.phrases[static_cast<std::size_t>(phrase)].startStep;
+        const std::array<int, 64> degrees = harmonisedDegrees(controls, pattern, motif, noteSerial, phrase);
         Rng colour;
         colour.seed(phraseSeed(controls, noteSerial, phrase, 0x434F4C52u));
         bool previousColoured = false;  // the note an approach targets must stay in the scale
         for (int i = 0; i < motif.eventCount; ++i) {
             const MotifEvent& event = motif.events[static_cast<std::size_t>(i)];
-            const int baseNote = noteFromDegree(controls, event.degree);
+            const int baseNote = noteFromDegree(controls, degrees[static_cast<std::size_t>(i)]);
             const bool hasNext = i + 1 < motif.eventCount;
-            const int nextNote = hasNext ? noteFromDegree(controls, motif.events[static_cast<std::size_t>(i + 1)].degree) : -1;
+            const int nextNote = hasNext ? noteFromDegree(controls, degrees[static_cast<std::size_t>(i + 1)]) : -1;
             const int nextStart = hasNext ? motif.events[static_cast<std::size_t>(i + 1)].startStep : motif.lengthSteps;
             const bool protectCadence = i == motif.eventCount - 1 && controls.cadence > 0.20f;
             const int note = applyColorToNote(colour, controls, pattern, event.startStep, nextStart, baseNote, nextNote,
@@ -692,6 +777,8 @@ Controls clampControls(const Controls& raw)
     controls.rest = clampf(controls.rest, 0.0f, 1.0f);
     controls.cadence = clampf(controls.cadence, 0.0f, 1.0f);
     controls.color = clampf(controls.color, 0.0f, 1.0f);
+    controls.harmony = clampf(controls.harmony, 0.0f, 1.0f);
+    controls.progression = clampi(controls.progression, 0, kProgressionCount - 1);
     controls.vary = clampf(controls.vary, 0.0f, 1.0f);
     controls.follow = clampf(controls.follow, 0.0f, 1.0f);
     controls.seed = std::max<std::uint32_t>(1u, controls.seed);
@@ -719,6 +806,8 @@ bool structuralControlsChanged(const Controls& a, const Controls& b)
            a.rest != b.rest ||
            a.cadence != b.cadence ||
            a.color != b.color ||
+           a.harmony != b.harmony ||
+           a.progression != b.progression ||
            a.seed != b.seed;
 }
 

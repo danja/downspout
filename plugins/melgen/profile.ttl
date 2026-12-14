@@ -48,6 +48,8 @@ dsp:melgen a trn:PluginProfile ;
         rdfs:comment "Value 127 triggers a new pattern generation."
     ] ;
     trn:parameter [ rdfs:label "New / Notes / Rhythm" ; trn:symbol "new, notes, rhythm" ; trn:range "0-1048576" ; rdfs:comment "v0.2: request counters (each change is one press), no longer trigger parameters, which DPF's VST3 bridge dropped. New redraws rhythm and notes, Notes keeps the rhythm, Rhythm keeps the tune." ] ;
+    trn:parameter [ rdfs:label "Harmony" ; trn:symbol "harmony" ; trn:range "0-1 (default 0 = off)" ; rdfs:comment "v0.3: how often a note on a beat, or a note held a beat or more, moves to the nearest note of the implied chord (one scale step). 0 leaves the line exactly as before." ] ;
+    trn:parameter [ rdfs:label "Progression" ; trn:symbol "progression" ; trn:range "I IV V I, I vi IV V, I V vi IV, ii V I I, I IV I V, vi IV I V" ; rdfs:comment "v0.3: the four chords Harmony spreads evenly across each phrase." ] ;
     trn:parameter [ rdfs:label "Play Step" ; trn:symbol "play_step" ; trn:range "-1-383" ; rdfs:comment "Read-only (v0.2): the step playing, -1 when stopped. Drives the panel's playhead." ] ;
     trn:parameter [ rdfs:label "Strip Layout / Strip 0-63" ; trn:symbol "strip_layout, strip_0 ... strip_63" ; rdfs:comment "Read-only (v0.2): the melody for the panel's piano-roll strip (loop length, grid and cell stride, then three one-byte cells per value), because DPF's VST3 bridge has no DSP-to-UI state path." ] ;
     pu:supportedPlatform pu:Windows, pu:MacOS, pu:Linux .

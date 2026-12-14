@@ -94,6 +94,9 @@ enum class PhraseRole : std::int32_t {
     cadence
 };
 
+// Progressions for Harmony: four chord roots, as scale steps from the tonic (0 = I, 3 = IV, 4 = V, 5 = vi).
+inline constexpr int kProgressionCount = 6;
+
 struct Controls {
     int rootNote = 60;
     ScaleId scale = ScaleId::major;
@@ -115,6 +118,8 @@ struct Controls {
     float rest = 0.24f;
     float cadence = 0.55f;
     float color = 0.5f;
+    float harmony = 0.0f;   // 0 = off; how often beats and held notes take a note of the implied chord
+    int progression = 0;    // index into the progression table (melgen_pattern.cpp kProgressions)
     float vary = 0.0f;
     float follow = 0.0f;
     std::uint32_t seed = 1u;

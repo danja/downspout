@@ -212,7 +212,8 @@ pending. The catalog `spliff.png` is still the previous accepted capture.
 MelGen v0.2 moved to the Magneto look (1000x780): a Melody piano roll with
 a playhead and four action buttons, then Key-and-loop, Shape and
 Phrases-and-input panels. The capture was inspected at full resolution and
-copied into the catalog.
+copied into the catalog. v0.3 adds Harmony and Progression to the Phrases
+panel (window 1000x800), and chord names along the roll when Harmony is on.
 
 DrumGen v0.2 moved to the Magneto look (1000x880): a Pattern grid of all
 eleven lanes with a playhead and four action buttons, then Groove, Mix and

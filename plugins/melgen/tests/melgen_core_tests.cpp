@@ -248,6 +248,172 @@ void testColorOnlyAddsShortApproachNotes()
     }
 }
 
+std::uint64_t patternFingerprint(const PatternState& p)
+{
+    std::uint64_t h = 1469598103934665603ull;
+    const auto mix = [&h](const std::int64_t v) {
+        h ^= static_cast<std::uint64_t>(v);
+        h *= 1099511628211ull;
+    };
+    mix(p.eventCount);
+    for (int i = 0; i < p.eventCount; ++i) {
+        const NoteEvent& e = p.events[static_cast<std::size_t>(i)];
+        mix(e.startStep);
+        mix(e.durationSteps);
+        mix(e.note);
+        mix(e.velocity);
+    }
+    return h;
+}
+
+// Harmony's default is off and leaves every line exactly as it was before Harmony existed: fingerprints of 12
+// varied configurations recorded from the generator before the change.
+void testHarmonyDefaultIsInert()
+{
+    const Controls defaults;
+    assert(defaults.harmony == 0.0f);
+    constexpr std::uint64_t kBefore[] = {
+        0x5f67d8a3618c3f22ull,
+        0x2f005c67d50b1264ull,
+        0x601df51a147b77b8ull,
+        0x27d04c9313378f56ull,
+        0x53e73b0891f1419bull,
+        0xa3aee824336e04beull,
+        0x6887b072f7986de4ull,
+        0x5d0b2d5400f1e007ull,
+        0x22a391833b526426ull,
+        0x87e57844c892b7c7ull,
+        0xc4c7ef31e3d35492ull,
+        0x4a228ba5abcf9354ull,
+    };
+    for (int k = 0; k < 12; ++k) {
+        Controls c;
+        c.seed = 1u + static_cast<std::uint32_t>(k) * 37u;
+        c.subdivision = static_cast<SubdivisionId>(k % 4);
+        c.period = static_cast<PeriodId>(k % 6);
+        c.scale = static_cast<ScaleId>((k * 5) % 23);
+        c.color = static_cast<float>(k % 3) * 0.4f;
+        PatternState p;
+        regeneratePattern(p, c, ::downspout::Meter {}, true, true);
+        assert(patternFingerprint(p) == kBefore[k]);
+    }
+}
+
+// Harmony puts the notes on beats onto the implied chord (its own progression table here), keeps the line as
+// smooth, and every control involved re-fits and round-trips.
+void testHarmonyPutsBeatsOnTheChords()
+{
+    constexpr int kRoots[6][4] = {{0, 3, 4, 0}, {0, 5, 3, 4}, {0, 4, 5, 3}, {1, 4, 0, 0}, {0, 3, 0, 4}, {5, 3, 0, 4}};
+    constexpr int kMajor[7] = {0, 2, 4, 5, 7, 9, 11};
+    const auto stepOf = [&kMajor](const int note) {
+        const int pc = ((note - 60) % 12 + 12) % 12;
+        for (int i = 0; i < 7; ++i)
+            if (kMajor[i] == pc)
+                return i;
+        return -1;
+    };
+    struct Measure {
+        double chordShare = 0.0;
+        double meanInterval = 0.0;
+    };
+    const auto measure = [&](const float harmony, const int progression) {
+        int beats = 0, chord = 0, intervals = 0, sum = 0;
+        for (std::uint32_t seed = 1; seed <= 40; ++seed) {
+            Controls c;
+            c.seed = seed;
+            c.harmony = harmony;
+            c.progression = progression;
+            PatternState p;
+            regeneratePattern(p, c, ::downspout::Meter {}, true, true);
+            const int phraseSteps = c.phraseLengthBars * p.stepsPerBar;
+            for (int i = 0; i < p.eventCount; ++i) {
+                const NoteEvent& e = p.events[static_cast<std::size_t>(i)];
+                if (i > 0) {
+                    sum += std::abs(e.note - p.events[static_cast<std::size_t>(i - 1)].note);
+                    ++intervals;
+                }
+                const int step = stepOf(e.note);
+                if (e.startStep % p.stepsPerBeat != 0 || step < 0)
+                    continue;
+                ++beats;
+                const int root = kRoots[progression][(e.startStep % phraseSteps) * 4 / phraseSteps];
+                const int offset = ((step - root) % 7 + 7) % 7;
+                chord += (offset == 0 || offset == 2 || offset == 4) ? 1 : 0;
+            }
+        }
+        return Measure {static_cast<double>(chord) / beats, static_cast<double>(sum) / intervals};
+    };
+    double offIntervals = 0.0, fullIntervals = 0.0;
+    for (int progression = 0; progression < 6; ++progression) {
+        const Measure off = measure(0.0f, progression);
+        const Measure full = measure(1.0f, progression);
+        assert(full.chordShare >= 0.9);
+        assert(full.chordShare > off.chordShare + 0.25);
+        assert(full.meanInterval <= off.meanInterval + 0.15);
+        offIntervals += off.meanInterval;
+        fullIntervals += full.meanInterval;
+    }
+    // Moves go toward the previous note, so on average the line gets no jumpier (random-direction moves
+    // measured 2.94 st against 2.83 with Harmony off; toward the previous note, 2.77).
+    assert(fullIntervals <= offIntervals);
+    assert(measure(0.5f, 0).chordShare > measure(0.0f, 0).chordShare + 0.1);
+    assert(measure(0.5f, 0).chordShare < measure(1.0f, 0).chordShare - 0.05);
+
+    // Progression changes the line only when Harmony is on.
+    Controls a;
+    a.seed = 77u;
+    Controls b = a;
+    b.progression = 5;
+    PatternState pa, pb;
+    regeneratePattern(pa, a, ::downspout::Meter {}, true, true);
+    regeneratePattern(pb, b, ::downspout::Meter {}, true, true);
+    assert(patternsEqual(pa, pb));
+    a.harmony = b.harmony = 1.0f;
+    regeneratePattern(pa, a, ::downspout::Meter {}, true, true);
+    regeneratePattern(pb, b, ::downspout::Meter {}, true, true);
+    assert(!patternsEqual(pa, pb));
+
+    // Both re-fit the current line, and moving Harmony back restores it.
+    // A seed whose line Harmony actually moves (a sparse line can already sit on the chords).
+    Controls c;
+    bool found = false;
+    for (std::uint32_t seed = 1; seed <= 40 && !found; ++seed) {
+        Controls off;
+        off.seed = seed;
+        Controls on = off;
+        on.harmony = 0.7f;
+        PatternState x, y;
+        regeneratePattern(x, off, ::downspout::Meter {}, true, true);
+        regeneratePattern(y, on, ::downspout::Meter {}, true, true);
+        if (!patternsEqual(x, y)) {
+            c = off;
+            found = true;
+        }
+    }
+    assert(found);
+    Controls h = c;
+    h.harmony = 0.7f;
+    assert(structuralControlsChanged(c, h));
+    Controls q = c;
+    q.progression = 2;
+    assert(structuralControlsChanged(c, q));
+    PatternState line;
+    regeneratePattern(line, c, ::downspout::Meter {}, true, true);
+    const std::uint64_t original = patternFingerprint(line);
+    regeneratePattern(line, h, ::downspout::Meter {}, false, false);
+    assert(patternFingerprint(line) != original);
+    regeneratePattern(line, c, ::downspout::Meter {}, false, false);
+    assert(patternFingerprint(line) == original);
+
+    Controls saved;
+    saved.harmony = 0.6f;
+    saved.progression = 3;
+    const auto restored = deserializeControls(serializeControls(saved));
+    assert(restored.has_value());
+    assert(std::fabs(restored->harmony - 0.6f) < 1.0e-6f);
+    assert(restored->progression == 3);
+}
+
 void testStrictFugueRegionAnswersAtDominant()
 {
     Controls controls;
@@ -677,5 +843,7 @@ int main()
     testCadencesResolveNearby();
     testSerialsRoundTrip();
     testColorOnlyAddsShortApproachNotes();
+    testHarmonyDefaultIsInert();
+    testHarmonyPutsBeatsOnTheChords();
     return 0;
 }

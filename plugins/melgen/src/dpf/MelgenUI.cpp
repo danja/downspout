@@ -45,6 +45,8 @@ enum ParameterIndex : uint32_t {
     kParamColor,
     kParamConductorChannel,
     kParamInertia,
+    kParamHarmony,
+    kParamProgression,
     kParamPlayStep,
     kParamStripLayout,
     kParamStrip0,
@@ -104,6 +106,8 @@ struct Tables {
         set(kParamColor, 0.0f, 1.0f, false, d.color);
         set(kParamConductorChannel, 0.0f, 16.0f, true, 0.0f);
         set(kParamInertia, 0.0f, 1.0f, false, 0.0f);
+        set(kParamHarmony, 0.0f, 1.0f, false, 0.0f);
+        set(kParamProgression, 0.0f, static_cast<float>(downspout::melgen::kProgressionCount - 1), true, 0.0f);
         set(kParamPlayStep, -1.0f, 383.0f, true, -1.0f);
         set(kParamStripLayout, 0.0f, strip::kMaxLayoutValue, true, 0.0f);
         for (uint32_t i = kParamStrip0; i <= kParamStripLast; ++i)
@@ -128,6 +132,13 @@ constexpr const char* kSubdivisionNames[] = {"1/8", "1/16", "1/16 triplet", "1/4
 constexpr const char* kPeriodNames[] = {"Free", "A A", "A B", "A A'", "Call / answer", "A B A"};
 constexpr const char* kContourNames[] = {"Wander", "Flat", "Rise", "Fall", "Arch", "Inverted arch"};
 constexpr const char* kAnswerNames[] = {"Related", "Same", "Transpose", "Invert", "Compress", "Expand"};
+// Must match kProgressions in melgen_pattern.cpp.
+constexpr const char* kProgressionNames[] = {"I IV V I", "I vi IV V", "I V vi IV", "ii V I I", "I IV I V", "vi IV I V"};
+constexpr const char* kProgressionChords[][4] = {
+    {"I", "IV", "V", "I"}, {"I", "vi", "IV", "V"}, {"I", "V", "vi", "IV"},
+    {"ii", "V", "I", "I"}, {"I", "IV", "I", "V"}, {"vi", "IV", "I", "V"}};
+static_assert(std::size(kProgressionNames) == downspout::melgen::kProgressionCount);
+static_assert(std::size(kProgressionChords) == downspout::melgen::kProgressionCount);
 
 const char* pitchClassName(const int pc)
 {
@@ -212,7 +223,7 @@ protected:
 
         drawMelodyPanel({24.0f, 108.0f, 952.0f, 196.0f});
 
-        const float y = 316.0f, h = 384.0f, gap = 12.0f;
+        const float y = 316.0f, h = 404.0f, gap = 12.0f;
         const float w = (952.0f - 2.0f * gap) / 3.0f;
         drawLinePanel({24.0f, y, w, h});
         drawShapePanel({24.0f + w + gap, y, w, h});
@@ -353,6 +364,24 @@ private:
             lineTo(x, area.y + area.h);
             stroke();
         }
+        // With Harmony on, the implied chords along the top: four per phrase, as the generator spreads them.
+        if (value(kParamHarmony) > 0.0f) {
+            const int phraseSteps = std::max(1, intValue(kParamPhraseLength) * perBar);
+            const auto& chords = kProgressionChords[std::clamp(intValue(kParamProgression), 0, downspout::melgen::kProgressionCount - 1)];
+            fontSize(10.0f);
+            textAlign(ALIGN_LEFT | ALIGN_TOP);
+            for (int phraseStart = 0; phraseStart < totalSteps; phraseStart += phraseSteps) {
+                for (int slot = 0; slot < 4; ++slot) {
+                    const int step = phraseStart + (slot * phraseSteps + 3) / 4;
+                    if (step >= totalSteps)
+                        break;
+                    const float x = area.x + static_cast<float>(step) / static_cast<float>(stride) * cellW;
+                    fc(t.textDim);
+                    text(x + 3.0f, area.y + 1.0f, chords[slot], nullptr);
+                }
+            }
+        }
+
         const int playingCell = playing >= 0 ? playing / stride : -1;
         if (playingCell >= 0 && playingCell < cells) {
             beginPath();
@@ -496,6 +525,9 @@ private:
         const float follow = value(kParamFollow);
         drawSlider(kParamFollow, "Follow (MIDI in)", follow <= 0.0f ? "Off" : percent(follow), cellOf(b, 1, 2), kFormAccent);
         drawDropdown(kParamConductorChannel, "Conductor channel", cellOf(b, 0, 3));
+        const float harmony = value(kParamHarmony);
+        drawSlider(kParamHarmony, "Harmony", harmony <= 0.0f ? "Off" : percent(harmony), cellOf(b, 0, 4), kFormAccent);
+        drawDropdown(kParamProgression, "Progression", cellOf(b, 1, 4));
 
         // The strict fugue region of the phrase controls (strictFugueMode in melgen_pattern.cpp).
         const bool fugue = intValue(kParamPeriod) == 4 && value(kParamStructure) >= 0.88f && value(kParamLeap) <= 0.22f &&
@@ -504,8 +536,8 @@ private:
         label(mode.x, mode.y, "Mode");
         label(mode.x, mode.y + 19.0f, fugue ? "Strict fugue subject" : "Free melody", !fugue, 13.0f);
 
-        notes(b, 4, {"Answers and repeats derive from the phrase before;", "Structure sets how strictly. Cadence ends",
-                     "phrases on the dominant (mid) or tonic (high).", "Follow pulls notes toward held MIDI input.",
+        notes(b, 5, {"Answers and repeats follow the phrase before;", "Structure sets how strictly. Cadence ends on",
+                     "the dominant (mid) or tonic (high). Harmony", "puts beats and held notes on the chords.",
                      "Conductor: CC 20 contour, 21 scale, 22 density,", "23 vary, 24 (127) new melody."});
     }
 
@@ -527,6 +559,7 @@ private:
         case kParamPeriod: return static_cast<int>(std::size(kPeriodNames));
         case kParamContour: return static_cast<int>(std::size(kContourNames));
         case kParamAnswer: return static_cast<int>(std::size(kAnswerNames));
+        case kParamProgression: return static_cast<int>(std::size(kProgressionNames));
         case kParamChannel: return 16;
         case kParamConductorChannel: return 17;
         default: return 1;
@@ -551,6 +584,7 @@ private:
         case kParamPeriod: return pick(kPeriodNames);
         case kParamContour: return pick(kContourNames);
         case kParamAnswer: return pick(kAnswerNames);
+        case kParamProgression: return pick(kProgressionNames);
         case kParamConductorChannel:
             if (index == 0)
                 return "Off";

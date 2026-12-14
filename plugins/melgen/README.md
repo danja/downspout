@@ -32,17 +32,36 @@ Current status:
   `Phrase Structure` selectors and action buttons;
 - install script enables `melgen` by default.
 
-UI notes (v0.2, Magneto look, 1000x780):
+UI notes (Magneto look since v0.2; 1000x800 since v0.3):
 
 - `MELODY`: a piano roll of the loop with a playhead, from read-only outputs
   (`play_step`, `strip_layout`, `strip_0`..`strip_63`; loops over 192 steps
   show one cell per 2 or 3 steps), plus `New`, `New notes`, `New rhythm` and
-  `Randomise`.
+  `Randomise`. With Harmony on, the implied chords are named along the top.
 - `KEY AND LOOP`: scale, step grid, root, register, loop and phrase length,
   seed with Dice, MIDI channel, Vary.
 - `SHAPE`: density, rest, hold, accent, range, leap, inertia, color.
 - `PHRASES AND INPUT`: period, contour, answer, structure, cadence, follow,
-  Conductor channel, and a readout of whether the strict fugue region is on.
+  Conductor channel, a readout of whether the strict fugue region is on, and
+  Harmony with Progression (v0.3).
+
+## Harmony (v0.3)
+
+- `harmony` (0-1, default 0 = off) and `progression` (I IV V I, I vi IV V,
+  I V vi IV, ii V I I, I IV I V, vi IV I V; default I IV V I). They sit at
+  parameter indices 27-28, before the read-only outputs, which are new in
+  v0.2 and never saved or automated.
+- The progression's four chords are spread evenly across each phrase (chord
+  roots are scale steps; chord notes are every other step from the root).
+  With probability Harmony, a note on a beat, or one with a beat or more
+  before the next onset, moves to the nearest chord note: one scale step,
+  toward the previous note. The phrase's last note is left to Cadence, and
+  Color's approach notes are chosen after, so they lead into the moved notes.
+- Harmony draws from its own stream: at 0 every line is exactly what v0.2
+  generated (the tests hold fingerprints recorded before the change).
+- Measured over 40 seeds in C major: notes on a beat in the current chord
+  38-56 % with Harmony off, 94-98 % at full; mean interval 2.83 st off,
+  2.68-2.90 st at full depending on the progression (2.77 on average).
 
 ## Generation contract (v0.2)
 

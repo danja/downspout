@@ -72,6 +72,8 @@ std::string serializeControls(const Controls& controls)
     out << "rest=" << controls.rest << '\n';
     out << "cadence=" << controls.cadence << '\n';
     out << "color=" << controls.color << '\n';
+    out << "harmony=" << controls.harmony << '\n';
+    out << "progression=" << controls.progression << '\n';
     out << "vary=" << controls.vary << '\n';
     out << "follow=" << controls.follow << '\n';
     out << "seed=" << controls.seed << '\n';
@@ -181,6 +183,10 @@ std::optional<Controls> deserializeControls(const std::string& text)
             controls.cadence = floatValue;
         } else if (key == "color" && parseFloat(value, floatValue)) {
             controls.color = floatValue;
+        } else if (key == "harmony" && parseFloat(value, floatValue)) {
+            controls.harmony = floatValue;
+        } else if (key == "progression" && parseInteger(value, intValue)) {
+            controls.progression = intValue;
         } else if (key == "vary" && parseFloat(value, floatValue)) {
             controls.vary = floatValue;
         } else if (key == "follow" && parseFloat(value, floatValue)) {
