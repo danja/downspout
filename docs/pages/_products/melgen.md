@@ -41,6 +41,10 @@ The generator was reworked after measuring it:
 - Cadences used to drop to the lowest tonic in the range: 56 of 80 phrase endings
   leapt more than a fifth. They now resolve to the nearest tonic, dominant or
   mediant, and a cadence's last note is held to the end of its phrase.
+- **Color** put about four in ten of its out-of-key notes on a beat, and a
+  third were held a beat or more, which is where the discords came from. An
+  out-of-key note is now only a short chromatic approach between beats that
+  steps onto an in-key note. Downbeats and held notes stay in the scale.
 - The **1/16** and **1/16 triplet** grids played straight eighths. Dense lines
   now use 16ths and triplets.
 - Moving any control redrew the whole melody. It now re-fits the same line, so

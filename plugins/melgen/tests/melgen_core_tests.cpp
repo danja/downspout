@@ -182,6 +182,72 @@ void testColorInfluencesGeneratedLine()
     assert(!patternsEqual(restrained, colored));
 }
 
+// Color's contract: an out-of-key note is a short, off-beat chromatic approach that steps by a semitone onto an
+// in-key note; downbeats and held notes stay in the scale. Holds after Vary mutations too, and Color still
+// adds more of them as it rises. Scale sets are written out here, independent of the plugin's tables.
+void testColorOnlyAddsShortApproachNotes()
+{
+    struct ScaleCase {
+        ScaleId id;
+        std::vector<int> intervals;
+    };
+    const std::vector<ScaleCase> scales = {{ScaleId::major, {0, 2, 4, 5, 7, 9, 11}},
+                                           {ScaleId::dorian, {0, 2, 3, 5, 7, 9, 10}},
+                                           {ScaleId::bebopDominant, {0, 2, 4, 5, 7, 9, 10, 11}}};
+    const auto inScale = [](const ScaleCase& sc, const int root, const int note) {
+        const int interval = ((note - root) % 12 + 12) % 12;
+        for (const int i : sc.intervals)
+            if (i == interval)
+                return true;
+        return false;
+    };
+    const auto check = [&](const ScaleCase& sc, const Controls& c, const PatternState& p) {
+        int chromatic = 0;
+        for (int i = 0; i < p.eventCount; ++i) {
+            const NoteEvent& e = p.events[static_cast<std::size_t>(i)];
+            if (inScale(sc, c.rootNote, e.note))
+                continue;
+            ++chromatic;
+            assert(e.startStep % p.stepsPerBeat != 0);  // never on a beat
+            assert(e.durationSteps <= p.stepsPerBeat);   // never held
+            assert(i + 1 < p.eventCount);
+            const int next = p.events[static_cast<std::size_t>(i + 1)].note;
+            assert(std::abs(next - e.note) == 1);      // steps by a semitone...
+            assert(inScale(sc, c.rootNote, next));      // ...onto an in-key note
+        }
+        return chromatic;
+    };
+
+    for (const ScaleCase& sc : scales) {
+        int previousTotal = -1;
+        for (const float color : {0.0f, 0.5f, 1.0f}) {
+            int total = 0;
+            for (int grid = 0; grid < 4; ++grid) {
+                for (std::uint32_t seed = 1; seed <= 25; ++seed) {
+                    Controls c;
+                    c.seed = seed;
+                    c.scale = sc.id;
+                    c.color = color;
+                    c.density = 0.75f;
+                    c.subdivision = static_cast<SubdivisionId>(grid);
+                    PatternState p;
+                    regeneratePattern(p, c, ::downspout::Meter {}, true, true);
+                    total += check(sc, c, p);
+                    for (int round = 0; round < 3; ++round) {
+                        partialNoteMutation(p, c, 0.5f);
+                        check(sc, c, p);
+                    }
+                }
+            }
+            if (color == 0.0f)
+                assert(total == 0);
+            else
+                assert(total > previousTotal);  // more Color, more approach notes
+            previousTotal = total;
+        }
+    }
+}
+
 void testStrictFugueRegionAnswersAtDominant()
 {
     Controls controls;
@@ -610,5 +676,6 @@ int main()
     testGridsUseTheirSubdivision();
     testCadencesResolveNearby();
     testSerialsRoundTrip();
+    testColorOnlyAddsShortApproachNotes();
     return 0;
 }

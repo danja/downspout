@@ -174,12 +174,16 @@ static_assert((sizeof(kScales) / sizeof(kScales[0])) == static_cast<int>(ScaleId
     return false;
 }
 
-// Chromatic colour: a weak-beat note may become a chromatic approach to the next one. Every call draws the
-// same three values, so the stream (and every later note) is the same whatever Color is set to.
+// Chromatic colour: only a short, weak-position note that leads straight into the next note may become a
+// chromatic approach to it (a semitone below or above; at high Color sometimes the other side, an enclosure).
+// So an out-of-key note never lands on a beat, never sustains, and always steps onto a scale note; the
+// downbeats and held notes stay in the scale. Every call draws the same three values, so the stream (and every
+// later note) is the same whatever Color is set to.
 [[nodiscard]] int applyColorToNote(Rng& rng,
                                    const Controls& controls,
                                    const PatternState& pattern,
                                    const int startStep,
+                                   const int nextStartStep,
                                    const int baseNote,
                                    const int nextNote,
                                    const bool protectCadence)
@@ -188,39 +192,31 @@ static_assert((sizeof(kScales) / sizeof(kScales[0])) == static_cast<int>(ScaleId
     const float directionRoll = rng.nextFloat();
     const float enclosureRoll = rng.nextFloat();
     const float color = clampf(controls.color, 0.0f, 1.0f);
-    if (color <= 0.001f || protectCadence) {
+    if (color <= 0.001f || protectCadence || nextNote < 0) {
         return baseNote;
     }
 
     const int beatSteps = std::max(1, pattern.stepsPerBeat);
     const bool weakStep = (startStep % beatSteps) != 0;
-    float chance = color * (weakStep ? 0.34f : 0.07f);
-    if (nextNote >= 0) {
-        chance += color * 0.16f;
-    }
-    if (isJazzColorScale(controls.scale)) {
-        chance += color * 0.08f;
-    }
-    if (chanceRoll >= clampf(chance, 0.0f, 0.82f)) {
+    const int gap = nextStartStep - startStep;
+    if (!weakStep || gap <= 0 || gap > beatSteps) {
         return baseNote;
     }
 
-    int note = baseNote;
-    if (nextNote >= 0 && color > 0.40f) {
-        if (baseNote < nextNote) {
-            note = nextNote - 1;
-        } else if (baseNote > nextNote) {
-            note = nextNote + 1;
-        } else {
-            note = nextNote + (directionRoll < 0.5f ? -1 : 1);
-        }
-        if (color > 0.78f && weakStep && enclosureRoll < 0.35f) {
-            note = nextNote + (note < nextNote ? 1 : -1);
-        }
-    } else {
-        note += directionRoll < 0.5f ? -1 : 1;
+    float chance = color * 0.8f;
+    if (isJazzColorScale(controls.scale)) {
+        chance += color * 0.15f;
     }
-    return clampi(note, 0, 127);
+    if (chanceRoll >= clampf(chance, 0.0f, 0.9f)) {
+        return baseNote;
+    }
+
+    // Approach from the side the line comes from; a repeated note picks a side.
+    int side = baseNote < nextNote ? -1 : baseNote > nextNote ? 1 : (directionRoll < 0.5f ? -1 : 1);
+    if (color > 0.7f && enclosureRoll < 0.3f * color) {
+        side = -side;
+    }
+    return clampi(nextNote + side, 0, 127);
 }
 
 [[nodiscard]] int phraseLengthStepsFor(const Controls& controls, const PatternState& pattern)
@@ -637,12 +633,17 @@ void buildPattern(PatternState& pattern, const Controls& controls, const ::downs
         const int phraseStart = pattern.phrases[static_cast<std::size_t>(phrase)].startStep;
         Rng colour;
         colour.seed(phraseSeed(controls, noteSerial, phrase, 0x434F4C52u));
+        bool previousColoured = false;  // the note an approach targets must stay in the scale
         for (int i = 0; i < motif.eventCount; ++i) {
             const MotifEvent& event = motif.events[static_cast<std::size_t>(i)];
             const int baseNote = noteFromDegree(controls, event.degree);
-            const int nextNote = i + 1 < motif.eventCount ? noteFromDegree(controls, motif.events[static_cast<std::size_t>(i + 1)].degree) : -1;
+            const bool hasNext = i + 1 < motif.eventCount;
+            const int nextNote = hasNext ? noteFromDegree(controls, motif.events[static_cast<std::size_t>(i + 1)].degree) : -1;
+            const int nextStart = hasNext ? motif.events[static_cast<std::size_t>(i + 1)].startStep : motif.lengthSteps;
             const bool protectCadence = i == motif.eventCount - 1 && controls.cadence > 0.20f;
-            const int note = applyColorToNote(colour, controls, pattern, event.startStep, baseNote, nextNote, protectCadence);
+            const int note = applyColorToNote(colour, controls, pattern, event.startStep, nextStart, baseNote, nextNote,
+                                              protectCadence || previousColoured);
+            previousColoured = note != baseNote;
             appendEvent(pattern, phraseStart + event.startStep, 1, note, event.velocity);
         }
     }
@@ -795,6 +796,22 @@ void regeneratePattern(PatternState& pattern,
     buildPattern(pattern, controls, meter, rhythmSerial, noteSerial, generation);
 }
 
+namespace {
+
+[[nodiscard]] bool isScaleNote(const Controls& controls, const int note)
+{
+    const ScaleDef& scale = kScales[static_cast<int>(controls.scale)];
+    const int interval = ((note - controls.rootNote) % 12 + 12) % 12;
+    for (int i = 0; i < scale.count; ++i) {
+        if (scale.intervals[i] == interval) {
+            return true;
+        }
+    }
+    return false;
+}
+
+}  // namespace
+
 void partialNoteMutation(PatternState& pattern, const Controls& rawControls, const float strength)
 {
     const Controls controls = clampControls(rawControls);
@@ -827,6 +844,21 @@ void partialNoteMutation(PatternState& pattern, const Controls& rawControls, con
         }
         if (roll < chance && replacement != nullptr) {
             pattern.events[static_cast<std::size_t>(i)].note = replacement->note;
+        }
+    }
+
+    // Mixing two lines note by note can leave a chromatic approach before a note it was not aimed at. Keep
+    // Color's contract: an out-of-key note must step by a semitone onto an in-key note, or it returns to the scale.
+    for (int i = 0; i < pattern.eventCount; ++i) {
+        NoteEvent& event = pattern.events[static_cast<std::size_t>(i)];
+        if (isScaleNote(controls, event.note)) {
+            continue;
+        }
+        const bool resolves = i + 1 < pattern.eventCount &&
+                              std::abs(pattern.events[static_cast<std::size_t>(i + 1)].note - event.note) == 1 &&
+                              isScaleNote(controls, pattern.events[static_cast<std::size_t>(i + 1)].note);
+        if (!resolves) {
+            event.note = nearestScaleNote(controls, event.note, event.note - 2, event.note + 2);
         }
     }
     pattern.generationSerial = nextGenerationSerial(pattern.generationSerial);

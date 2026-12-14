@@ -64,6 +64,14 @@ UI notes (v0.2, Magneto look, 1000x780):
 - New notes and Vary redraw pitches through the same pipeline (Vary swaps a
   share of notes for the alternative line's); they used to pick any degree in
   range at random.
+- Color: an out-of-key note is only ever a short chromatic approach. A note
+  off the beat, followed by the next note within a beat, may move a semitone
+  from that next note (an enclosure from the other side at high Color). It
+  never lands on a beat, never sustains, always steps onto an in-key note,
+  and two never follow each other. Vary re-checks this after mixing lines. Measured over 60 seeds in C major:
+  out-of-key notes 2.8 / 3.9 / 6.4 / 8.4 % at Color 25 / 50 / 75 / 100 %,
+  none on a beat or held. Before, at the default 50 %: 9.6 %, 29 of 66 on a
+  beat, 24 held a beat or more.
 - Engine: a step boundary on a block edge plays once; a seek resyncs.
 - New/Notes/Rhythm are request counters (0-1048576): DPF's VST3 bridge drops
   trigger parameters, so the buttons did nothing in VST3 hosts.
