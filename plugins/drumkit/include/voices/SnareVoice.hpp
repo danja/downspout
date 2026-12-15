@@ -8,6 +8,8 @@
 #include "../modules/BiquadFilter.hpp"
 #include "../modules/NoiseGenerator.hpp"
 #include "../modules/ADEnvelope.hpp"
+#include "../modules/Resonators.hpp"
+#include "../drumkit_params.hpp"
 #include <algorithm>
 #include <cmath>
 
@@ -27,6 +29,15 @@ private:
     ADEnvelope ampEnv;             // Main amplitude envelope
     ADEnvelope noiseEnv;           // Noise burst envelope
     ADEnvelope crackEnv;           // Short crack envelope
+    // v0.2
+    BiquadFilter wireBand;         // snare-wire buzz band
+    ADEnvelope wireEnv;            // how long the wires rattle
+    ModalBank ring;                // membrane modes: a ringing head, up to a steel drum
+    CombResonator tube;            // a pipe under the drum
+    float rattleParam = 0.0f;
+    float ringParam = 0.0f;
+    float tubeParam = 0.0f;
+    float foldParam = 0.0f;
 
     // Parameters
     float toneParam;       // Body/shell mix and Q
@@ -55,6 +66,10 @@ public:
         , ampEnv(sampleRate)
         , noiseEnv(sampleRate)
         , crackEnv(sampleRate)
+        , wireBand(sampleRate, BiquadFilter::Type::Bandpass)
+        , wireEnv(sampleRate)
+        , ring(sampleRate)
+        , tube(sampleRate)
         , toneParam(0.5f)
         , snapParam(0.6f)
         , metalParam(0.0f)
@@ -79,7 +94,41 @@ public:
 
         crackEnv.setAttackTime(0.0001f);
         crackEnv.setDecayTime(0.032f);
+
+        wireBand.setParameters(5200.0f, 0.9f);
+        wireEnv.setAttackTime(0.002f);
+        wireEnv.setDecayTime(0.2f);
     }
+
+    // Decay: the body (170 ms at the default, as before) and the noise burst with it.
+    void setDecay(float value) {
+        const float decay = snareDecaySeconds(value);
+        ampEnv.setDecayTime(decay);
+        noiseEnv.setDecayTime(0.12f * (decay / 0.17f));
+    }
+
+    // Rattle: snare wires buzzing as long as the head moves them, from a tight snap to a loose trashy rattle.
+    void setRattle(float value) {
+        rattleParam = std::clamp(value, 0.0f, 1.0f);
+        wireEnv.setDecayTime(0.06f + rattleParam * 0.9f);
+        if (rattleParam <= 0.0f) wireEnv.reset();
+    }
+
+    // Ring: membrane modes on the body pitch, ringing up to 3.2 s.
+    void setRing(float value) {
+        ringParam = std::clamp(value, 0.0f, 1.0f);
+        configureTails();
+        if (ringParam <= 0.0f) ring.reset();
+    }
+
+    // Tube: a feedback comb under the shell: a snare played down a drainpipe.
+    void setTube(float value) {
+        tubeParam = std::clamp(value, 0.0f, 1.0f);
+        configureTails();
+        if (tubeParam <= 0.0f) tube.reset();
+    }
+
+    void setFold(float value) { foldParam = std::clamp(value, 0.0f, 1.0f); }
 
     /**
      * Set tone parameter (normalized 0-1)
@@ -99,6 +148,7 @@ public:
         shellResonator.setParameters(shellFreq, shellQ);
         crackResonator.setParameters(crackFreq, 1.3f + toneParam * 1.4f);
         metalResonator.setParameters(std::min(crackFreq * 1.72f, sampleRate * 0.43f), 7.0f + toneParam * 3.0f);
+        configureTails();
     }
 
     /**
@@ -136,14 +186,21 @@ public:
         noiseFilter.reset();
         crackResonator.reset();
         metalResonator.reset();
+        if (rattleParam > 0.0f) {
+            wireEnv.trigger();
+            wireBand.reset();
+        }
+        if (ringParam > 0.0f) {
+            ring.strike(velocity * 0.6f);
+        }
     }
 
     /**
      * Process one sample
      */
     float process() {
-        if (!ampEnv.isActive() && !noiseEnv.isActive() && !crackEnv.isActive()) {
-            return 0.0f;
+        if (!ampEnv.isActive() && !noiseEnv.isActive() && !crackEnv.isActive() && !wireEnv.isActive()) {
+            return processTails(0.0f);
         }
 
         const float bodyEnv = ampEnv.process();
@@ -169,17 +226,25 @@ public:
             const float metal = metalResonator.process(filteredNoise * 2.2f + tonalExcite * 0.9f) * (crackEnvValue + bodyEnv * 0.35f);
             sample = sample * (1.0f - m * 0.58f) + std::tanh(metal * 3.8f) * (1.7f * m);
         }
+        if (rattleParam > 0.0f) {
+            const float wires = wireBand.process(rawNoise) * (std::fabs(tonal) * 5.0f + 0.12f) * wireEnv.process();
+            sample += wires * rattleParam * 1.4f;
+        }
+        if (foldParam > 0.0f) {
+            sample = waveFold(sample, foldParam);
+        }
         sample = std::tanh(sample * (1.15f + snapParam * 0.55f + metalParam * 0.85f));
         sample *= velocity;
 
-        return sample * 0.72f * level;
+        return processTails(sample * 0.72f * level);
     }
 
     /**
      * Check if voice is active
      */
     bool isActive() const {
-        return ampEnv.isActive() || noiseEnv.isActive() || crackEnv.isActive();
+        return ampEnv.isActive() || noiseEnv.isActive() || crackEnv.isActive() || wireEnv.isActive() ||
+               ring.active() || tube.active();
     }
 
     /**
@@ -194,6 +259,31 @@ public:
         noiseFilter.reset();
         crackResonator.reset();
         metalResonator.reset();
+        wireEnv.reset();
+        wireBand.reset();
+        ring.reset();
+        tube.reset();
+    }
+
+private:
+    void configureTails() {
+        const float bodyFreq = 165.0f + toneParam * 65.0f;
+        ring.configure(bodyFreq, Material::Membrane, 0.2f + ringParam * 3.0f, 0.35f, 0.15f);
+        tube.configure(bodyFreq * 0.75f, 0.12f + tubeParam * 2.2f, 0.15f);
+    }
+
+    float processTails(const float dry) {
+        if (ringParam <= 0.0f && tubeParam <= 0.0f) {
+            return dry;
+        }
+        float wet = dry;
+        if (ringParam > 0.0f) {
+            wet += ring.process(dry * 0.5f) * ringParam * 1.2f * level;
+        }
+        if (tubeParam > 0.0f) {
+            wet += tube.process(dry) * tubeParam;
+        }
+        return std::tanh(wet);
     }
 };
 

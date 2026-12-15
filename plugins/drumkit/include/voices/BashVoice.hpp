@@ -8,6 +8,8 @@
 #include "../modules/NoiseGenerator.hpp"
 #include "../modules/ADEnvelope.hpp"
 #include "../modules/BiquadFilter.hpp"
+#include "../modules/Resonators.hpp"
+#include "../drumkit_params.hpp"
 #include "../modules/Distortion.hpp"
 #include <algorithm>
 #include <cmath>
@@ -45,6 +47,12 @@ private:
     float oscFreqA;
     float oscFreqB;
 
+    // v0.2
+    ModalBank gong;         // a gong under the plate
+    float gongParam = 0.0f;
+    float screamParam = 0.0f;
+    float feedback = 0.0f;  // last saturated sample, fed back into the resonators
+
     static float expoMap(float value, float min, float max) {
         const float clamped = std::clamp(value, 0.0f, 1.0f);
         return min * std::pow(max / min, clamped);
@@ -62,6 +70,7 @@ private:
 
         oscFreqA = freqA;
         oscFreqB = freqB * 1.05f;  // Slight offset for beating
+        gong.configure(baseFreq * 0.5f, Material::Gong, 1.0f + gongParam * 7.0f, 0.2f, 0.15f);
     }
 
 public:
@@ -86,6 +95,7 @@ public:
         , level(1.0f)
         , oscFreqA(420.0f)
         , oscFreqB(780.0f)
+        , gong(sampleRate)
     {
         env.setAttackTime(0.002f);   // Fast but not clicky
         setSize(0.45f);
@@ -129,6 +139,20 @@ public:
         level = std::clamp(value, 0.0f, 1.5f);
     }
 
+    // Gong: gong modes an octave under Size, struck with the plate and ringing up to 8 s.
+    void setGong(float value) {
+        gongParam = std::clamp(value, 0.0f, 1.0f);
+        updateResonators();
+        if (gongParam <= 0.0f) gong.reset();
+    }
+
+    // Scream: feeds the saturated output back into the resonators: from a growl to self-oscillating feedback
+    // that screams for as long as the envelope is open.
+    void setScream(float value) {
+        screamParam = std::clamp(value, 0.0f, 1.0f);
+        if (screamParam <= 0.0f) feedback = 0.0f;
+    }
+
     void trigger(float vel = 1.0f) {
         velocity = std::clamp(vel, 0.0f, 1.0f);
         phaseA = 0.0f;
@@ -138,11 +162,15 @@ public:
         hp.reset();
         resA.reset();
         resB.reset();
+        feedback = 0.0f;
+        if (gongParam > 0.0f) {
+            gong.strike(velocity * 0.7f);
+        }
     }
 
     float process() {
         if (!env.isActive()) {
-            return 0.0f;
+            return processGong(0.0f);
         }
 
         // Oscillator cluster
@@ -176,25 +204,41 @@ public:
 
         float sample = ring + 0.35f * (oscA + oscB) + burst;
         sample = hp.process(sample);
+        if (screamParam > 0.0f) {
+            sample += feedback * screamParam * 3.0f;
+        }
 
         // Dual resonators for metal body
         sample = resA.process(sample) + resB.process(sample * 0.9f);
 
         // Aggressive saturation
         sample = saturator.process(sample * 0.85f);
+        if (screamParam > 0.0f) {
+            feedback = std::isfinite(sample) ? std::clamp(sample, -1.5f, 1.5f) : 0.0f;
+        }
 
         // Apply envelope and velocity
-        return sample * envValue * velocity * 0.7f * level;
+        return processGong(sample * envValue * velocity * 0.7f * level);
     }
 
-    bool isActive() const { return env.isActive(); }
+    bool isActive() const { return env.isActive() || gong.active(); }
 
     void reset() {
         env.reset();
         hp.reset();
         resA.reset();
         resB.reset();
+        gong.reset();
+        feedback = 0.0f;
         phaseA = phaseB = 0.0f;
+    }
+
+private:
+    float processGong(const float dry) {
+        if (gongParam <= 0.0f) {
+            return dry;
+        }
+        return std::tanh(dry + gong.process(dry * 0.3f) * gongParam * 1.1f * level);
     }
 };
 

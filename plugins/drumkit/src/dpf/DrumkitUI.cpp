@@ -64,7 +64,12 @@ using downspout::drumkit::kParamTom2Metal;
 using downspout::drumkit::kParamTom2Pitch;
 using downspout::drumkit::normalizedKickPitchToHz;
 
-constexpr std::size_t kMaxVoiceControls = 6;
+namespace dk = downspout::drumkit;
+
+// Eight controls per voice, drawn as two columns of four: the left column shapes the drum, the right one adds
+// character and extra resonators.
+constexpr std::size_t kMaxVoiceControls = 8;
+constexpr std::size_t kVoiceControlRows = 4;
 constexpr std::size_t kMasterControlCount = 4;
 
 struct Rect {
@@ -111,18 +116,25 @@ constexpr std::array<Color, kInstrumentCount> kInstrumentColors = {{
 }};
 
 constexpr std::array<VoiceControls, kInstrumentCount> kVoiceControls = {{
-    {InstrumentId::Kick, {{{kParamKickPitch, "Pitch"}, {kParamKickDecay, "Decay"}, {kParamKickDrive, "Drive"}, {kParamKickPunch, "Punch"}, {kParamKickTransient, "Transient"}, {0, ""}}}, 5},
-    {InstrumentId::Clap, {{{kParamClapDensity, "Density"}, {kParamClapTone, "Tone"}, {kParamClapMetal, "Metal"}, {0, ""}, {0, ""}, {0, ""}}}, 3},
-    {InstrumentId::Snare, {{{kParamSnareTone, "Tone"}, {kParamSnareSnap, "Snap"}, {kParamSnareMetal, "Metal"}, {0, ""}, {0, ""}, {0, ""}}}, 3},
-    {InstrumentId::Crash, {{{kParamCrashBrightness, "Bright"}, {kParamCrashDecay, "Decay"}, {kParamCrashMetal, "Metal"}, {0, ""}, {0, ""}, {0, ""}}}, 3},
-    {InstrumentId::ClosedHH, {{{kParamClosedHHBrightness, "Bright"}, {kParamClosedHHDecay, "Decay"}, {kParamClosedHHMetal, "Metal"}, {0, ""}, {0, ""}, {0, ""}}}, 3},
-    {InstrumentId::Tom1, {{{kParamTom1Pitch, "Pitch"}, {kParamTom1Decay, "Decay"}, {kParamTom1Metal, "Metal"}, {0, ""}, {0, ""}, {0, ""}}}, 3},
-    {InstrumentId::OpenHH, {{{kParamOpenHHBrightness, "Bright"}, {kParamOpenHHDecay, "Decay"}, {kParamOpenHHMetal, "Metal"}, {0, ""}, {0, ""}, {0, ""}}}, 3},
-    {InstrumentId::Tom2, {{{kParamTom2Pitch, "Pitch"}, {kParamTom2Decay, "Decay"}, {kParamTom2Metal, "Metal"}, {0, ""}, {0, ""}, {0, ""}}}, 3},
-    {InstrumentId::Bash, {{{kParamBashSize, "Size"}, {kParamBashSpread, "Spread"}, {kParamBashDecay, "Decay"}, {kParamBashDrive, "Drive"}, {kParamBashNoise, "Noise"}, {kParamBashEdge, "Edge"}}}, 6},
-    {InstrumentId::Cowbell, {{{kParamCowbellTone, "Tone"}, {kParamCowbellDecay, "Decay"}, {kParamCowbellMetal, "Metal"}, {0, ""}, {0, ""}, {0, ""}}}, 3},
-    {InstrumentId::Clave, {{{kParamClaveTone, "Tone"}, {kParamClaveDecay, "Decay"}, {kParamClaveMetal, "Metal"}, {0, ""}, {0, ""}, {0, ""}}}, 3},
+    {InstrumentId::Kick, {{{dk::kParamKickPitch, "Pitch"}, {dk::kParamKickDecay, "Decay"}, {dk::kParamKickDrive, "Drive"}, {dk::kParamKickPunch, "Punch"}, {dk::kParamKickTransient, "Transient"}, {dk::kParamKickFold, "Fold"}, {dk::kParamKickShell, "Shell"}, {dk::kParamKickTunnel, "Tunnel"}}}, 8},
+    {InstrumentId::Clap, {{{dk::kParamClapDensity, "Density"}, {dk::kParamClapTone, "Tone"}, {dk::kParamClapDecay, "Decay"}, {dk::kParamClapScatter, "Scatter"}, {dk::kParamClapMetal, "Metal"}, {dk::kParamClapRoom, "Room"}, {dk::kParamClapRing, "Ring"}, {dk::kParamClapFold, "Fold"}}}, 8},
+    {InstrumentId::Snare, {{{dk::kParamSnareTone, "Tone"}, {dk::kParamSnareSnap, "Snap"}, {dk::kParamSnareDecay, "Decay"}, {dk::kParamSnareRattle, "Rattle"}, {dk::kParamSnareMetal, "Metal"}, {dk::kParamSnareRing, "Ring"}, {dk::kParamSnareTube, "Tube"}, {dk::kParamSnareFold, "Fold"}}}, 8},
+    {InstrumentId::Crash, {{{dk::kParamCrashBrightness, "Bright"}, {dk::kParamCrashDecay, "Decay"}, {dk::kParamCrashSwell, "Swell"}, {dk::kParamCrashWobble, "Wobble"}, {dk::kParamCrashMetal, "Metal"}, {dk::kParamCrashBell, "Bell"}, {dk::kParamCrashSizzle, "Sizzle"}, {dk::kParamCrashFold, "Fold"}}}, 8},
+    {InstrumentId::ClosedHH, {{{dk::kParamClosedHHBrightness, "Bright"}, {dk::kParamClosedHHDecay, "Decay"}, {dk::kParamClosedHHPitch, "Pitch"}, {dk::kParamClosedHHSpread, "Spread"}, {dk::kParamClosedHHMetal, "Metal"}, {dk::kParamClosedHHBell, "Bell"}, {dk::kParamClosedHHFold, "Fold"}, {dk::kParamClosedHHGrit, "Grit"}}}, 8},
+    {InstrumentId::Tom1, {{{dk::kParamTom1Pitch, "Pitch"}, {dk::kParamTom1Decay, "Decay"}, {dk::kParamTom1Sweep, "Sweep"}, {dk::kParamTom1Buzz, "Buzz"}, {dk::kParamTom1Metal, "Metal"}, {dk::kParamTom1Head, "Head"}, {dk::kParamTom1Tube, "Tube"}, {dk::kParamTom1Fold, "Fold"}}}, 8},
+    {InstrumentId::OpenHH, {{{dk::kParamOpenHHBrightness, "Bright"}, {dk::kParamOpenHHDecay, "Decay"}, {dk::kParamOpenHHPitch, "Pitch"}, {dk::kParamOpenHHSpread, "Spread"}, {dk::kParamOpenHHMetal, "Metal"}, {dk::kParamOpenHHBell, "Bell"}, {dk::kParamOpenHHFold, "Fold"}, {dk::kParamOpenHHGrit, "Grit"}}}, 8},
+    {InstrumentId::Tom2, {{{dk::kParamTom2Pitch, "Pitch"}, {dk::kParamTom2Decay, "Decay"}, {dk::kParamTom2Sweep, "Sweep"}, {dk::kParamTom2Buzz, "Buzz"}, {dk::kParamTom2Metal, "Metal"}, {dk::kParamTom2Head, "Head"}, {dk::kParamTom2Tube, "Tube"}, {dk::kParamTom2Fold, "Fold"}}}, 8},
+    {InstrumentId::Bash, {{{dk::kParamBashSize, "Size"}, {dk::kParamBashSpread, "Spread"}, {dk::kParamBashDecay, "Decay"}, {dk::kParamBashDrive, "Drive"}, {dk::kParamBashNoise, "Noise"}, {dk::kParamBashEdge, "Edge"}, {dk::kParamBashGong, "Gong"}, {dk::kParamBashScream, "Scream"}}}, 8},
+    {InstrumentId::Cowbell, {{{dk::kParamCowbellTone, "Tone"}, {dk::kParamCowbellDecay, "Decay"}, {dk::kParamCowbellDetune, "Detune"}, {dk::kParamCowbellBend, "Bend"}, {dk::kParamCowbellMetal, "Metal"}, {dk::kParamCowbellBell, "Bell"}, {dk::kParamCowbellRing, "Ring"}, {dk::kParamCowbellFold, "Fold"}}}, 8},
+    {InstrumentId::Clave, {{{dk::kParamClaveTone, "Tone"}, {dk::kParamClaveDecay, "Decay"}, {dk::kParamClaveBend, "Bend"}, {dk::kParamClaveRatchet, "Ratchet"}, {dk::kParamClaveMetal, "Metal"}, {dk::kParamClaveWood, "Wood"}, {dk::kParamClaveTube, "Tube"}, {dk::kParamClaveGrit, "Grit"}}}, 8},
 }};
+
+static_assert([] {
+    for (std::size_t i = 0; i < kVoiceControls.size(); ++i)
+        if (static_cast<std::size_t>(kVoiceControls[i].instrument) != i || kVoiceControls[i].count != kMaxVoiceControls)
+            return false;
+    return true;
+}(), "kVoiceControls must list every instrument in InstrumentId order with eight controls");
 
 constexpr std::array<ControlDef, kMasterControlCount> kMasterControls = {{
     {kParamBitCrush, "Crush"},
@@ -152,6 +164,18 @@ constexpr std::array<ControlDef, kMasterControlCount> kMasterControls = {{
         std::snprintf(buffer, sizeof(buffer), "%s", value >= 0.5f ? "on" : "off");
     else if (parameter == kParamKickPitch)
         std::snprintf(buffer, sizeof(buffer), "%.0f Hz", normalizedKickPitchToHz(value));
+    else if (parameter == dk::kParamSnareDecay)
+        std::snprintf(buffer, sizeof(buffer), "%.0f ms", dk::snareDecaySeconds(value) * 1000.0f);
+    else if (parameter == dk::kParamClapDecay)
+        std::snprintf(buffer, sizeof(buffer), "%.0f ms", dk::clapDecaySeconds(value) * 1000.0f);
+    else if (parameter == dk::kParamCrashSwell)
+        std::snprintf(buffer, sizeof(buffer), "%.0f ms", dk::crashSwellSeconds(value) * 1000.0f);
+    else if (parameter == dk::kParamClosedHHPitch || parameter == dk::kParamOpenHHPitch)
+        std::snprintf(buffer, sizeof(buffer), "%+.0f st", 12.0f * std::log2(dk::hatPitchRatio(value)));
+    else if (parameter == dk::kParamTom1Sweep || parameter == dk::kParamTom2Sweep)
+        std::snprintf(buffer, sizeof(buffer), "x%.1f", dk::tomSweepScale(value));
+    else if (parameter == dk::kParamCowbellDetune)
+        std::snprintf(buffer, sizeof(buffer), "1:%.2f", dk::cowbellRatio(value));
     else if (spec.maximum <= 1.0f)
         std::snprintf(buffer, sizeof(buffer), "%d%%", static_cast<int>(std::lround(value * 100.0f)));
     else
@@ -628,12 +652,22 @@ private:
         fillColor(color.r, color.g, color.b, 255);
         text(x + 18.0f, y + 42.0f, noteText, nullptr);
 
+        // Two columns of four: controls 0-3 down the left, 4-7 down the right.
         const float startY = y + 82.0f;
         const float rowH = 42.0f;
-        const float rowGap = 12.0f;
+        const float rowGap = 14.0f;
+        const float colGap = 32.0f;
+        const float colW = (w - 36.0f - colGap) * 0.5f;
+        fontSize(12.0f);
+        textAlign(ALIGN_LEFT | ALIGN_TOP);
+        fc(t_.textDim);
+        text(x + 18.0f + colW + colGap, y + 42.0f, "character + extra resonators", nullptr);
         for (std::size_t i = 0; i < voice.count; ++i)
         {
-            const Rect rect {x + 18.0f, startY + static_cast<float>(i) * (rowH + rowGap), w - 36.0f, rowH};
+            const std::size_t column = i / kVoiceControlRows;
+            const std::size_t row = i % kVoiceControlRows;
+            const Rect rect {x + 18.0f + static_cast<float>(column) * (colW + colGap),
+                             startY + static_cast<float>(row) * (rowH + rowGap), colW, rowH};
             controlRects_[i] = rect;
             drawHorizontalControl(voice.controls[i], rect, color);
         }

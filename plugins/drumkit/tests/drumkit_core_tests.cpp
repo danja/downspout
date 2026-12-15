@@ -5,7 +5,9 @@
 #include <cmath>
 #include <cstdint>
 #include <iostream>
+#include <string>
 #include <utility>
+#include <vector>
 
 namespace {
 
@@ -196,6 +198,276 @@ void metalChangesTargetVoices()
     }
 }
 
+
+// --- v0.2: eight controls per voice -------------------------------------------------------------------------------
+
+namespace dk = downspout::drumkit;
+
+struct NewControl {
+    std::uint32_t parameter;
+    std::uint8_t note;
+};
+
+// Held independently of the parameter table: every v0.2 control and the note of the voice it belongs to.
+constexpr std::array<NewControl, 50> kNewControls {{
+    {dk::kParamKickFold, 36}, {dk::kParamKickShell, 36}, {dk::kParamKickTunnel, 36},
+    {dk::kParamClapDecay, 39}, {dk::kParamClapScatter, 39}, {dk::kParamClapRoom, 39}, {dk::kParamClapRing, 39},
+    {dk::kParamClapFold, 39},
+    {dk::kParamSnareDecay, 40}, {dk::kParamSnareRattle, 40}, {dk::kParamSnareRing, 40}, {dk::kParamSnareTube, 40},
+    {dk::kParamSnareFold, 40},
+    {dk::kParamCrashSwell, 41}, {dk::kParamCrashBell, 41}, {dk::kParamCrashWobble, 41}, {dk::kParamCrashSizzle, 41},
+    {dk::kParamCrashFold, 41},
+    {dk::kParamClosedHHPitch, 42}, {dk::kParamClosedHHSpread, 42}, {dk::kParamClosedHHBell, 42},
+    {dk::kParamClosedHHFold, 42}, {dk::kParamClosedHHGrit, 42},
+    {dk::kParamTom1Sweep, 45}, {dk::kParamTom1Head, 45}, {dk::kParamTom1Tube, 45}, {dk::kParamTom1Buzz, 45},
+    {dk::kParamTom1Fold, 45},
+    {dk::kParamOpenHHPitch, 46}, {dk::kParamOpenHHSpread, 46}, {dk::kParamOpenHHBell, 46}, {dk::kParamOpenHHFold, 46},
+    {dk::kParamOpenHHGrit, 46},
+    {dk::kParamTom2Sweep, 50}, {dk::kParamTom2Head, 50}, {dk::kParamTom2Tube, 50}, {dk::kParamTom2Buzz, 50},
+    {dk::kParamTom2Fold, 50},
+    {dk::kParamBashGong, 51}, {dk::kParamBashScream, 51},
+    {dk::kParamCowbellDetune, 52}, {dk::kParamCowbellBell, 52}, {dk::kParamCowbellRing, 52}, {dk::kParamCowbellBend, 52},
+    {dk::kParamCowbellFold, 52},
+    {dk::kParamClaveWood, 53}, {dk::kParamClaveRatchet, 53}, {dk::kParamClaveBend, 53}, {dk::kParamClaveTube, 53},
+    {dk::kParamClaveGrit, 53},
+}};
+
+std::vector<float> renderLeft(dk::Engine& engine, const int frames)
+{
+    std::vector<float> out(static_cast<std::size_t>(frames));
+    for (float& sample : out)
+        sample = engine.processStereo().left;
+    return out;
+}
+
+std::vector<float> renderNote(const std::uint8_t note, const std::vector<std::pair<std::uint32_t, float>>& settings,
+                              const int frames, const float sampleRate = 48000.0f)
+{
+    dk::Engine engine {sampleRate};
+    engine.setParameter(dk::kParamMasterReverb, 0.0f);
+    for (const auto& setting : settings)
+        engine.setParameter(setting.first, setting.second);
+    noteOn(engine, note);
+    return renderLeft(engine, frames);
+}
+
+// RMS of the difference relative to the RMS of the reference.
+double relativeDifference(const std::vector<float>& reference, const std::vector<float>& other)
+{
+    double diff = 0.0;
+    double ref = 0.0;
+    for (std::size_t i = 0; i < reference.size(); ++i) {
+        const double d = static_cast<double>(reference[i]) - static_cast<double>(other[i]);
+        diff += d * d;
+        ref += static_cast<double>(reference[i]) * static_cast<double>(reference[i]);
+    }
+    return std::sqrt(diff / std::max(ref, 1.0e-12));
+}
+
+void newControlsAreAppendedAfterTheTrigOutputs()
+{
+    assert(dk::kParamKickFold == dk::kParamClaveTrig + 1);
+    assert(dk::kParameterCount == dk::kParamClaveTrig + 1 + kNewControls.size());
+    for (std::size_t i = 0; i < kNewControls.size(); ++i) {
+        const auto& spec = dk::kParameterSpecs[kNewControls[i].parameter];
+        assert(kNewControls[i].parameter == dk::kParamKickFold + i);
+        assert(!spec.output && !spec.boolean);
+        assert(spec.minimum == 0.0f && spec.maximum == 1.0f);
+    }
+}
+
+// Moving a control away and back to its default restores the v0.1 voice exactly (tails cleared, constants restored).
+void newControlsAtDefaultLeaveTheOriginalVoice()
+{
+    for (const NewControl& control : kNewControls) {
+        const float def = dk::kParameterSpecs[control.parameter].defaultValue;
+        const std::vector<float> original = renderNote(control.note, {}, 24000);
+        const std::vector<float> restored =
+            renderNote(control.note, {{control.parameter, def < 0.5f ? 1.0f : 0.0f}, {control.parameter, def}}, 24000);
+        assert(original == restored);
+    }
+}
+
+// Each new control audibly changes its own voice at the end of its range furthest from the default.
+void everyNewControlChangesItsVoice()
+{
+    for (const NewControl& control : kNewControls) {
+        const float def = dk::kParameterSpecs[control.parameter].defaultValue;
+        const float far = def < 0.5f ? 1.0f : 0.0f;
+        const std::vector<float> original = renderNote(control.note, {}, 96000);
+        const std::vector<float> moved = renderNote(control.note, {{control.parameter, far}}, 96000);
+        const double difference = relativeDifference(original, moved);
+        if (difference < 0.25)
+            std::cerr << dk::kParameterSpecs[control.parameter].name << " moved the voice by only " << difference << "\n";
+        assert(difference >= 0.25);
+    }
+}
+
+// The anchored mappings hit the original constants exactly at their defaults.
+void anchoredMappingsReproduceTheOriginalConstants()
+{
+    assert(dk::snareDecaySeconds(0.4f) == 0.17f);
+    assert(dk::clapDecaySeconds(0.4f) == 0.3f);
+    assert(dk::crashSwellSeconds(0.0f) == 0.005f);
+    assert(dk::hatPitchRatio(0.5f) == 1.0f);
+    assert(dk::tomSweepScale(0.25f) == 1.0f);
+    assert(dk::cowbellRatio(0.3f) == 1.45f);
+    assert(std::fabs(dk::hatPitchRatio(0.0f) - 0.25f) < 1.0e-5f && std::fabs(dk::hatPitchRatio(1.0f) - 4.0f) < 1.0e-4f);
+    assert(dk::tomSweepScale(0.0f) == 0.0f && std::fabs(dk::tomSweepScale(1.0f) - 8.0f) < 1.0e-5f);
+}
+
+// Every new control across its full range, set before the hit and swept while the voice rings, stays finite and
+// inside the output clamp.
+void newControlsStayFiniteAcrossTheirRange()
+{
+    for (const NewControl& control : kNewControls) {
+        for (int step = 0; step <= 8; ++step) {
+            const float value = static_cast<float>(step) / 8.0f;
+            for (const float sampleRate : {44100.0f, 96000.0f}) {
+                const std::vector<float> out = renderNote(control.note, {{control.parameter, value}}, 12000, sampleRate);
+                for (const float sample : out)
+                    assert(std::isfinite(sample) && std::fabs(sample) <= 1.0f);
+            }
+        }
+        dk::Engine engine {48000.0f};
+        noteOn(engine, control.note);
+        for (int block = 0; block < 96; ++block) {
+            engine.setParameter(control.parameter, static_cast<float>(block % 17) / 16.0f);
+            for (const float sample : renderLeft(engine, 256))
+                assert(std::isfinite(sample) && std::fabs(sample) <= 1.0f);
+        }
+    }
+}
+
+// With every one of a voice's controls at maximum (the longest rings, the most feedback) the voice still decays to
+// silence: the resonators are stable and stop instead of idling in denormals.
+void maximalVoicesDecayToSilence()
+{
+    for (const auto& instrument : dk::kInstrumentSpecs) {
+        std::vector<std::pair<std::uint32_t, float>> settings;
+        // The parameter-name prefix of this voice ("Closed HH"), taken from one of its new controls.
+        std::string prefix;
+        for (const NewControl& control : kNewControls)
+            if (control.note == instrument.midiNote) {
+                prefix = dk::kParameterSpecs[control.parameter].name;
+                prefix = prefix.substr(0, prefix.rfind(' ') + 1);
+                break;
+            }
+        assert(!prefix.empty());
+        for (std::uint32_t p = 0; p < dk::kParameterCount; ++p) {
+            const auto& spec = dk::kParameterSpecs[p];
+            const std::string name = spec.name;
+            if (spec.output || spec.boolean || p == instrument.levelParam || p == instrument.panParam)
+                continue;
+            if (name.rfind(prefix, 0) == 0)
+                settings.emplace_back(p, spec.maximum);
+        }
+        assert(settings.size() >= 7);
+        const std::vector<float> out = renderNote(static_cast<std::uint8_t>(instrument.midiNote), settings, 48000 * 20);
+        double early = 0.0;
+        double late = 0.0;
+        for (std::size_t i = 0; i < out.size(); ++i) {
+            assert(std::isfinite(out[i]));
+            const double e = static_cast<double>(out[i]) * static_cast<double>(out[i]);
+            if (i < 48000)
+                early += e;
+            if (i >= out.size() - 48000)
+                late += e;
+        }
+        assert(early > 1.0);
+        assert(late < 1.0e-9);
+    }
+}
+
+// v0.1 crash bands were clamped to 20 Hz (a sub-bass rumble); the fixed crash is a bright noise cymbal.
+void crashIsBrightNoise()
+{
+    const std::vector<float> out = renderNote(41, {}, 48000);
+    int crossings = 0;
+    for (std::size_t i = 1; i < out.size(); ++i)
+        if ((out[i] > 0.0f) != (out[i - 1] > 0.0f))
+            ++crossings;
+    assert(crossings / 2 > 3000);
+}
+
+// Ratchet re-strikes the clave: the second 100 ms holds hits that a single clave has long finished.
+void claveRatchetRestrikes()
+{
+    const auto energyBetween = [](const std::vector<float>& out, const std::size_t from, const std::size_t to) {
+        double e = 0.0;
+        for (std::size_t i = from; i < to; ++i)
+            e += static_cast<double>(out[i]) * static_cast<double>(out[i]);
+        return e;
+    };
+    const std::vector<float> single = renderNote(53, {{dk::kParamClaveDecay, 0.0f}}, 48000);
+    const std::vector<float> ratchet = renderNote(53, {{dk::kParamClaveDecay, 0.0f}, {dk::kParamClaveRatchet, 1.0f}}, 48000);
+    assert(energyBetween(ratchet, 4800, 9600) > 20.0 * energyBetween(single, 4800, 9600) + 0.01);
+}
+
+
+// Energies (sum of squares, both channels, 1.5 s at velocity 100, default master) rendered by drumkit v0.1 before the
+// v0.2 controls existed: with every v0.1 control at its default, and with each v0.1 control set to
+// min + range * fmod(index * 0.37, 1). The v0.2 controls at their defaults must reproduce them.
+double v01Energy(const std::uint8_t note, const bool varied)
+{
+    dk::Engine engine {48000.0f};
+    if (varied)
+        for (std::uint32_t i = 0; i < dk::kParamKickFold; ++i) {
+            const auto& spec = dk::kParameterSpecs[i];
+            if (spec.output || spec.boolean)
+                continue;
+            const float t = std::fmod(static_cast<float>(i) * 0.37f, 1.0f);
+            engine.setParameter(i, spec.minimum + (spec.maximum - spec.minimum) * t);
+        }
+    noteOn(engine, note, 100);
+    double energy = 0.0;
+    for (int i = 0; i < 72000; ++i) {
+        const auto frame = engine.processStereo();
+        energy += static_cast<double>(frame.left) * frame.left + static_cast<double>(frame.right) * frame.right;
+    }
+    return energy;
+}
+
+void defaultsReproduceVersion01()
+{
+    constexpr std::array<std::pair<std::uint8_t, double>, 11> defaults {{
+        {36, 1374.65511},
+        {39, 125.613208},
+        {40, 277.527155},
+        {41, 6.81448472},
+        {42, 138.750857},
+        {45, 479.352134},
+        {46, 1192.16403},
+        {50, 471.200709},
+        {51, 1444.63813},
+        {52, 685.259389},
+        {53, 69.9571884},
+    }};
+    constexpr std::array<std::pair<std::uint8_t, double>, 11> varied {{
+        {36, 1233.55847},
+        {39, 201.432705},
+        {40, 2279.88457},
+        {41, 7.496739},
+        {42, 1.59247788},
+        {45, 1867.35837},
+        {46, 197.995},
+        {50, 2342.71748},
+        {51, 58.0112258},
+        {52, 3053.86676},
+        {53, 45.6536174},
+    }};
+    for (const auto& [note, expected] : defaults) {
+        if (note == 41)
+            continue;  // the crash's 20 Hz band bug is fixed in v0.2 (crashIsBrightNoise)
+        assert(std::fabs(v01Energy(note, false) / expected - 1.0) < 1.0e-4);
+    }
+    for (const auto& [note, expected] : varied) {
+        if (note == 41)
+            continue;
+        assert(std::fabs(v01Energy(note, true) / expected - 1.0) < 1.0e-4);
+    }
+}
+
 } // namespace
 
 int main()
@@ -209,6 +481,15 @@ int main()
     fixedVelocityVoicesRespondToNoteOnVelocity();
     metalDefaultsToDryTone();
     metalChangesTargetVoices();
+    newControlsAreAppendedAfterTheTrigOutputs();
+    anchoredMappingsReproduceTheOriginalConstants();
+    newControlsAtDefaultLeaveTheOriginalVoice();
+    defaultsReproduceVersion01();
+    everyNewControlChangesItsVoice();
+    newControlsStayFiniteAcrossTheirRange();
+    maximalVoicesDecayToSilence();
+    crashIsBrightNoise();
+    claveRatchetRestrikes();
 
     std::cout << "drumkit core tests passed\n";
     return 0;

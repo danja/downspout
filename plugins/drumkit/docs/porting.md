@@ -40,3 +40,11 @@ Resource behavior:
 - A muted instrument skips trigger handling and per-sample voice processing.
 - Enabling a mute resets the selected voice so it does not continue advancing an envelope while inaudible.
 - Master bus processing remains shared and always runs, preserving the LV2 bus character and reverb behavior.
+
+v0.2 (eight controls per voice):
+
+- 50 controls appended after the Trig outputs; they leave the v0.1 sound unchanged at their defaults. Details in
+  [voice-controls.md](voice-controls.md).
+- The voice panel is two columns of four. v0.1 drew rows past the fourth below the panel, so Kick Transient and
+  Bash Noise/Edge were unreachable from the UI.
+- The crash band-frequency unit bug is fixed, which changes the default crash sound (see voice-controls.md).

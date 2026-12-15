@@ -282,6 +282,21 @@ Format: what happened, root cause, prevention.
   - When adding a non-zero default to a struct, grep for `memset`/`memcpy` on it first (`grep -n "memset.*<Type>\|sizeof(<Type>)"`).
   - Keep scratch backups of files before editing (`cp` to the scratchpad) so old-vs-new comparisons never need git.
 
+## 2026-12-15: drumkit v0.2 probes and inherited voice bugs
+
+- **What happened:**
+  - My bit-exact "before/after" probe varied parameters `0..87` by guess; the old count was 86, so the old binary read past its own spec table and one fingerprint differed for a reason unrelated to the change.
+  - `awk printf "%.9g"` turned golden energies like `1374.65511` into `1374`: this machine's locale uses a decimal comma (`time` prints `0m3,197s`), so awk stopped parsing at the dot. The test failed loudly, so nothing wrong was committed.
+  - Inherited defects found only by measuring, never by the v0.1 tests: the crash passed 1.5-10 (kHz) as Hz, so all its bands clamped to 20 Hz (a quiet rumble called a crash), and voice-panel rows past the fourth were drawn below the panel (Kick Transient, Bash Noise/Edge unreachable).
+  - My own `Decimator` started its hold counter at 1e9 meaning "sample now" and then subtracted the step, so it re-sampled every sample for ever: Grit was a near no-op until the audibility probe flagged it at 0.03.
+- **Root cause:**
+  - Hard-coding a count I could print; text tools with locale-dependent number parsing; tests that render audio but never look at its spectrum or at the UI's reachable controls.
+- **Prevention:**
+  - Take boundaries from the code (`kParamKickFold`, `kParameterCount`) via a two-line printing probe, never from memory.
+  - Move numbers between files as strings (`read a b c` in bash, or Python), not through awk/printf arithmetic.
+  - For every voice, measure peak and zero-crossing rate (crude brightness) once; for a voice panel, check that the last control's rect ends inside the panel.
+  - Run an "every control moves the output by >= 25 %" probe on new DSP before writing tests; it found the Decimator bug and three weak controls.
+
 ## Template
 
 ## <plugin/area>: <short description> (YYYY-MM-DD)

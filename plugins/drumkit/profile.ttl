@@ -7,7 +7,7 @@
 
 dsp:drumkit a trn:PluginProfile ;
     rdfs:label "DrumKit" ;
-    rdfs:comment "Stereo synthesised drum instrument and natural sound source for DrumGen and Xoxolo." ;
+    rdfs:comment "Stereo synthesised drum instrument (eleven voices, eight controls each, with modal, comb and wavefolding extras) and natural sound source for DrumGen and Xoxolo." ;
     trn:bundleName "drumkit.vst3" ;
     trn:vendor "danja" ;
     foaf:homepage <https://danja.github.io/downspout/plugins/drumkit/> ;

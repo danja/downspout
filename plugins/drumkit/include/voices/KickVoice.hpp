@@ -12,6 +12,7 @@
 #include "../modules/DCBlocker.hpp"
 #include "../modules/NoiseGenerator.hpp"
 #include "../modules/BiquadFilter.hpp"
+#include "../modules/Resonators.hpp"
 #include <cmath>
 #include <algorithm>
 
@@ -30,6 +31,8 @@ private:
     DCBlocker dcBlocker;
     NoiseGenerator noise;
     BiquadFilter clickFilter;  // HPF for punch
+    ModalBank shell;           // v0.2: drum-shell membrane modes, tracking Pitch
+    CombResonator tunnel;      // v0.2: a sub-octave feedback comb: a boom down a tunnel
 
     // Oscillator state
     float phase;
@@ -47,6 +50,9 @@ private:
     float pink1;
     float pink2;
     float level;         // Output level
+    float foldAmount = 0.0f;
+    float shellAmount = 0.0f;
+    float tunnelAmount = 0.0f;
 
     // Velocity
     float velocity;
@@ -76,6 +82,8 @@ public:
         , dcBlocker(0.999f)
         , noise(987654321u)
         , clickFilter(sampleRate, BiquadFilter::Type::Highpass)
+        , shell(sampleRate)
+        , tunnel(sampleRate)
         , phase(0.0f)
         , pitchStart(100.0f)
         , pitchEnd(40.0f)
@@ -109,6 +117,24 @@ public:
         pitchStart = normalizedKickPitchToHz(value);
         pitchEnv.setStartFreq(pitchStart);
         pitchEnv.setEndFreq(pitchEnd);
+        configureTails();
+    }
+
+    // Fold: a wavefolder after the drive, from warm grit to a buzzing square-ish fold.
+    void setFold(float value) { foldAmount = std::clamp(value, 0.0f, 1.0f); }
+
+    // Shell: membrane modes struck with the kick, ringing up to 2.5 s: from a resonant shell to a struck oil drum.
+    void setShell(float value) {
+        shellAmount = std::clamp(value, 0.0f, 1.0f);
+        configureTails();
+        if (shellAmount <= 0.0f) shell.reset();
+    }
+
+    // Tunnel: a feedback comb an octave under the kick, ringing up to 3.7 s.
+    void setTunnel(float value) {
+        tunnelAmount = std::clamp(value, 0.0f, 1.0f);
+        configureTails();
+        if (tunnelAmount <= 0.0f) tunnel.reset();
     }
 
     /**
@@ -161,6 +187,9 @@ public:
 
         pitchEnv.trigger();
         ampEnv.trigger();
+        if (shellAmount > 0.0f) {
+            shell.strike(velocity * 0.7f);
+        }
         transientEnv = 1.0f;
         pink0 = pink1 = pink2 = 0.0f;
         dcBlocker.reset();
@@ -171,7 +200,7 @@ public:
      */
     float process() {
         if (!ampEnv.isActive()) {
-            return 0.0f;
+            return processTails(0.0f);
         }
 
         // Get current pitch from envelope
@@ -196,6 +225,9 @@ public:
 
         // Apply distortion
         sample = distortion.process(sample);
+        if (foldAmount > 0.0f) {
+            sample = waveFold(sample, foldAmount);
+        }
 
         // Add punch (high-frequency click burst)
         if (punchAmount > 0.01f && ampEnv.getValue() > 0.9f) {
@@ -211,14 +243,14 @@ public:
         // Remove DC offset
         sample = dcBlocker.process(sample);
 
-        return sample * 0.8f * level;  // Output scaling
+        return processTails(sample * 0.8f * level);  // Output scaling
     }
 
     /**
      * Check if voice is active
      */
     bool isActive() const {
-        return ampEnv.isActive();
+        return ampEnv.isActive() || shell.active() || tunnel.active();
     }
 
     /**
@@ -231,6 +263,29 @@ public:
         phase = 0.0f;
         transientEnv = 0.0f;
         pink0 = pink1 = pink2 = 0.0f;
+        shell.reset();
+        tunnel.reset();
+    }
+
+private:
+    void configureTails() {
+        shell.configure(pitchStart * 0.92f, Material::Membrane, 0.15f + shellAmount * 2.35f, 0.55f, 0.35f);
+        tunnel.configure(pitchStart * 0.5f, 0.2f + tunnelAmount * 3.5f, 0.35f);
+    }
+
+    // The dry kick plus whatever tails are on; exactly the dry kick when they are off.
+    float processTails(const float dry) {
+        if (shellAmount <= 0.0f && tunnelAmount <= 0.0f) {
+            return dry;
+        }
+        float wet = dry;
+        if (shellAmount > 0.0f) {
+            wet += shell.process(dry * 0.6f) * shellAmount * 1.3f * level;
+        }
+        if (tunnelAmount > 0.0f) {
+            wet += tunnel.process(dry) * tunnelAmount * 1.1f;
+        }
+        return std::tanh(wet);
     }
 };
 

@@ -510,10 +510,13 @@ transport runs. Natural chain: dry drum bus into ghost, ghost MIDI into drumkit.
 ### drumkit
 Stereo synthesised drum instrument with one MIDI input and a mixer-style panel, one
 instrument per note: eleven instruments (Kick, Clap, Snare, Crash, Closed HH, Tom 1,
-Open HH, Tom 2, Bash, Cowbell, Clave), each with a mute. Natural target of drumgen,
-xoxolo, luma drum output and GM-style drum MIDI. Notes select unpitched drums, so
-pitch bend has no effect; note velocity scales every voice. Settings are parameters
-only.
+Open HH, Tom 2, Bash, Cowbell, Clave), each with a mute and eight voice controls. Extra
+resonators push the voices well past an 808: modal banks (membrane Shell/Ring/Head, church
+Bell, Gong, Wood bar), tuned feedback combs (Tunnel, Tube, Room, Ring), wavefolding (Fold),
+decimation (Grit), ring modulation, pitch Bend/Sweep, clave Ratchet and Bash Scream feedback.
+Natural target of drumgen, xoxolo, luma drum output and GM-style drum MIDI. Notes select
+unpitched drums, so pitch bend has no effect; note velocity scales every voice. Settings are
+parameters only.
 
 ### basilico
 Monophonic bass with five core models Upright, Electric, Dub, Acid and Industrial plus

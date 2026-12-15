@@ -104,6 +104,58 @@ enum ParameterId : std::uint32_t {
     kParamBashTrig,
     kParamCowbellTrig,
     kParamClaveTrig,
+    // v0.2: eight controls per instrument (appended after the read-only Trig outputs; every default leaves the
+    // original voice unchanged).
+    kParamKickFold,
+    kParamKickShell,
+    kParamKickTunnel,
+    kParamClapDecay,
+    kParamClapScatter,
+    kParamClapRoom,
+    kParamClapRing,
+    kParamClapFold,
+    kParamSnareDecay,
+    kParamSnareRattle,
+    kParamSnareRing,
+    kParamSnareTube,
+    kParamSnareFold,
+    kParamCrashSwell,
+    kParamCrashBell,
+    kParamCrashWobble,
+    kParamCrashSizzle,
+    kParamCrashFold,
+    kParamClosedHHPitch,
+    kParamClosedHHSpread,
+    kParamClosedHHBell,
+    kParamClosedHHFold,
+    kParamClosedHHGrit,
+    kParamTom1Sweep,
+    kParamTom1Head,
+    kParamTom1Tube,
+    kParamTom1Buzz,
+    kParamTom1Fold,
+    kParamOpenHHPitch,
+    kParamOpenHHSpread,
+    kParamOpenHHBell,
+    kParamOpenHHFold,
+    kParamOpenHHGrit,
+    kParamTom2Sweep,
+    kParamTom2Head,
+    kParamTom2Tube,
+    kParamTom2Buzz,
+    kParamTom2Fold,
+    kParamBashGong,
+    kParamBashScream,
+    kParamCowbellDetune,
+    kParamCowbellBell,
+    kParamCowbellRing,
+    kParamCowbellBend,
+    kParamCowbellFold,
+    kParamClaveWood,
+    kParamClaveRatchet,
+    kParamClaveBend,
+    kParamClaveTube,
+    kParamClaveGrit,
     kParameterCount
 };
 
@@ -222,6 +274,56 @@ inline constexpr std::array<ParameterSpec, kParameterCount> kParameterSpecs = {{
     {"Bash Trig",      "bash_trig",      0.0f, 1.0f, 0.0f, false, true},
     {"Cowbell Trig",   "cowbell_trig",   0.0f, 1.0f, 0.0f, false, true},
     {"Clave Trig",     "clave_trig",     0.0f, 1.0f, 0.0f, false, true},
+    {"Kick Fold", "kick_fold", 0.0f, 1.0f, 0.0f, false},
+    {"Kick Shell", "kick_shell", 0.0f, 1.0f, 0.0f, false},
+    {"Kick Tunnel", "kick_tunnel", 0.0f, 1.0f, 0.0f, false},
+    {"Clap Decay", "clap_decay", 0.0f, 1.0f, 0.4f, false},
+    {"Clap Scatter", "clap_scatter", 0.0f, 1.0f, 0.0f, false},
+    {"Clap Room", "clap_room", 0.0f, 1.0f, 0.0f, false},
+    {"Clap Ring", "clap_ring", 0.0f, 1.0f, 0.0f, false},
+    {"Clap Fold", "clap_fold", 0.0f, 1.0f, 0.0f, false},
+    {"Snare Decay", "snare_decay", 0.0f, 1.0f, 0.4f, false},
+    {"Snare Rattle", "snare_rattle", 0.0f, 1.0f, 0.0f, false},
+    {"Snare Ring", "snare_ring", 0.0f, 1.0f, 0.0f, false},
+    {"Snare Tube", "snare_tube", 0.0f, 1.0f, 0.0f, false},
+    {"Snare Fold", "snare_fold", 0.0f, 1.0f, 0.0f, false},
+    {"Crash Swell", "crash_swell", 0.0f, 1.0f, 0.0f, false},
+    {"Crash Bell", "crash_bell", 0.0f, 1.0f, 0.0f, false},
+    {"Crash Wobble", "crash_wobble", 0.0f, 1.0f, 0.0f, false},
+    {"Crash Sizzle", "crash_sizzle", 0.0f, 1.0f, 0.0f, false},
+    {"Crash Fold", "crash_fold", 0.0f, 1.0f, 0.0f, false},
+    {"Closed HH Pitch", "hh_closed_pitch", 0.0f, 1.0f, 0.5f, false},
+    {"Closed HH Spread", "hh_closed_spread", 0.0f, 1.0f, 0.0f, false},
+    {"Closed HH Bell", "hh_closed_bell", 0.0f, 1.0f, 0.0f, false},
+    {"Closed HH Fold", "hh_closed_fold", 0.0f, 1.0f, 0.0f, false},
+    {"Closed HH Grit", "hh_closed_grit", 0.0f, 1.0f, 0.0f, false},
+    {"Tom 1 Sweep", "tom1_sweep", 0.0f, 1.0f, 0.25f, false},
+    {"Tom 1 Head", "tom1_head", 0.0f, 1.0f, 0.0f, false},
+    {"Tom 1 Tube", "tom1_tube", 0.0f, 1.0f, 0.0f, false},
+    {"Tom 1 Buzz", "tom1_buzz", 0.0f, 1.0f, 0.0f, false},
+    {"Tom 1 Fold", "tom1_fold", 0.0f, 1.0f, 0.0f, false},
+    {"Open HH Pitch", "hh_open_pitch", 0.0f, 1.0f, 0.5f, false},
+    {"Open HH Spread", "hh_open_spread", 0.0f, 1.0f, 0.0f, false},
+    {"Open HH Bell", "hh_open_bell", 0.0f, 1.0f, 0.0f, false},
+    {"Open HH Fold", "hh_open_fold", 0.0f, 1.0f, 0.0f, false},
+    {"Open HH Grit", "hh_open_grit", 0.0f, 1.0f, 0.0f, false},
+    {"Tom 2 Sweep", "tom2_sweep", 0.0f, 1.0f, 0.25f, false},
+    {"Tom 2 Head", "tom2_head", 0.0f, 1.0f, 0.0f, false},
+    {"Tom 2 Tube", "tom2_tube", 0.0f, 1.0f, 0.0f, false},
+    {"Tom 2 Buzz", "tom2_buzz", 0.0f, 1.0f, 0.0f, false},
+    {"Tom 2 Fold", "tom2_fold", 0.0f, 1.0f, 0.0f, false},
+    {"Bash Gong", "bash_gong", 0.0f, 1.0f, 0.0f, false},
+    {"Bash Scream", "bash_scream", 0.0f, 1.0f, 0.0f, false},
+    {"Cowbell Detune", "cowbell_detune", 0.0f, 1.0f, 0.3f, false},
+    {"Cowbell Bell", "cowbell_bell", 0.0f, 1.0f, 0.0f, false},
+    {"Cowbell Ring", "cowbell_ring", 0.0f, 1.0f, 0.0f, false},
+    {"Cowbell Bend", "cowbell_bend", 0.0f, 1.0f, 0.0f, false},
+    {"Cowbell Fold", "cowbell_fold", 0.0f, 1.0f, 0.0f, false},
+    {"Clave Wood", "clave_wood", 0.0f, 1.0f, 0.0f, false},
+    {"Clave Ratchet", "clave_ratchet", 0.0f, 1.0f, 0.0f, false},
+    {"Clave Bend", "clave_bend", 0.0f, 1.0f, 0.0f, false},
+    {"Clave Tube", "clave_tube", 0.0f, 1.0f, 0.0f, false},
+    {"Clave Grit", "clave_grit", 0.0f, 1.0f, 0.0f, false},
 }};
 
 [[nodiscard]] inline float normalizedKickPitchToHz(const float value)
@@ -239,6 +341,34 @@ inline constexpr std::array<ParameterSpec, kParameterCount> kParameterSpecs = {{
         return minimumHz * std::pow(defaultHz / minimumHz, clamped / defaultNormalized);
     }
     return defaultHz * std::pow(maximumHz / defaultHz, (clamped - defaultNormalized) / (1.0f - defaultNormalized));
+}
+
+// Maps 0-1 exponentially through `mid` at `def`: `lo` at 0, `hi` at 1, exactly `mid` at the default (pow(x, 0) is 1),
+// so a control whose default reproduces a fixed constant of the original voice changes nothing until moved.
+[[nodiscard]] inline float anchoredExpo(const float value, const float def, const float lo, const float mid, const float hi)
+{
+    const float v = std::clamp(value, 0.0f, 1.0f);
+    if (v >= def)
+        return mid * std::pow(hi / mid, def >= 1.0f ? 0.0f : (v - def) / (1.0f - def));
+    return mid * std::pow(lo / mid, (def - v) / def);
+}
+
+// The v0.2 controls whose defaults stand for a fixed constant of the original voice.
+[[nodiscard]] inline float snareDecaySeconds(const float v) { return anchoredExpo(v, 0.4f, 0.05f, 0.17f, 1.4f); }
+[[nodiscard]] inline float clapDecaySeconds(const float v) { return anchoredExpo(v, 0.4f, 0.06f, 0.3f, 2.2f); }
+[[nodiscard]] inline float crashSwellSeconds(const float v) { return anchoredExpo(v, 0.0f, 0.005f, 0.005f, 1.6f); }
+[[nodiscard]] inline float hatPitchRatio(const float v) { return anchoredExpo(v, 0.5f, 0.25f, 1.0f, 4.0f); }
+// Tom pitch-sweep depth, as a multiple of the original sweep: 0 none, 1 at the default, 8 at the top.
+[[nodiscard]] inline float tomSweepScale(const float v)
+{
+    const float c = std::clamp(v, 0.0f, 1.0f);
+    return c <= 0.25f ? c / 0.25f : 1.0f + (c - 0.25f) / 0.75f * 7.0f;
+}
+// Cowbell partial ratio: 1.45 at the default (the original), unison at 0, 2.6 at the top.
+[[nodiscard]] inline float cowbellRatio(const float v)
+{
+    const float c = std::clamp(v, 0.0f, 1.0f);
+    return c >= 0.3f ? 1.45f + (c - 0.3f) / 0.7f * 1.15f : 1.45f - (0.3f - c) / 0.3f * 0.45f;
 }
 
 inline constexpr std::array<InstrumentSpec, kInstrumentCount> kInstrumentSpecs = {{
