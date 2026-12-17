@@ -17,13 +17,20 @@ The port keeps the LV2 synth behavior in a portable core and exposes it through 
 
 UI notes:
 
-- instrument strips provide selection, level, note reference, and mute state;
+- instrument strips provide selection, level, note reference, solo (S) and mute (M);
 - the selected instrument is edited in a focused voice panel of two columns of
   four controls: the drum's shape on the left, character and extra resonators on
   the right;
 - kick pitch is shown in Hz in the voice panel, while the stored parameter
   remains the normalized inherited LV2 value;
 - master bus controls are grouped separately from per-voice controls.
+
+Solo behavior (v0.3):
+
+- 11 appended on/off parameters (`kick_solo` ... `clave_solo`), default off;
+- while any solo is on, only soloed instruments sound; several can be soloed together;
+- mute wins: an instrument that is both soloed and muted stays silent;
+- an instrument left out by a solo behaves exactly like a muted one (below), and its strip is dimmed.
 
 Mute behavior:
 

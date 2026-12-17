@@ -1,5 +1,7 @@
 #pragma once
 
+#include "skream_growl.hpp"
+
 #include <array>
 #include <cstdint>
 #include <optional>
@@ -25,6 +27,8 @@ struct ChannelState {
 
 struct EngineState {
     std::array<ChannelState, 2> channels{};
+    GrowlState growl{};
+    bool growling = false;
 };
 
 struct Parameters {
@@ -43,6 +47,9 @@ struct Parameters {
     // the cutoff rises. Negative: high-pass at a low cutoff, low-pass at a high one.
     // Appended last so presets and saved projects keep their meaning.
     float morph      =  0.0f;
+    // The talking stage after the filter (v0.2). 0 = off: exactly the v0.1 scream filter.
+    float growl      = 100.0f;  // 0-100 %
+    GrowlParameters voice{};
 };
 
 struct AudioBlock {
@@ -58,7 +65,8 @@ void processBlock(EngineState&      state,
                   double            sampleRate,
                   const AudioBlock& audio,
                   float             effectiveCutoff,
-                  float             effectiveScream) noexcept;
+                  float             effectiveScream,
+                  const GrowlClock& clock = {}) noexcept;
 
 [[nodiscard]] std::string               serializeParameters(const Parameters& p);
 [[nodiscard]] std::optional<Parameters> deserializeParameters(const std::string& text);

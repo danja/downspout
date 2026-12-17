@@ -58,37 +58,49 @@ void Engine::setParameter(const std::uint32_t index, const float value)
         return;
 
     const float clamped = clampParameter(index, value);
-    const bool wasMuted = kParameterSpecs[index].boolean && parameters_[index] >= 0.5f;
     parameters_[index] = clamped;
     applyParameter(index, clamped);
 
     if (kParameterSpecs[index].boolean)
-    {
-        const bool muted = clamped >= 0.5f;
-        for (const InstrumentSpec& spec : kInstrumentSpecs)
-        {
-            if (spec.muteParam == index)
-            {
-                muted_[instrumentIndex(spec.id)] = muted;
-                if (muted && !wasMuted)
-                    resetInstrument(spec.id);
-                break;
-            }
-        }
-    }
+        updateSilenced();
 }
 
 void Engine::setInstrumentMuted(const InstrumentId instrument, const bool muted)
 {
-    if (instrumentIndex(instrument) >= muted_.size())
-        return;
-
-    setParameter(kInstrumentSpecs[instrumentIndex(instrument)].muteParam, muted ? 1.0f : 0.0f);
+    if (instrumentIndex(instrument) < kInstrumentCount)
+        setParameter(kInstrumentSpecs[instrumentIndex(instrument)].muteParam, muted ? 1.0f : 0.0f);
 }
 
 bool Engine::isInstrumentMuted(const InstrumentId instrument) const
 {
-    return instrumentIndex(instrument) < muted_.size() && muted_[instrumentIndex(instrument)];
+    return instrumentIndex(instrument) < kInstrumentCount &&
+           parameters_[kInstrumentSpecs[instrumentIndex(instrument)].muteParam] >= 0.5f;
+}
+
+void Engine::setInstrumentSoloed(const InstrumentId instrument, const bool soloed)
+{
+    if (instrumentIndex(instrument) < kInstrumentCount)
+        setParameter(kInstrumentSpecs[instrumentIndex(instrument)].soloParam, soloed ? 1.0f : 0.0f);
+}
+
+bool Engine::isInstrumentSilenced(const InstrumentId instrument) const
+{
+    return instrumentIndex(instrument) < kInstrumentCount && silenced_[instrumentIndex(instrument)];
+}
+
+// An instrument that falls silent is reset, so it does not resume an old hit when it comes back.
+void Engine::updateSilenced()
+{
+    const bool anySolo = std::any_of(kInstrumentSpecs.begin(), kInstrumentSpecs.end(),
+                                     [this](const InstrumentSpec& spec) { return parameters_[spec.soloParam] >= 0.5f; });
+    for (const InstrumentSpec& spec : kInstrumentSpecs)
+    {
+        bool& current = silenced_[instrumentIndex(spec.id)];
+        const bool silenced = parameters_[spec.muteParam] >= 0.5f || (anySolo && parameters_[spec.soloParam] < 0.5f);
+        if (silenced && !current)
+            resetInstrument(spec.id);
+        current = silenced;
+    }
 }
 
 void Engine::handleMidi(const std::uint8_t* const data, const std::uint32_t size)
@@ -123,58 +135,58 @@ void Engine::handleNoteOn(const std::uint8_t note, const std::uint8_t velocity)
     {
     case 36:
         fireTrig(InstrumentId::Kick);
-        if (!isInstrumentMuted(InstrumentId::Kick))
+        if (!isInstrumentSilenced(InstrumentId::Kick))
             kick_->trigger(vel);
         break;
     case 39:
         fireTrig(InstrumentId::Clap);
-        if (!isInstrumentMuted(InstrumentId::Clap))
+        if (!isInstrumentSilenced(InstrumentId::Clap))
             clap_->trigger(vel);
         break;
     case 40:
         fireTrig(InstrumentId::Snare);
-        if (!isInstrumentMuted(InstrumentId::Snare))
+        if (!isInstrumentSilenced(InstrumentId::Snare))
             snare_->trigger(vel);
         break;
     case 41:
         fireTrig(InstrumentId::Crash);
-        if (!isInstrumentMuted(InstrumentId::Crash))
+        if (!isInstrumentSilenced(InstrumentId::Crash))
             crash_->trigger(vel);
         break;
     case 42:
         fireTrig(InstrumentId::ClosedHH);
         openHH_->kill();
-        if (!isInstrumentMuted(InstrumentId::ClosedHH))
+        if (!isInstrumentSilenced(InstrumentId::ClosedHH))
             closedHH_->trigger(vel);
         break;
     case 45:
         fireTrig(InstrumentId::Tom1);
-        if (!isInstrumentMuted(InstrumentId::Tom1))
+        if (!isInstrumentSilenced(InstrumentId::Tom1))
             loTom_->trigger(vel);
         break;
     case 46:
         fireTrig(InstrumentId::OpenHH);
-        if (!isInstrumentMuted(InstrumentId::OpenHH))
+        if (!isInstrumentSilenced(InstrumentId::OpenHH))
             openHH_->trigger(vel);
         break;
     case 50:
         fireTrig(InstrumentId::Tom2);
-        if (!isInstrumentMuted(InstrumentId::Tom2))
+        if (!isInstrumentSilenced(InstrumentId::Tom2))
             hiTom_->trigger(vel);
         break;
     case 51:
         fireTrig(InstrumentId::Bash);
-        if (!isInstrumentMuted(InstrumentId::Bash))
+        if (!isInstrumentSilenced(InstrumentId::Bash))
             bash_->trigger(vel);
         break;
     case 52:
         fireTrig(InstrumentId::Cowbell);
-        if (!isInstrumentMuted(InstrumentId::Cowbell))
+        if (!isInstrumentSilenced(InstrumentId::Cowbell))
             cowbell_->trigger(vel);
         break;
     case 53:
         fireTrig(InstrumentId::Clave);
-        if (!isInstrumentMuted(InstrumentId::Clave))
+        if (!isInstrumentSilenced(InstrumentId::Clave))
             clave_->trigger(vel);
         break;
     default:
@@ -194,7 +206,7 @@ StereoFrame Engine::processStereo()
 
     for (std::size_t i = 0; i < kInstrumentCount; ++i)
     {
-        if (muted_[i])
+        if (silenced_[i])
             continue;
         addPanned(processInstrument(static_cast<InstrumentId>(i)), parameters_[kInstrumentSpecs[i].panParam], frame.left, frame.right);
     }

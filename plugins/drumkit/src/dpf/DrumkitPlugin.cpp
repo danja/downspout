@@ -39,7 +39,7 @@ protected:
 
     const char* getDescription() const override
     {
-        return "Industrial drum synthesizer with 11 MIDI-triggered voices, stereo bus processing, and per-instrument mutes.";
+        return "Industrial drum synthesizer with 11 MIDI-triggered voices, stereo bus processing, and per-instrument mute and solo.";
     }
 
     const char* getMaker() const override
@@ -59,7 +59,7 @@ protected:
 
     uint32_t getVersion() const override
     {
-        return d_version(0, 2, 0);
+        return d_version(0, 3, 0);
     }
 
     int64_t getUniqueId() const override

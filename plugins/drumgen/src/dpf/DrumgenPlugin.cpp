@@ -1,6 +1,7 @@
 #include "DistrhoPlugin.hpp"
 
 #include "drumgen_conductor_scene.hpp"
+#include "drumgen_edit.hpp"
 #include "drumgen_engine.hpp"
 #include "drumgen_grid.hpp"
 #include "drumgen_pattern.hpp"
@@ -51,6 +52,8 @@ enum ParameterIndex : uint32_t {
     kParamGridLayout      = downspout::drumgen::status_params::kGridLayout,
     kParamGrid0           = downspout::drumgen::status_params::kGrid0,
     kParamGridLast        = downspout::drumgen::status_params::kGridLast,
+    kParamGridEdit0       = downspout::drumgen::status_params::kGridEdit0,
+    kParamGridEditLast    = downspout::drumgen::status_params::kGridEditLast,
     kParameterCount       = downspout::drumgen::status_params::kParameterCount
 };
 
@@ -424,6 +427,14 @@ protected:
                 parameter.ranges.min = 0.0f;
                 parameter.ranges.max = downspout::drumgen::grid::kMaxPackedValue;
                 parameter.ranges.def = 0.0f;
+            } else if (index >= kParamGridEdit0 && index <= kParamGridEditLast) {
+                const int n = static_cast<int>(index - kParamGridEdit0) + 1;
+                parameter.name = String("Grid Edit ") + String(n);
+                parameter.symbol = String("grid_edit_") + String(n);
+                parameter.hints |= kParameterIsInteger;
+                parameter.ranges.min = 0.0f;
+                parameter.ranges.max = static_cast<float>(downspout::drumgen::edit::kMaxValue);
+                parameter.ranges.def = 0.0f;
             }
             break;
         }
@@ -495,6 +506,8 @@ protected:
         default:
             if (index >= kParamGrid0 && index <= kParamGridLast)
                 return gridValues_[index - kParamGrid0];
+            if (index >= kParamGridEdit0 && index <= kParamGridEditLast)
+                return static_cast<float>(controls_.gridEdits[index - kParamGridEdit0]);
             return 0.0f;
         }
     }
@@ -544,6 +557,10 @@ protected:
         case kParamActionMutate: controls_.actionMutate = static_cast<int>(std::lround(value)); break;
         case kParamActionFill: controls_.actionFill = static_cast<int>(std::lround(value)); break;
         case kParamVoiceLinks: controls_.voiceLinksEnabled = value >= 0.5f; break;
+        default:
+            if (index >= kParamGridEdit0 && index <= kParamGridEditLast)
+                controls_.gridEdits[index - kParamGridEdit0] = static_cast<int>(std::lround(value));
+            break;
         }
 
         controls_ = downspout::drumgen::clampControls(controls_);

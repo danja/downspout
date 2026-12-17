@@ -13,6 +13,7 @@ inline constexpr int kLaneCount = 11;
 inline constexpr int kMaxPatternSteps = 128;
 inline constexpr int kMaxScheduledMidiEvents = 512;
 inline constexpr int kMaxPendingNoteOffs = 96;
+inline constexpr int kGridEditSlots = 8;
 inline constexpr int kSafetyGapSamples = 1;
 inline constexpr std::int32_t kPatternStateVersion = 2;
 inline constexpr std::int32_t kVariationStateVersion = 1;
@@ -80,7 +81,8 @@ enum class LaneId : std::int32_t {
 
 enum StepFlag : std::uint8_t {
     kStepFlagAccent = 1 << 0,
-    kStepFlagFill = 1 << 1
+    kStepFlagFill = 1 << 1,
+    kStepFlagEdited = 1 << 2  // set or cleared by hand in the grid; kept when the beat is re-fitted
 };
 
 struct Controls {
@@ -117,6 +119,8 @@ struct Controls {
     // relations (kick->perc gap fill, snare->clap answer, closed_hat<->open_hat
     // interlock) to the generated lanes.
     bool voiceLinksEnabled = false;
+    // Hand edits of the grid (see drumgen_edit.hpp): a changed value is a new edit, 0 is none.
+    std::array<int, kGridEditSlots> gridEdits {};
 };
 
 struct DrumStepCell {

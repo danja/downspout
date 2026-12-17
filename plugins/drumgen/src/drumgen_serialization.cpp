@@ -4,6 +4,7 @@
 #include "drumgen_state.hpp"
 #include "drumgen_variation.hpp"
 
+#include <algorithm>
 #include <charconv>
 #include <cstdlib>
 #include <sstream>
@@ -75,6 +76,14 @@ std::string serializeControls(const Controls& controls) {
         if (controls.caEvery != 1) out << "caEvery=" << controls.caEvery << '\n';
     }
     if (controls.voiceLinksEnabled) out << "voiceLinks=1\n";
+    // Saved so that reopening a project does not apply the last edits again.
+    if (std::any_of(controls.gridEdits.begin(), controls.gridEdits.end(), [](const int v) { return v != 0; })) {
+        out << "gridEdits=";
+        for (std::size_t i = 0; i < controls.gridEdits.size(); ++i) {
+            out << (i == 0 ? "" : ",") << controls.gridEdits[i];
+        }
+        out << '\n';
+    }
     return out.str();
 }
 
@@ -179,6 +188,16 @@ std::optional<Controls> deserializeControls(const std::string& text) {
             controls.caTarget = intValue;
         } else if (key == "caEvery" && parseInteger(value, intValue)) {
             controls.caEvery = intValue;
+        } else if (key == "gridEdits") {
+            const auto parts = split(value, ',');
+            if (parts.size() != controls.gridEdits.size()) {
+                return std::nullopt;
+            }
+            for (std::size_t i = 0; i < parts.size(); ++i) {
+                if (!parseInteger(parts[i], controls.gridEdits[i])) {
+                    return std::nullopt;
+                }
+            }
         } else if (key == "voiceLinks" && parseInteger(value, intValue)) {
             controls.voiceLinksEnabled = (intValue != 0);
         } else {

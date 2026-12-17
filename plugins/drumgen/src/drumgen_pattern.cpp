@@ -1,5 +1,6 @@
 #include "drumgen_pattern.hpp"
 
+#include "drumgen_edit.hpp"
 #include "drumgen_rng.hpp"
 
 #include <algorithm>
@@ -2441,6 +2442,9 @@ Controls clampControls(const Controls& raw) {
     controls.caRule = clampi(controls.caRule, 0, 10);    // kCaRuleCount - 1
     controls.caTarget = clampi(controls.caTarget, 0, 4);  // kCaTargetCount - 1
     controls.caEvery = clampi(controls.caEvery, 1, 8);    // kCaMinEvery..kCaMaxEvery
+    for (int& value : controls.gridEdits) {
+        value = clampi(value, 0, edit::kMaxValue);
+    }
     return controls;
 }
 
@@ -2529,6 +2533,9 @@ void regeneratePattern(PatternState& pattern,
     applyDiddleyStyleOverlay(nextPattern, controls);
     cleanupPattern(nextPattern, controls);
     applyVoiceLinks(nextPattern, controls);
+    if (fillOnlyRefresh && compatibleShape) {
+        edit::restoreEdited(nextPattern, previousPattern, nextPattern.bars - 1);
+    }
 
     nextPattern.version = kPatternStateVersion;
     pattern = nextPattern;
@@ -2581,6 +2588,7 @@ void refreshBar(PatternState& pattern,
     applyDiddleyStyleOverlay(nextPattern, controls);
     cleanupPattern(nextPattern, controls);
     applyVoiceLinks(nextPattern, controls);
+    edit::restoreEdited(nextPattern, pattern, clampedBar);  // the passes above run over every bar
     pattern = nextPattern;
 }
 

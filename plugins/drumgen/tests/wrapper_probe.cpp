@@ -72,7 +72,7 @@ int main()
     const uint32_t statusVariation = findParam(plugin, "status_variation");
     const uint32_t statusVary = findParam(plugin, "status_vary");
 
-    CHECK(plugin.getParameterCount() == 28);
+    CHECK(plugin.getParameterCount() == 98);
     CHECK(density == 6 && variation == 7 && vary == 19);
     CHECK(statusDensity == 25 && statusVariation == 26 && statusVary == 27);
     CHECK(plugin.isParameterOutput(statusDensity));

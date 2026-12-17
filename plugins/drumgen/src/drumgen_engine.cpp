@@ -1,5 +1,6 @@
 #include "drumgen_engine.hpp"
 #include "drumgen_automaton.hpp"
+#include "drumgen_edit.hpp"
 
 #include "drumgen_pattern.hpp"
 #include "drumgen_transport.hpp"
@@ -163,7 +164,13 @@ UpdateDecision updatePatternIfNeeded(EngineState& state,
         resetVariationProgress(state.variation);
     } else if (controlsChanged || meterChanged) {
         // Re-fit the same generation: moving a control and moving it back restores the beat.
+        // Hand edits stay, unless the change asks for a different beat (genre, style, seed) or step grid.
+        const PatternState before = state.pattern;
         regeneratePattern(state.pattern, current, targetMeter, false, false);
+        if (current.genre == state.previousControls.genre && current.styleMode == state.previousControls.styleMode &&
+            current.seed == state.previousControls.seed) {
+            edit::restoreEdited(state.pattern, before, -1);
+        }
         resetVariationProgress(state.variation);
     }
     if (state.patternValid && mutateChanged && !newChanged) {
@@ -176,6 +183,13 @@ UpdateDecision updatePatternIfNeeded(EngineState& state,
     }
     if (varyChanged && !newChanged && !controlsChanged && !meterChanged) {
         resetVariationProgress(state.variation);
+    }
+
+    for (std::size_t slot = 0; slot < current.gridEdits.size(); ++slot) {
+        edit::Span span;
+        if (current.gridEdits[slot] != state.previousControls.gridEdits[slot] && edit::decode(current.gridEdits[slot], span)) {
+            edit::apply(state.pattern, span);
+        }
     }
 
     decision.fillTriggered = fillChanged;
@@ -301,7 +315,9 @@ void activate(EngineState& state, const Controls& controls) {
     state.pendingNoteOffs.fill({});
     resetTransportState(state);
     state.controls = clampControls(controls);
+    const auto appliedEdits = state.previousControls.gridEdits;
     state.previousControls = state.controls;
+    state.previousControls.gridEdits = appliedEdits;  // an edit made while inactive is applied by the next block
     if (!state.patternValid) {
         regeneratePattern(state.pattern, state.controls, ::downspout::Meter {}, false);
         state.patternValid = true;

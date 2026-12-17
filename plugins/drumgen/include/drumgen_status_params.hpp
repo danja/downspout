@@ -18,7 +18,10 @@ enum : std::uint32_t {
     kGridLayout = 30,    // output: grid::encodeLayout
     kGrid0 = 31,         // outputs: grid::kValueCount packed lane bits
     kGridLast = kGrid0 + downspout::drumgen::grid::kValueCount - 1,
-    kParameterCount = kGridLast + 1,
+    // v0.3: ordinary inputs, the panel's grid edits (edit::encode).
+    kGridEdit0 = kGridLast + 1,
+    kGridEditLast = kGridEdit0 + downspout::drumgen::kGridEditSlots - 1,
+    kParameterCount = kGridEditLast + 1,
 };
 
 // The Pattern Mix sliders that show the effective (post-Conductor) values.

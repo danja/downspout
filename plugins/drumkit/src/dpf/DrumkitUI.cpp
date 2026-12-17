@@ -115,6 +115,9 @@ constexpr std::array<Color, kInstrumentCount> kInstrumentColors = {{
     {131, 183, 116},
 }};
 
+// One colour for every lit solo, so a forgotten one stands out.
+constexpr Color kSoloColor {250, 222, 60};
+
 constexpr std::array<VoiceControls, kInstrumentCount> kVoiceControls = {{
     {InstrumentId::Kick, {{{dk::kParamKickPitch, "Pitch"}, {dk::kParamKickDecay, "Decay"}, {dk::kParamKickDrive, "Drive"}, {dk::kParamKickPunch, "Punch"}, {dk::kParamKickTransient, "Transient"}, {dk::kParamKickFold, "Fold"}, {dk::kParamKickShell, "Shell"}, {dk::kParamKickTunnel, "Tunnel"}}}, 8},
     {InstrumentId::Clap, {{{dk::kParamClapDensity, "Density"}, {dk::kParamClapTone, "Tone"}, {dk::kParamClapDecay, "Decay"}, {dk::kParamClapScatter, "Scatter"}, {dk::kParamClapMetal, "Metal"}, {dk::kParamClapRoom, "Room"}, {dk::kParamClapRing, "Ring"}, {dk::kParamClapFold, "Fold"}}}, 8},
@@ -242,6 +245,13 @@ protected:
 
         for (std::size_t i = 0; i < kInstrumentCount; ++i)
         {
+            if (soloRects_[i].contains(x, y))
+            {
+                const std::uint32_t parameter = kInstrumentSpecs[i].soloParam;
+                commitParameter(parameter, values_[parameter] >= 0.5f ? 0.0f : 1.0f);
+                return true;
+            }
+
             if (muteRects_[i].contains(x, y))
             {
                 const std::uint32_t parameter = kInstrumentSpecs[i].muteParam;
@@ -388,6 +398,7 @@ private:
 
     std::array<float, kParameterCount> values_ {};
     std::array<Rect, kInstrumentCount> stripRects_ {};
+    std::array<Rect, kInstrumentCount> soloRects_ {};
     std::array<Rect, kInstrumentCount> muteRects_ {};
     std::array<Rect, kInstrumentCount> levelRects_ {};
     std::array<Rect, kInstrumentCount> panRects_ {};
@@ -442,7 +453,7 @@ private:
         fc(t_.textDim);
         text(x + 194.0f, y + 24.0f, "MIDI notes 36, 39, 40, 41, 42, 45, 46, 50, 51, 52, 53", nullptr);
 
-        drawLegend(x + w - 242.0f, y + 19.0f, 214.0f, 34.0f);
+        drawLegend(x + w - 288.0f, y + 19.0f, 260.0f, 34.0f);
     }
 
     void drawLegend(const float x, const float y, const float w, const float h)
@@ -456,7 +467,7 @@ private:
         fontSize(12.0f);
         textAlign(ALIGN_CENTER | ALIGN_MIDDLE);
         fc(t_.textPrimary);
-        text(x + w * 0.5f, y + h * 0.5f + 1.0f, "select strip | drag level | toggle M", nullptr);
+        text(x + w * 0.5f, y + h * 0.5f + 1.0f, "select strip | drag level | S solo, M mute", nullptr);
     }
 
     void drawInstrumentStrips(const float x, const float y, const float w, const float h)
@@ -475,7 +486,11 @@ private:
     void drawStrip(const std::size_t index, const Rect& rect)
     {
         const bool selected = static_cast<int>(index) == selectedInstrument_;
-        const bool muted = values_[kInstrumentSpecs[index].muteParam] >= 0.5f;
+        const bool muteOn = values_[kInstrumentSpecs[index].muteParam] >= 0.5f;
+        const bool soloOn = values_[kInstrumentSpecs[index].soloParam] >= 0.5f;
+        const bool anySolo = std::any_of(kInstrumentSpecs.begin(), kInstrumentSpecs.end(),
+                                         [this](const auto& spec) { return values_[spec.soloParam] >= 0.5f; });
+        const bool muted = muteOn || (anySolo && !soloOn);  // silent either way: the strip is dimmed
         const Color color = kInstrumentColors[index];
 
         beginPath();
@@ -504,24 +519,27 @@ private:
         fc(t_.textDim);
         text(rect.x + rect.w * 0.5f, rect.y + 48.0f, noteText, nullptr);
 
-        const Rect meter {rect.x + rect.w * 0.5f - 8.0f, rect.y + 76.0f, 16.0f, 122.0f};
+        const Rect meter {rect.x + rect.w * 0.5f - 8.0f, rect.y + 70.0f, 16.0f, 108.0f};
         levelRects_[index] = meter;
         drawLevelFader(index, meter, color, muted);
 
         const float panCx = rect.x + rect.w * 0.5f;
-        const float panCy = rect.y + 216.0f;
+        const float panCy = rect.y + 199.0f;
         const float panR  = 14.0f;
         panRects_[index] = {panCx - panR, panCy - panR, panR * 2.0f, panR * 2.0f};
         drawPanKnob(index, panCx, panCy, panR, color, muted);
 
         const float ledCx = rect.x + rect.w * 0.5f;
-        const float ledCy = rect.y + 248.0f;
+        const float ledCy = rect.y + 225.0f;
         const bool lit = values_[kInstrumentSpecs[index].trigParam] >= 0.5f;
         drawNoteLED(ledCx, ledCy, 6.0f, color, lit, muted);
 
-        const Rect mute {rect.x + 12.0f, rect.y + rect.h - 42.0f, rect.w - 24.0f, 28.0f};
+        const Rect mute {rect.x + 12.0f, rect.y + rect.h - 36.0f, rect.w - 24.0f, 24.0f};
+        const Rect solo {mute.x, mute.y - 29.0f, mute.w, mute.h};
+        soloRects_[index] = solo;
         muteRects_[index] = mute;
-        drawMuteButton(mute, color, muted);
+        drawToggleButton(solo, "S", kSoloColor, soloOn);
+        drawToggleButton(mute, "M", color, muteOn);
     }
 
     void drawLevelFader(const std::size_t index, const Rect& rect, const Color& color, const bool muted)
@@ -574,18 +592,23 @@ private:
         }
     }
 
-    void drawMuteButton(const Rect& rect, const Color& color, const bool muted)
+    void drawToggleButton(const Rect& rect, const char* label, const Color& color, const bool on)
     {
         beginPath();
         roundedRect(rect.x, rect.y, rect.w, rect.h, 6.0f);
-        fillColor(muted ? color.r : 31, muted ? color.g : 36, muted ? color.b : 38, muted ? 225 : 255);
+        fillColor(on ? color.r : 31, on ? color.g : 36, on ? color.b : 38, on ? 225 : 255);
         fill();
+        if (!on) {  // the selected strip is the same shade as an unlit button
+            strokeColor(74, 82, 85, 255);
+            strokeWidth(1.0f);
+            stroke();
+        }
         closePath();
 
         fontSize(12.0f);
         textAlign(ALIGN_CENTER | ALIGN_MIDDLE);
-        fillColor(muted ? 12 : 190, muted ? 14 : 199, muted ? 15 : 199, 255);
-        text(rect.x + rect.w * 0.5f, rect.y + rect.h * 0.5f + 1.0f, "M", nullptr);
+        fillColor(on ? 12 : 190, on ? 14 : 199, on ? 15 : 199, 255);
+        text(rect.x + rect.w * 0.5f, rect.y + rect.h * 0.5f + 1.0f, label, nullptr);
     }
 
     void drawPanKnob(const std::size_t index, const float cx, const float cy, const float r, const Color& color, const bool muted)

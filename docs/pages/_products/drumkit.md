@@ -7,7 +7,7 @@ category: instrument
 group: drums
 role: Drum synthesizer
 screenshot: /assets/plugins/drumkit.png
-summary: Drum synth instrument with stereo output, MIDI triggering, per-voice controls, and mute strips.
+summary: Drum synth instrument with stereo output, MIDI triggering, per-voice controls, and solo and mute on every strip.
 ---
 
 ## Opinion

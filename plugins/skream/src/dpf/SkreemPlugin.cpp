@@ -3,6 +3,7 @@
 #include "skream_core.hpp"
 
 #include <array>
+#include <cmath>
 #include <cstdlib>
 #include <cstdio>
 #include <cstring>
@@ -24,6 +25,17 @@ enum ParameterIndex : uint32_t {
     kParamCCScream,
     kParamCCChannel,
     kParamMorph,      // appended: indices above are saved in projects
+    kParamGrowl,      // v0.2, saved as state like the controls above
+    kParamFrom,       // from here on: ordinary automatable parameters
+    kParamTo,
+    kParamRate,
+    kParamShape,
+    kParamPerNote,
+    kParamThroat,
+    kParamSmash,
+    kParamSize,
+    kParamSub,
+    kParamMouth,      // output: the live mouth position
     kParameterCount
 };
 
@@ -38,8 +50,13 @@ constexpr const char* kStateCCCutoff   = "cc_cutoff";
 constexpr const char* kStateCCScream   = "cc_scream";
 constexpr const char* kStateCCChannel  = "cc_channel";
 constexpr const char* kStateMorph      = "morph";
+constexpr const char* kStateGrowl      = "growl";
 
-constexpr uint32_t kStateCount = 11;
+constexpr uint32_t kStateCount = 12;
+
+// Follows the Input Gain number in everything v0.2 writes. A project without it was saved before the growl
+// stage existed, so the stage is switched off and the project sounds as it did.
+constexpr const char* kVersionMark = " v2";
 
 using CoreParameters  = downspout::skream::Parameters;
 using CoreEngineState = downspout::skream::EngineState;
@@ -58,7 +75,7 @@ public:
 
 protected:
     const char* getLabel()       const override { return "Skream"; }
-    const char* getDescription() const override { return "Scream filter: SVF + feedback saturation for dubstep growl."; }
+    const char* getDescription() const override { return "Scream filter: dubstep growl: scream filter, then a tempo-synced talking mouth."; }
     const char* getMaker()       const override { return "danja"; }
     const char* getHomePage()    const override { return "https://danja.github.io/downspout/"; }
     const char* getLicense()     const override { return "MIT"; }
@@ -148,6 +165,72 @@ protected:
             parameter.symbol = "morph";
             parameter.ranges = { 0.0f, -100.0f, 100.0f };
             break;
+        case kParamGrowl:
+            parameter.name   = "Growl";
+            parameter.symbol = "growl";
+            parameter.hints  = 0;
+            parameter.ranges = { 100.0f, 0.0f, 100.0f };
+            break;
+        case kParamFrom:
+            parameter.name   = "Vowel From";
+            parameter.symbol = "vowel_from";
+            parameter.hints  = kParameterIsAutomatable;
+            parameter.ranges = { 0.0f, 0.0f, 100.0f };
+            break;
+        case kParamTo:
+            parameter.name   = "Vowel To";
+            parameter.symbol = "vowel_to";
+            parameter.hints  = kParameterIsAutomatable;
+            parameter.ranges = { 100.0f, 0.0f, 100.0f };
+            break;
+        case kParamRate:
+            parameter.name   = "Talk Rate";
+            parameter.symbol = "talk_rate";
+            parameter.hints  = kParameterIsAutomatable | kParameterIsInteger;
+            parameter.ranges = { 6.0f, 0.0f, static_cast<float>(downspout::skream::kGrowlRateCount - 1) };
+            break;
+        case kParamShape:
+            parameter.name   = "Talk Shape";
+            parameter.symbol = "talk_shape";
+            parameter.hints  = kParameterIsAutomatable | kParameterIsInteger;
+            parameter.ranges = { 0.0f, 0.0f, static_cast<float>(downspout::skream::kGrowlShapeCount - 1) };
+            break;
+        case kParamPerNote:
+            parameter.name   = "Talk Per Note";
+            parameter.symbol = "talk_per_note";
+            parameter.hints  = kParameterIsAutomatable | kParameterIsInteger | kParameterIsBoolean;
+            parameter.ranges = { 1.0f, 0.0f, 1.0f };
+            break;
+        case kParamThroat:
+            parameter.name   = "Throat";
+            parameter.symbol = "throat";
+            parameter.hints  = kParameterIsAutomatable;
+            parameter.ranges = { 45.0f, 0.0f, 100.0f };
+            break;
+        case kParamSmash:
+            parameter.name   = "Smash";
+            parameter.symbol = "smash";
+            parameter.hints  = kParameterIsAutomatable;
+            parameter.ranges = { 70.0f, 0.0f, 100.0f };
+            break;
+        case kParamSize:
+            parameter.name   = "Mouth Size";
+            parameter.symbol = "mouth_size";
+            parameter.hints  = kParameterIsAutomatable;
+            parameter.ranges = { 0.0f, -12.0f, 12.0f };
+            break;
+        case kParamSub:
+            parameter.name   = "Sub";
+            parameter.symbol = "sub";
+            parameter.hints  = kParameterIsAutomatable;
+            parameter.ranges = { 80.0f, 0.0f, 100.0f };
+            break;
+        case kParamMouth:
+            parameter.name   = "Mouth";
+            parameter.symbol = "mouth";
+            parameter.hints  = kParameterIsOutput;
+            parameter.ranges = { 0.0f, 0.0f, 100.0f };
+            break;
         }
     }
 
@@ -155,7 +238,7 @@ protected:
     {
         struct Info { const char* key; const char* label; const char* def; };
         static constexpr Info kInfo[kStateCount] = {
-            { kStateInputGain,  "Input Gain",  "0"    },
+            { kStateInputGain,  "Input Gain",  "0 v2" },
             { kStateCutoff,     "Cutoff",      "85"   },
             { kStateScream,     "Scream",      "46.5" },
             { kStateResonance,  "Resonance",   "100"  },
@@ -166,6 +249,7 @@ protected:
             { kStateCCScream,   "CC Scream",   "2"    },
             { kStateCCChannel,  "CC Channel",  "1"    },
             { kStateMorph,      "Morph",       "0"    },
+            { kStateGrowl,      "Growl",       "100"  },
         };
         if (index < kStateCount) {
             state.key          = kInfo[index].key;
@@ -189,14 +273,40 @@ protected:
         case kParamCCScream:   return parameters_.ccScream;
         case kParamCCChannel:  return parameters_.ccChannel;
         case kParamMorph:      return parameters_.morph;
+        case kParamGrowl:      return parameters_.growl;
+        case kParamFrom:       return parameters_.voice.from;
+        case kParamTo:         return parameters_.voice.to;
+        case kParamRate:       return static_cast<float>(parameters_.voice.rate);
+        case kParamShape:      return static_cast<float>(parameters_.voice.shape);
+        case kParamPerNote:    return parameters_.voice.perNote ? 1.0f : 0.0f;
+        case kParamThroat:     return parameters_.voice.throat;
+        case kParamSmash:      return parameters_.voice.smash;
+        case kParamSize:       return parameters_.voice.size;
+        case kParamSub:        return parameters_.voice.sub;
+        case kParamMouth:      return engineState_.growl.position * 100.0f;
         default: return 0.0f;
         }
     }
 
-    void setParameterValue(uint32_t /*index*/, float /*value*/) override
+    void setParameterValue(uint32_t index, float value) override
     {
-        // Intentional no-op — all state driven through setState to prevent
-        // host automation replay from overriding live values.
+        auto& voice = parameters_.voice;
+        switch (index) {
+        case kParamFrom:    voice.from = value; break;
+        case kParamTo:      voice.to = value; break;
+        case kParamRate:    voice.rate = static_cast<int>(std::lround(value)); break;
+        case kParamShape:   voice.shape = static_cast<int>(std::lround(value)); break;
+        case kParamPerNote: voice.perNote = value >= 0.5f; break;
+        case kParamThroat:  voice.throat = value; break;
+        case kParamSmash:   voice.smash = value; break;
+        case kParamSize:    voice.size = value; break;
+        case kParamSub:     voice.sub = value; break;
+        default:
+            // The older controls and Growl are driven through setState, to prevent
+            // host automation replay from overriding live values.
+            return;
+        }
+        voice = downspout::skream::clampGrowl(voice);
     }
 
     // The inverse of setState(). Without it (and DISTRHO_PLUGIN_WANT_FULL_STATE)
@@ -209,7 +319,7 @@ protected:
             std::snprintf(buffer, sizeof(buffer), "%.9g", static_cast<double>(value));
             return String(buffer);
         };
-        if      (std::strcmp(key, kStateInputGain)  == 0) return text(parameters_.inputGain);
+        if      (std::strcmp(key, kStateInputGain)  == 0) return text(parameters_.inputGain) + kVersionMark;
         else if (std::strcmp(key, kStateCutoff)     == 0) return text(parameters_.cutoff);
         else if (std::strcmp(key, kStateScream)     == 0) return text(parameters_.scream);
         else if (std::strcmp(key, kStateResonance)  == 0) return text(parameters_.resonance);
@@ -220,6 +330,7 @@ protected:
         else if (std::strcmp(key, kStateCCScream)   == 0) return text(parameters_.ccScream);
         else if (std::strcmp(key, kStateCCChannel)  == 0) return text(parameters_.ccChannel);
         else if (std::strcmp(key, kStateMorph)      == 0) return text(parameters_.morph);
+        else if (std::strcmp(key, kStateGrowl)      == 0) return text(parameters_.growl);
         return String();
     }
 
@@ -227,7 +338,10 @@ protected:
     {
         if (!value) return;
         auto f = [&] { return static_cast<float>(std::atof(value)); };
-        if      (std::strcmp(key, kStateInputGain)  == 0) { parameters_.inputGain  = f(); }
+        if      (std::strcmp(key, kStateInputGain)  == 0) {
+            parameters_.inputGain = f();
+            if (std::strstr(value, kVersionMark) == nullptr) parameters_.growl = 0.0f;
+        }
         else if (std::strcmp(key, kStateCutoff)     == 0) { parameters_.cutoff     = f(); }
         else if (std::strcmp(key, kStateScream)     == 0) { parameters_.scream     = f(); }
         else if (std::strcmp(key, kStateResonance)  == 0) { parameters_.resonance  = f(); }
@@ -238,6 +352,7 @@ protected:
         else if (std::strcmp(key, kStateCCScream)   == 0) { parameters_.ccScream   = f(); }
         else if (std::strcmp(key, kStateCCChannel)  == 0) { parameters_.ccChannel  = f(); }
         else if (std::strcmp(key, kStateMorph)      == 0) { parameters_.morph      = f(); }
+        else if (std::strcmp(key, kStateGrowl)      == 0) { parameters_.growl      = f(); }
         parameters_ = downspout::skream::clampParameters(parameters_);
     }
 
@@ -259,6 +374,7 @@ protected:
             const auto& ev = midiEvents[i];
             if (ev.size < 3) continue;
             const uint8_t status = ev.data[0];
+            if ((status & 0xF0) == 0x90 && ev.data[2] > 0) engineState_.growl.noteOn = true;
             if ((status & 0xF0) != 0xB0) continue;  // not CC
             if ((status & 0x0F) + 1 != ccCh) continue;
 
@@ -286,10 +402,23 @@ protected:
 
         downspout::skream::processBlock(engineState_, parameters_, frames,
                                         getSampleRate(), audio,
-                                        effectiveCutoff, effectiveScream);
+                                        effectiveCutoff, effectiveScream, clock());
     }
 
 private:
+    [[nodiscard]] downspout::skream::GrowlClock clock() const
+    {
+        const TimePosition& pos = getTimePosition();
+        downspout::skream::GrowlClock c;
+        if (!pos.bbt.valid || !(pos.bbt.beatsPerMinute > 0.0)) return c;
+        c.bpm = pos.bbt.beatsPerMinute;
+        c.playing = pos.playing;
+        const double beat = (pos.bbt.bar - 1) * static_cast<double>(pos.bbt.beatsPerBar) + (pos.bbt.beat - 1)
+            + (pos.bbt.ticksPerBeat > 0.0 ? pos.bbt.tick / pos.bbt.ticksPerBeat : 0.0);
+        c.quarters = beat * 4.0 / (pos.bbt.beatType > 0.0f ? pos.bbt.beatType : 4.0);
+        return c;
+    }
+
     CoreParameters  parameters_{};
     CoreEngineState engineState_{};
     float           ccCutoffOverride_ = -1.0f;

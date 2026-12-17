@@ -220,7 +220,9 @@ Crash/Bash Hits, plus Density, Variation, Fill Amount, Vary and Seed. Moving a c
 current generation (move it back and the beat returns); each amount changes only its own lanes and, below
 its default, thins them by metrical weight down to silence at 0 (Density 0: a quarter-note skeleton).
 **Mutate** re-rolls one bar; **New** redraws; **Randomise** draws a new genre, mix and seed. The Magneto
-panel shows every lane's hits with a playhead (read-only `play_step`, `grid_layout`, `grid_0`..`grid_58`).
+panel shows every lane's hits with a playhead (read-only `play_step`, `grid_layout`, `grid_0`..`grid_58`). Clicking or dragging in
+the grid switches hits on or off (sent as the appended `grid_edit_1`..`grid_edit_8`); hand edits survive control
+moves and are saved, until the beat is redrawn.
 **Voice Links** (appended, default Off) adds clap answers, kick-gap claves and hat interlock. **New**,
 **Mutate** and **Fill** are ordinary integer request counters (0–1048576), not trigger
 parameters, so VST3 hosts forward UI clicks to the DSP.
@@ -510,7 +512,8 @@ transport runs. Natural chain: dry drum bus into ghost, ghost MIDI into drumkit.
 ### drumkit
 Stereo synthesised drum instrument with one MIDI input and a mixer-style panel, one
 instrument per note: eleven instruments (Kick, Clap, Snare, Crash, Closed HH, Tom 1,
-Open HH, Tom 2, Bash, Cowbell, Clave), each with a mute and eight voice controls. Extra
+Open HH, Tom 2, Bash, Cowbell, Clave), each with solo, mute and eight voice controls
+(while any solo is on only soloed instruments sound; mute wins). Extra
 resonators push the voices well past an 808: modal banks (membrane Shell/Ring/Head, church
 Bell, Gong, Wood bar), tuned feedback combs (Tunnel, Tube, Room, Ring), wavefolding (Fold),
 decimation (Grit), ring modulation, pitch Bend/Sweep, clave Ratchet and Bash Scream feedback.
@@ -853,14 +856,19 @@ CC Shape (waveshaper mode in six steps) for the left or both channels, and CC Dr
 for the right channel (Split only), so two Drift lanes can modulate the channels independently.
 
 ### skream
-Scream filter: input through an ADAA2 anti-aliased tanh saturator and an SVF low-pass,
-with a high-passed, saturated feedback path gated by an envelope-follower expander. Ten
+Dubstep growl effect: a scream filter, then a talking stage. Scream filter: input through an ADAA2 anti-aliased tanh saturator and an SVF low-pass,
+with a high-passed, saturated feedback path gated by an envelope-follower expander. Sixteen
 presets. Controls Input Gain, Cutoff, Scream (feedback high-pass cutoff, clamped to
 Cutoff), Resonance (HP Q and feedback gain), Mix, Output Gain. **Morph** (-100..+100 %, default 0 = off, appended parameter) crossfades the forward SVF between
 low-pass and high-pass by a weight that follows the effective cutoff position (+: LP at low
 cutoff to HP at high; -: reverse; weight 0.5 is a notch), so Drift/CC sweeps of Cutoff also
 sweep the shape; 0 leaves output bit-identical to the plain low-pass. Selectable CC numbers
-override Cutoff and Scream.
+override Cutoff and Scream. **Growl** (default 100 %, 0 = filter only; older projects load at 0) adds FM by the
+fundamental (**Throat**, with an octave-down rattle past 50 %), drive, five formants moving between **Vowel From** and
+**Vowel To** (OO OH AH EH EE), a second drive, two-band up/down compression (**Smash**) and a clean **Sub**.
+**Talk Rate** (1 bar to 1/32), **Talk Shape** and **Talk Per Note** (audio onset or MIDI note-on, else song-locked) set
+the movement; **Mouth Size** shifts the formants. These are automatable; Growl and the filter controls are not.
+Uses host tempo. Feed it monophonic bass.
 
 ### bassops
 Sidechain ducker plus mid/side bass management. Inputs 1-2 are the main signal, 3-4 an aux

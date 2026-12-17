@@ -1,5 +1,6 @@
 #include "downspout/dpf/MagnetoKit.hpp"
 
+#include "drumgen_edit.hpp"
 #include "drumgen_grid.hpp"
 #include "drumgen_randomise.hpp"
 #include "drumgen_serialization.hpp"
@@ -16,6 +17,7 @@
 
 START_NAMESPACE_DISTRHO
 
+namespace edit = downspout::drumgen::edit;
 namespace grid = downspout::drumgen::grid;
 namespace status = downspout::drumgen::status_params;
 
@@ -56,6 +58,8 @@ enum ParameterIndex : uint32_t {
     kParamGridLayout = status::kGridLayout,
     kParamGrid0 = status::kGrid0,
     kParamGridLast = status::kGridLast,
+    kParamGridEdit0 = status::kGridEdit0,
+    kParamGridEditLast = status::kGridEditLast,
     kParameterCount = status::kParameterCount
 };
 
@@ -120,6 +124,8 @@ struct Tables {
         set(kParamGridLayout, 0.0f, grid::kMaxPackedValue, true, 0.0f);
         for (uint32_t i = kParamGrid0; i <= kParamGridLast; ++i)
             set(i, 0.0f, grid::kMaxPackedValue, true, 0.0f);
+        for (uint32_t i = kParamGridEdit0; i <= kParamGridEditLast; ++i)
+            set(i, 0.0f, static_cast<float>(edit::kMaxValue), true, 0.0f);
     }
 };
 
@@ -187,6 +193,10 @@ protected:
             repaint();
             return;
         }
+        if (index >= kParamGridEdit0 && index <= kParamGridEditLast) {
+            edits_[index - kParamGridEdit0] = static_cast<int>(std::lround(value));
+            return;
+        }
         if (index == kParamGridLayout) {
             layout_ = grid::decodeLayout(value);
             repaint();
@@ -223,13 +233,30 @@ protected:
 
     bool onMouse(const MouseEvent& ev) override
     {
-        if (ev.press && ev.button == 1) {
+        if (ev.button == 1) {
+            painting_ = false;
             const float mx = static_cast<float>(ev.pos.getX());
             const float my = static_cast<float>(ev.pos.getY());
-            if (handleTemplateMouse(mx, my) || handleDropdownMouse(mx, my))
+            if (ev.press && (handleTemplateMouse(mx, my) || handleDropdownMouse(mx, my) || startPainting(mx, my)))
                 return true;
         }
         return MagnetoUI::onMouse(ev);
+    }
+
+    bool onMotion(const MotionEvent& ev) override
+    {
+        const float mx = static_cast<float>(ev.pos.getX());
+        const float my = static_cast<float>(ev.pos.getY());
+        if (painting_) {
+            paintTo(mx, my);
+            return true;
+        }
+        const Cell cell = openDropdown_ >= 0 || templateMenuOpen_ ? Cell {} : cellAt(mx, my, false);
+        if (cell.lane != hover_.lane || cell.step != hover_.step) {
+            hover_ = cell;
+            repaint();
+        }
+        return MagnetoUI::onMotion(ev);
     }
 
     // The wheel steps a closed drop-down list.
@@ -273,6 +300,20 @@ protected:
 private:
     grid::Bits bits_ {};
     grid::Layout layout_ {};
+    // Grid editing: a press flips a cell, and dragging gives every cell it crosses the same state.
+    struct Cell {
+        int lane = -1;  // -1 = none
+        int step = -1;
+    };
+    Rect gridArea_ {};   // the cells as last drawn, empty when the grid cannot be edited
+    int gridSteps_ = 0;
+    Cell hover_ {};
+    Cell painted_ {};
+    bool painting_ = false;
+    bool paintOn_ = false;
+    std::array<int, downspout::drumgen::kGridEditSlots> edits_ {};
+    std::size_t nextEdit_ = 0;
+
     uint32_t diceState_ = 0x9e3779b9u;
 
     downspout::drumgen::TemplateLibrary templates_ {};
@@ -318,6 +359,55 @@ private:
 
     // ---- Pattern grid ----------------------------------------------------------------------------------------
 
+    // `clampStep` keeps a drag that runs off the left or right edge on the first or last step.
+    [[nodiscard]] Cell cellAt(const float mx, const float my, const bool clampStep) const
+    {
+        const Rect& a = gridArea_;
+        if (gridSteps_ <= 0 || my < a.y || my >= a.y + a.h || (!clampStep && (mx < a.x || mx >= a.x + a.w)))
+            return {};
+        const int rows = static_cast<int>(std::size(kRows));
+        const int row = std::clamp(static_cast<int>((my - a.y) / a.h * static_cast<float>(rows)), 0, rows - 1);
+        const int step = std::clamp(static_cast<int>((mx - a.x) / a.w * static_cast<float>(gridSteps_)), 0, gridSteps_ - 1);
+        return {static_cast<int>(kRows[row].lane), step};
+    }
+
+    bool startPainting(const float mx, const float my)
+    {
+        const Cell cell = cellAt(mx, my, false);
+        if (cell.lane < 0)
+            return false;
+        painting_ = true;
+        paintOn_ = !bits_[static_cast<std::size_t>(grid::bitIndex(cell.lane, cell.step))];
+        painted_ = cell;
+        hover_ = cell;
+        sendEdit({cell.lane, cell.step, 1, paintOn_});
+        return true;
+    }
+
+    void paintTo(const float mx, const float my)
+    {
+        const Cell cell = cellAt(mx, my, true);
+        if (cell.lane < 0 || (cell.lane == painted_.lane && cell.step == painted_.step))
+            return;
+        // Along a lane, fill the cells a fast drag jumped over.
+        const int from = cell.lane == painted_.lane ? painted_.step : cell.step;
+        painted_ = cell;
+        hover_ = cell;
+        sendEdit({cell.lane, std::min(from, cell.step), std::abs(cell.step - from) + 1, paintOn_});
+    }
+
+    void sendEdit(const edit::Span& span)
+    {
+        const std::size_t slot = nextEdit_;
+        nextEdit_ = (nextEdit_ + 1) % edits_.size();
+        edits_[slot] = edit::encode(span, edits_[slot]);
+        sendValue(kParamGridEdit0 + static_cast<uint32_t>(slot), static_cast<float>(edits_[slot]));
+        // Show it at once; the processor's grid outputs confirm it.
+        for (int s = span.start; s < span.start + span.length; ++s)
+            bits_[static_cast<std::size_t>(grid::bitIndex(span.lane, s))] = span.on;
+        repaint();
+    }
+
     void drawPatternPanel(const Rect b)
     {
         const downspout::drumgen::PatternTemplate* preview = previewing_ ? templates_.get(selectedTemplate_) : nullptr;
@@ -336,7 +426,7 @@ private:
             perBar = std::max(perBeat, layout_.stepsPerBar);
             if (steps > 0) {
                 const int bars = steps / perBar;
-                std::snprintf(right, sizeof(right), "%s%d bar%s, %d steps  |  %s", loadedTemplate_ ? "template  |  " : "", bars,
+                std::snprintf(right, sizeof(right), "click or drag to edit  |  %s%d bar%s, %d steps  |  %s", loadedTemplate_ ? "template  |  " : "", bars,
                               bars == 1 ? "" : "s", steps, playing >= 0 ? "playing" : "stopped");
             } else {
                 std::snprintf(right, sizeof(right), "no pattern yet");
@@ -347,6 +437,7 @@ private:
         const float buttonW = 112.0f;
         const Rect roll {b.x + 14.0f, b.y + 44.0f, b.w - 28.0f - buttonW - 14.0f, b.h - 58.0f};
         drawPlotFrame(roll);
+        gridSteps_ = 0;  // a preview is not editable
         if (steps <= 0) {
             label(roll.x + roll.w * 0.5f, roll.y + roll.h * 0.5f, "The beat appears once the plugin is running.", true, 12.0f,
                   ALIGN_CENTER | ALIGN_MIDDLE);
@@ -356,7 +447,13 @@ private:
                     return preview->pattern.lanes[static_cast<std::size_t>(lane)].steps[static_cast<std::size_t>(step)].velocity > 0;
                 return bits_[static_cast<std::size_t>(grid::bitIndex(lane, step))];
             };
-            drawGrid(roll, steps, perBeat, perBar, preview != nullptr ? -1 : playing, hit);
+            const float labelW = 74.0f;
+            const Rect area {roll.x + labelW, roll.y + 6.0f, roll.w - labelW - 8.0f, roll.h - 12.0f};
+            if (preview == nullptr) {
+                gridArea_ = area;
+                gridSteps_ = steps;
+            }
+            drawGrid(roll, area, steps, perBeat, perBar, preview != nullptr ? -1 : playing, hit);
         }
 
         const float bx = roll.x + roll.w + 14.0f;
@@ -368,11 +465,10 @@ private:
     }
 
     template <typename Hit>
-    void drawGrid(const Rect roll, const int steps, const int perBeat, const int perBar, const int playing, const Hit& hit)
+    void drawGrid(const Rect roll, const Rect area, const int steps, const int perBeat, const int perBar, const int playing,
+                  const Hit& hit)
     {
         const auto& t = theme();
-        const float labelW = 74.0f;
-        const Rect area {roll.x + labelW, roll.y + 6.0f, roll.w - labelW - 8.0f, roll.h - 12.0f};
         const int rows = static_cast<int>(std::size(kRows));
         const float rowH = area.h / static_cast<float>(rows);
         const float stepW = area.w / static_cast<float>(steps);
@@ -411,6 +507,11 @@ private:
                 roundedRect(area.x + static_cast<float>(s) * stepW + pad, y + 2.0f, std::max(1.0f, stepW - 2.0f * pad),
                             std::max(2.0f, rowH - 4.0f), 2.0f);
                 fill();
+                if (gridSteps_ > 0 && lane == hover_.lane && s == hover_.step) {
+                    sc(t.textPrimary);
+                    strokeWidth(1.2f);
+                    stroke();
+                }
             }
         }
     }

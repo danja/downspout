@@ -10,6 +10,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <initializer_list>
 #include <string>
 
 START_NAMESPACE_DISTRHO
@@ -31,6 +32,17 @@ enum ParameterIndex : uint32_t {
     kParamCCScream,
     kParamCCChannel,
     kParamMorph,
+    kParamGrowl,      // v0.2, saved as state like the controls above
+    kParamFrom,       // from here on: ordinary automatable parameters
+    kParamTo,
+    kParamRate,
+    kParamShape,
+    kParamPerNote,
+    kParamThroat,
+    kParamSmash,
+    kParamSize,
+    kParamSub,
+    kParamMouth,      // output: the live mouth position
     kParameterCount
 };
 
@@ -46,23 +58,38 @@ struct SliderDef {
     const char* label;
     float       min, max;
     bool        integer;
-    const char* stateKey;
+    const char* stateKey;  // nullptr: an ordinary parameter
+    float       x, y, w;   // the track
 };
 
-constexpr std::array<SliderDef, 8> kMainSliders = {{
-    { kParamInputGain,  "Input Gain",  -24.0f,  24.0f, false, "input_gain"  },
-    { kParamCutoff,     "Cutoff",        0.0f, 100.0f, false, "cutoff"      },
-    { kParamMorph,      "Morph LP-HP", -100.0f, 100.0f, false, "morph"      },
-    { kParamScream,     "Scream",        0.0f, 100.0f, false, "scream"      },
-    { kParamResonance,  "Resonance",     0.0f, 100.0f, false, "resonance"   },
-    { kParamMix,        "Mix",           0.0f, 100.0f, false, "mix"         },
-    { kParamOutputGain, "Output Gain", -24.0f,   0.0f, false, "output_gain" },
-    { kParamTrack,      "Track",         0.0f, 100.0f, false, "track"       },
+constexpr float kGrowlX = 16.0f, kGrowlW = 396.0f;
+constexpr float kFilterX = 440.0f, kFilterW = 336.0f;
+constexpr float kRowY = 98.0f, kRowH = 52.0f;      // filter column
+constexpr float kVoiceY = 266.0f;                  // growl column, below the mouth and the drop-downs
+constexpr Rect kMouth {kGrowlX, 150.0f, kGrowlW, 34.0f};
+
+constexpr std::array<SliderDef, 13> kMainSliders = {{
+    { kParamGrowl,      "Growl",         0.0f, 100.0f, false, "growl",   kGrowlX, kRowY, kGrowlW },
+    { kParamThroat,     "Throat (FM, then rattle)",  0.0f, 100.0f, false, nullptr, kGrowlX, kVoiceY, kGrowlW },
+    { kParamSmash,      "Smash (multiband squeeze)", 0.0f, 100.0f, false, nullptr, kGrowlX, kVoiceY + kRowH, kGrowlW },
+    { kParamSize,       "Mouth size",  -12.0f,  12.0f, false, nullptr, kGrowlX, kVoiceY + 2.0f * kRowH, kGrowlW },
+    { kParamSub,        "Clean sub",     0.0f, 100.0f, false, nullptr, kGrowlX, kVoiceY + 3.0f * kRowH, kGrowlW },
+    { kParamInputGain,  "Input Gain",  -24.0f,  24.0f, false, "input_gain"  , kFilterX, kRowY + 0.0f * kRowH, kFilterW },
+    { kParamCutoff,     "Cutoff",        0.0f, 100.0f, false, "cutoff"      , kFilterX, kRowY + 1.0f * kRowH, kFilterW },
+    { kParamMorph,      "Morph LP-HP", -100.0f, 100.0f, false, "morph"      , kFilterX, kRowY + 2.0f * kRowH, kFilterW },
+    { kParamScream,     "Scream",        0.0f, 100.0f, false, "scream"      , kFilterX, kRowY + 3.0f * kRowH, kFilterW },
+    { kParamResonance,  "Resonance",     0.0f, 100.0f, false, "resonance"   , kFilterX, kRowY + 4.0f * kRowH, kFilterW },
+    { kParamMix,        "Mix",           0.0f, 100.0f, false, "mix"         , kFilterX, kRowY + 5.0f * kRowH, kFilterW },
+    { kParamOutputGain, "Output Gain", -24.0f,   0.0f, false, "output_gain" , kFilterX, kRowY + 6.0f * kRowH, kFilterW },
+    { kParamTrack,      "Track",         0.0f, 100.0f, false, "track"       , kFilterX, kRowY + 7.0f * kRowH, kFilterW },
 }};
 
 enum class DropKind : std::uint8_t {
     Channel,   // 1-16
     CcNumber,  // off + 1-127 with common names
+    Rate,
+    Shape,
+    Restart,
 };
 
 struct DropDef {
@@ -70,12 +97,19 @@ struct DropDef {
     const char* label;
     const char* stateKey;
     DropKind    kind;
+    Rect        box;
 };
 
-constexpr std::array<DropDef, 3> kCCDropDefs = {{
-    { kParamCCCutoff,  "CC Cutoff",  "cc_cutoff",  DropKind::CcNumber },
-    { kParamCCScream,  "CC Scream",  "cc_scream",  DropKind::CcNumber },
-    { kParamCCChannel, "CC Channel", "cc_channel", DropKind::Channel  },
+constexpr float kCCX = 804.0f, kCCW = 260.0f;
+constexpr float kThird = (kGrowlW - 16.0f) / 3.0f;
+
+constexpr std::array<DropDef, 6> kCCDropDefs = {{
+    { kParamCCCutoff,  "CC Cutoff",  "cc_cutoff",  DropKind::CcNumber, {kCCX,  96.0f, kCCW, 22.0f} },
+    { kParamCCScream,  "CC Scream",  "cc_scream",  DropKind::CcNumber, {kCCX, 144.0f, kCCW, 22.0f} },
+    { kParamCCChannel, "CC Channel", "cc_channel", DropKind::Channel,  {kCCX, 192.0f, kCCW, 22.0f} },
+    { kParamRate,      "Talk speed", nullptr,  DropKind::Rate,    {kGrowlX, 212.0f, kThird, 22.0f} },
+    { kParamShape,     "Movement",   nullptr,  DropKind::Shape,   {kGrowlX + kThird + 8.0f, 212.0f, kThird, 22.0f} },
+    { kParamPerNote,   "Starts",     nullptr,  DropKind::Restart, {kGrowlX + 2.0f * (kThird + 8.0f), 212.0f, kThird, 22.0f} },
 }};
 
 struct Accent {
@@ -88,6 +122,7 @@ struct Accent {
 // cold steel for CC routing plumbing.
 constexpr Accent kMainAccent {176, 88, 62};
 constexpr Accent kCcAccent {92, 140, 156};
+constexpr Accent kGrowlAccent {150, 62, 92};  // raw throat
 
 constexpr int kCreamR = 250;
 constexpr int kCreamG = 248;
@@ -118,6 +153,10 @@ constexpr int kCreamB = 242;
     char buf[32];
     if (def.index == kParamInputGain || def.index == kParamOutputGain)
         std::snprintf(buf, sizeof(buf), "%+.1f dB", v);
+    else if (def.index == kParamGrowl && v <= 0.0f)
+        std::snprintf(buf, sizeof(buf), "off: scream filter only");
+    else if (def.index == kParamSize)
+        std::snprintf(buf, sizeof(buf), "%+.1f st%s", v, v < -2.0f ? "  monster" : (v > 2.0f ? "  gremlin" : ""));
     else if (def.index == kParamMorph && std::fabs(v) < 0.5f)
         std::snprintf(buf, sizeof(buf), "off");
     else if (def.index == kParamMorph)
@@ -131,7 +170,10 @@ constexpr int kCreamB = 242;
 {
     switch (kind) {
     case DropKind::Channel:  return 16;
-    case DropKind::CcNumber: return 129;
+    case DropKind::CcNumber: return 128;
+    case DropKind::Rate:     return downspout::skream::kGrowlRateCount;
+    case DropKind::Shape:    return downspout::skream::kGrowlShapeCount;
+    case DropKind::Restart:  return 2;
     }
     return 0;
 }
@@ -151,6 +193,15 @@ void dropItemText(DropKind kind, int item, char* buf, std::size_t size)
             std::snprintf(buf, size, "CC %d", item);
         }
         break;
+    case DropKind::Rate:
+        std::snprintf(buf, size, "%s", downspout::skream::kGrowlRateNames[static_cast<std::size_t>(item)]);
+        break;
+    case DropKind::Shape:
+        std::snprintf(buf, size, "%s", downspout::skream::kGrowlShapeNames[static_cast<std::size_t>(item)]);
+        break;
+    case DropKind::Restart:
+        std::snprintf(buf, size, "%s", item == 1 ? "Each note" : "Song beat");
+        break;
     }
 }
 
@@ -158,28 +209,19 @@ void dropItemText(DropKind kind, int item, char* buf, std::size_t size)
 {
     switch (kind) {
     case DropKind::Channel:  return std::clamp(static_cast<int>(std::lround(value)) - 1, 0, 15);
-    case DropKind::CcNumber: return std::clamp(static_cast<int>(std::lround(value)), 0, 127);
+    default: return std::clamp(static_cast<int>(std::lround(value)), 0, dropItemCount(kind) - 1);
     }
-    return 0;
 }
 
 [[nodiscard]] float dropItemValue(DropKind kind, int item) noexcept
 {
     switch (kind) {
     case DropKind::Channel:  return static_cast<float>(item + 1);
-    case DropKind::CcNumber: return static_cast<float>(item);
+    default: return static_cast<float>(item);
     }
-    return 0.0f;
 }
 
 constexpr float kPad      = 16.0f;
-constexpr float kDivX     = 470.0f;
-constexpr float kMainX    = kPad;
-constexpr float kCCX      = kDivX + 12.0f;
-constexpr float kSlidersY = 76.0f;
-
-constexpr float kSliderH = 52.0f;
-constexpr float kDropH   = 48.0f;
 
 constexpr float kItemH       = 20.0f;
 constexpr int   kMaxRows     = 10;
@@ -193,17 +235,11 @@ public:
     SkreemUI()
         : UI(DISTRHO_UI_DEFAULT_WIDTH, DISTRHO_UI_DEFAULT_HEIGHT)
     {
-        values_[kParamInputGain]  = 0.0f;
-        values_[kParamCutoff]     = 85.0f;
-        values_[kParamScream]     = 46.5f;
-        values_[kParamResonance]  = 100.0f;
-        values_[kParamMix]        = 100.0f;
-        values_[kParamOutputGain] = -6.0f;
-        values_[kParamTrack]      = 0.0f;
-        values_[kParamCCCutoff]   = 1.0f;
-        values_[kParamCCScream]   = 2.0f;
-        values_[kParamCCChannel]  = 1.0f;
-        values_[kParamMorph]      = 0.0f;
+        loadValues(downspout::skream::Parameters {});
+        const downspout::skream::Parameters d;
+        values_[kParamCCCutoff]  = d.ccCutoff;
+        values_[kParamCCScream]  = d.ccScream;
+        values_[kParamCCChannel] = d.ccChannel;
 
        #ifdef DGL_NO_SHARED_RESOURCES
         createFontFromFile("sans", "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf");
@@ -213,16 +249,22 @@ public:
     }
 
 protected:
-    void parameterChanged(uint32_t /*index*/, float /*value*/) override
+    void parameterChanged(uint32_t index, float value) override
     {
-        // Values arrive via stateChanged; ignore host automation replay.
+        // The filter controls and Growl arrive via stateChanged; ignore host automation replay of those.
+        if (index < kParamFrom || index >= kParameterCount) return;
+        values_[index] = value;
+        repaint();
     }
 
     void stateChanged(const char* key, const char* value) override
     {
         if (!value) return;
         const float f = static_cast<float>(std::atof(value));
-        if      (std::strcmp(key, "input_gain")  == 0) { values_[kParamInputGain]  = f; }
+        if      (std::strcmp(key, "input_gain")  == 0) {
+            values_[kParamInputGain] = f;
+            if (std::strstr(value, " v2") == nullptr) values_[kParamGrowl] = 0.0f;  // a project from before the growl stage
+        }
         else if (std::strcmp(key, "cutoff")      == 0) { values_[kParamCutoff]     = f; }
         else if (std::strcmp(key, "scream")      == 0) { values_[kParamScream]     = f; }
         else if (std::strcmp(key, "resonance")   == 0) { values_[kParamResonance]  = f; }
@@ -233,6 +275,7 @@ protected:
         else if (std::strcmp(key, "cc_scream")   == 0) { values_[kParamCCScream]   = f; }
         else if (std::strcmp(key, "cc_channel")  == 0) { values_[kParamCCChannel]  = f; }
         else if (std::strcmp(key, "morph")       == 0) { values_[kParamMorph]      = f; }
+        else if (std::strcmp(key, "growl")       == 0) { values_[kParamGrowl]      = f; }
         repaint();
     }
 
@@ -245,7 +288,8 @@ protected:
         drawHeader(W);
         drawDivider(H);
         drawMainColumn();
-        drawCCColumn(W);
+        drawMouth();
+        drawDropDowns();
         drawFooterNote();
         if (presetOpen_ || ccOpen_ >= 0)
             drawPopup(W, H);
@@ -259,6 +303,7 @@ protected:
         const float W  = static_cast<float>(getWidth());
         if (!ev.press) {
             dragSlider_ = -1;
+            dragMouth_ = -1;
             return false;
         }
 
@@ -298,10 +343,15 @@ protected:
                     if (mainTrack(s).contains(mx, my))
                         return true;  // swallow: no drag on the closing click
                 }
+                repaint();
                 return false;
             }
         }
 
+        if (kMouth.contains(mx, my)) {
+            startMouthDrag(mx);
+            return true;
+        }
         for (int s = 0; s < static_cast<int>(kMainSliders.size()); ++s) {
             if (mainTrack(s).contains(mx, my)) {
                 dragSlider_ = s;
@@ -320,6 +370,7 @@ protected:
     {
         const float mx = static_cast<float>(ev.pos.getX());
         const float my = static_cast<float>(ev.pos.getY());
+        if (dragMouth_ >= 0) { moveMouth(mx); return true; }
         if (dragSlider_ >= 0) { updateSlider(dragSlider_, mx); return true; }
         if (popupOpen()) {
             const Rect popup = popupRect(static_cast<float>(getWidth()),
@@ -366,6 +417,7 @@ private:
     int  dropScroll_ = 0;
     int  popupHover_ = -1;
     int  dragSlider_ = -1;
+    int  dragMouth_ = -1;  // kParamFrom or kParamTo
 
     [[nodiscard]] bool popupOpen() const noexcept { return presetOpen_ || ccOpen_ >= 0; }
 
@@ -378,15 +430,13 @@ private:
 
     [[nodiscard]] Rect mainTrack(int s) const noexcept
     {
-        const float trackW = kDivX - kMainX - kPad;
-        return { kMainX, kSlidersY + s * kSliderH + 22.0f, trackW, 14.0f };
+        const SliderDef& def = kMainSliders[static_cast<std::size_t>(s)];
+        return { def.x, def.y, def.w, 14.0f };
     }
 
     [[nodiscard]] Rect ccDropBox(int d) const noexcept
     {
-        const float W      = static_cast<float>(getWidth());
-        const float trackW = W - kCCX - kPad;
-        return { kCCX, kSlidersY + d * kDropH + 20.0f, trackW, 22.0f };
+        return kCCDropDefs[static_cast<std::size_t>(d)].box;
     }
 
     [[nodiscard]] int dropHeaderAt(float mx, float my) const noexcept
@@ -404,9 +454,14 @@ private:
 
     void commitParam(uint32_t index, const char* key, float v)
     {
-        char buf[32];
-        std::snprintf(buf, sizeof(buf), "%.6g", v);
-        setState(key, buf);
+        if (key == nullptr) {
+            setParameterValue(index, v);
+        } else {
+            // " v2" marks Input Gain as written by a version that has the growl stage (see SkreemPlugin.cpp).
+            char buf[32];
+            std::snprintf(buf, sizeof(buf), index == kParamInputGain ? "%.6g v2" : "%.6g", v);
+            setState(key, buf);
+        }
         values_[index] = v;
         repaint();
     }
@@ -447,18 +502,35 @@ private:
 
     void loadPreset(int i)
     {
-        using namespace downspout::skream;
         currentPreset_ = i;
-        const Parameters& p = kPresets[i].params;
+        loadValues(downspout::skream::kPresets[i].params);
+        for (const SliderDef& def : kMainSliders)
+            commitParam(def.index, def.stateKey, values_[def.index]);
+        for (const uint32_t index : {kParamFrom, kParamTo, kParamRate, kParamShape, kParamPerNote})
+            commitParam(index, nullptr, values_[index]);
+    }
 
-        commitParam(kParamInputGain,  "input_gain",  p.inputGain);
-        commitParam(kParamCutoff,     "cutoff",      p.cutoff);
-        commitParam(kParamScream,     "scream",      p.scream);
-        commitParam(kParamResonance,  "resonance",   p.resonance);
-        commitParam(kParamMix,        "mix",         p.mix);
-        commitParam(kParamOutputGain, "output_gain", p.outputGain);
-        commitParam(kParamTrack,      "track",       p.track);
-        commitParam(kParamMorph,      "morph",       p.morph);
+    // Everything a preset covers (CC routing is left alone).
+    void loadValues(const downspout::skream::Parameters& p)
+    {
+        values_[kParamInputGain]  = p.inputGain;
+        values_[kParamCutoff]     = p.cutoff;
+        values_[kParamScream]     = p.scream;
+        values_[kParamResonance]  = p.resonance;
+        values_[kParamMix]        = p.mix;
+        values_[kParamOutputGain] = p.outputGain;
+        values_[kParamTrack]      = p.track;
+        values_[kParamMorph]      = p.morph;
+        values_[kParamGrowl]      = p.growl;
+        values_[kParamFrom]       = p.voice.from;
+        values_[kParamTo]         = p.voice.to;
+        values_[kParamRate]       = static_cast<float>(p.voice.rate);
+        values_[kParamShape]      = static_cast<float>(p.voice.shape);
+        values_[kParamPerNote]    = p.voice.perNote ? 1.0f : 0.0f;
+        values_[kParamThroat]     = p.voice.throat;
+        values_[kParamSmash]      = p.voice.smash;
+        values_[kParamSize]       = p.voice.size;
+        values_[kParamSub]        = p.voice.sub;
     }
 
     [[nodiscard]] bool dropScrollable() const noexcept
@@ -563,7 +635,7 @@ private:
         fontSize(11.0f);
         textAlign(ALIGN_LEFT | ALIGN_MIDDLE);
         fc(t.textDim);
-        text(kPad + 125.0f, 27.0f, "scream filter  |  MIDI CC via Drift", nullptr);
+        text(kPad + 125.0f, 27.0f, DOWNSPOUT_PLUGIN_VERSION_STRING "  dubstep growl: scream filter, then a talking mouth", nullptr);
 
         beginPath();
         sc(t.controlTrack);
@@ -573,8 +645,9 @@ private:
         stroke();
         closePath();
 
-        drawColumnStrip(kMainX, kDivX - kMainX - kPad, "PARAMETERS", kMainAccent);
-        drawColumnStrip(kCCX, W - kCCX - kPad, "DRIFT CC ROUTING", kCcAccent);
+        drawColumnStrip(kGrowlX, kGrowlW, "GROWL", kGrowlAccent);
+        drawColumnStrip(kFilterX, kFilterW, "SCREAM FILTER (feeds the growl)", kMainAccent);
+        drawColumnStrip(kCCX, kCCW, "DRIFT CC ROUTING", kCcAccent);
 
         drawPresetButton(W);
 
@@ -638,8 +711,10 @@ private:
         beginPath();
         sc(t.panel);
         strokeWidth(1.0f);
-        moveTo(kDivX, 58.0f);
-        lineTo(kDivX, H);
+        for (const float x : {426.0f, 790.0f}) {
+            moveTo(x, 58.0f);
+            lineTo(x, H);
+        }
         stroke();
         closePath();
     }
@@ -647,12 +722,12 @@ private:
     void drawMainColumn()
     {
         const auto& t = theme();
-        const float trackW = kDivX - kMainX - kPad;
 
         for (int s = 0; s < static_cast<int>(kMainSliders.size()); ++s) {
             const SliderDef& def = kMainSliders[static_cast<std::size_t>(s)];
             const Rect tr        = mainTrack(s);
-            drawLabelValue(kMainX, tr.y - 18.0f, trackW, def.label,
+            const Accent& accent  = def.x == kGrowlX ? kGrowlAccent : kMainAccent;
+            drawLabelValue(tr.x, tr.y - 18.0f, tr.w, def.label,
                            formatSliderValue(def, values_[def.index]).c_str());
             const float norm = clampf((values_[def.index] - def.min) / (def.max - def.min), 0.0f, 1.0f);
             beginPath();
@@ -660,7 +735,7 @@ private:
             fc(t.controlTrack);
             fill();
             closePath();
-            if (def.index == kParamMorph) {
+            if (def.min == -def.max && def.index != kParamInputGain) {
                 // Bipolar: the fill grows from the centre, a tick marks 0 (off).
                 const float mid = tr.x + tr.w * 0.5f;
                 const float end = tr.x + tr.w * norm;
@@ -669,7 +744,7 @@ private:
                 if (w0 > 0.5f) {
                     beginPath();
                     roundedRect(x0, tr.y, w0, tr.h, 4.0f);
-                    fillColor(kMainAccent.r, kMainAccent.g, kMainAccent.b, 255);
+                    fillColor(accent.r, accent.g, accent.b, 255);
                     fill();
                     closePath();
                 }
@@ -681,7 +756,7 @@ private:
             } else if (norm > 0.0f) {
                 beginPath();
                 roundedRect(tr.x, tr.y, std::max(tr.h, tr.w * norm), tr.h, 7.0f);
-                fillColor(kMainAccent.r, kMainAccent.g, kMainAccent.b, 255);
+                fillColor(accent.r, accent.g, accent.b, 255);
                 fill();
                 closePath();
             }
@@ -702,37 +777,99 @@ private:
         text(x + w, y, value, nullptr);
     }
 
-    void drawCCColumn(float W)
+    void drawDropDowns()
     {
         const auto& t = theme();
-        const float trackW = W - kCCX - kPad;
-
-        for (int d = 0; d < static_cast<int>(kCCDropDefs.size()); ++d) {
-            const DropDef& def = kCCDropDefs[static_cast<std::size_t>(d)];
-            const Rect box = ccDropBox(d);
+        for (const DropDef& def : kCCDropDefs) {
             char current[32];
-            dropItemText(def.kind, dropCurrentItem(def.kind, values_[def.index]),
-                         current, sizeof(current));
-            const bool isOff = def.kind == DropKind::CcNumber
-                && static_cast<int>(std::lround(values_[def.index])) == 0;
+            dropItemText(def.kind, dropCurrentItem(def.kind, values_[def.index]), current, sizeof(current));
             fontSize(12.0f);
             textAlign(ALIGN_LEFT | ALIGN_TOP);
             fc(t.textDim);
-            text(kCCX, box.y - 16.0f, def.label, nullptr);
-            fontSize(11.0f);
-            textAlign(ALIGN_RIGHT | ALIGN_TOP);
-            fc(isOff ? t.textDisabled : t.textPrimary);
-            text(kCCX + trackW, box.y - 16.0f, current, nullptr);
-            drawDropBox(box, current);
+            text(def.box.x, def.box.y - 16.0f, def.label, nullptr);
+            drawDropBox(def.box, current);
         }
+        hints(kCCX, 226.0f, {"Route Drift MIDI out \xe2\x86\x92 Skream MIDI in.", "off disables the override for that control.",
+                             "Defaults: 1 = Cutoff, 2 = Scream.", "Any MIDI note also restarts Each note movement."});
+    }
 
-        const float hintY = kSlidersY + kCCDropDefs.size() * kDropH + 8.0f;
-        fontSize(9.5f);
+    void hints(float x, float y, std::initializer_list<const char*> lines)
+    {
+        fontSize(10.0f);
         textAlign(ALIGN_LEFT | ALIGN_TOP);
-        fc(t.textDisabled);
-        text(kCCX, hintY, "Route Drift MIDI out \xe2\x86\x92 Skream MIDI in.", nullptr);
-        text(kCCX, hintY + 14.0f, "off disables the override for that control.", nullptr);
-        text(kCCX, hintY + 38.0f, "Defaults: 1=Cutoff  2=Scream.", nullptr);
+        fc(theme().textDim);
+        for (const char* line : lines) {
+            text(x, y, line, nullptr);
+            y += 14.0f;
+        }
+    }
+
+    [[nodiscard]] static float mouthX(float position) noexcept
+    {
+        return kMouth.x + 16.0f + (kMouth.w - 32.0f) * clampf(position * 0.01f, 0.0f, 1.0f);
+    }
+
+    // The mouth: five vowels left to right, the two ends of the movement as handles, the live position as a line.
+    void drawMouth()
+    {
+        const auto& t = theme();
+        fontSize(12.0f);
+        textAlign(ALIGN_LEFT | ALIGN_TOP);
+        fc(t.textDim);
+        text(kMouth.x, kMouth.y - 18.0f, "Mouth moves between", nullptr);
+        static constexpr const char* kVowels[] = {"OO", "OH", "AH", "EH", "EE"};
+        const auto vowel = [](float p) { return kVowels[std::clamp(static_cast<int>(std::lround(p / 25.0f)), 0, 4)]; };
+        char buf[40];
+        std::snprintf(buf, sizeof(buf), "%s \xe2\x86\x92 %s", vowel(values_[kParamFrom]), vowel(values_[kParamTo]));
+        fontSize(11.0f);
+        textAlign(ALIGN_RIGHT | ALIGN_TOP);
+        fc(t.textPrimary);
+        text(kMouth.x + kMouth.w, kMouth.y - 18.0f, buf, nullptr);
+
+        beginPath();
+        roundedRect(kMouth.x, kMouth.y, kMouth.w, kMouth.h, 7.0f);
+        fc(t.controlTrack);
+        fill();
+        const float a = mouthX(values_[kParamFrom]), b = mouthX(values_[kParamTo]);
+        beginPath();
+        roundedRect(std::min(a, b) - 9.0f, kMouth.y + 3.0f, std::fabs(b - a) + 18.0f, kMouth.h - 6.0f, 6.0f);
+        fillColor(kGrowlAccent.r, kGrowlAccent.g, kGrowlAccent.b, 255);
+        fill();
+        fontSize(11.0f);
+        textAlign(ALIGN_CENTER | ALIGN_MIDDLE);
+        fillColor(kCreamR, kCreamG, kCreamB, 200);
+        for (int v = 0; v < 5; ++v)
+            text(mouthX(25.0f * static_cast<float>(v)), kMouth.y + 10.0f, kVowels[v], nullptr);
+        const float cy = kMouth.y + 24.0f;
+        beginPath();
+        circle(a, cy, 5.0f);
+        strokeColor(kCreamR, kCreamG, kCreamB, 255);
+        strokeWidth(2.0f);
+        stroke();
+        beginPath();
+        circle(b, cy, 6.0f);
+        fillColor(kCreamR, kCreamG, kCreamB, 255);
+        fill();
+        if (values_[kParamGrowl] > 0.0f) {
+            beginPath();
+            rect(mouthX(values_[kParamMouth]) - 1.0f, kMouth.y, 2.0f, kMouth.h);
+            fillColor(255, 214, 90, 255);
+            fill();
+        }
+    }
+
+    void startMouthDrag(float mx)
+    {
+        const float a = mouthX(values_[kParamFrom]), b = mouthX(values_[kParamTo]);
+        const float da = std::fabs(mx - a), db = std::fabs(mx - b);
+        dragMouth_ = static_cast<int>(da < db ? kParamFrom : kParamTo);
+        moveMouth(mx);
+    }
+
+    void moveMouth(float mx)
+    {
+        commitParam(static_cast<uint32_t>(dragMouth_), nullptr,
+                    clampf((mx - kMouth.x - 16.0f) / (kMouth.w - 32.0f), 0.0f, 1.0f) * 100.0f);
     }
 
     void drawDropBox(const Rect& box, const char* current)
@@ -762,14 +899,12 @@ private:
 
     void drawFooterNote()
     {
-        const auto& t = theme();
-        const float y = kSlidersY + kMainSliders.size() * kSliderH + 12.0f;
-        fontSize(9.5f);
-        textAlign(ALIGN_LEFT | ALIGN_TOP);
-        fc(t.textDisabled);
-        text(kMainX, y, "Scream is HP feedback cutoff \xc2\xb7 Track locks harmonics.", nullptr);
-        text(kMainX, y + 14.0f, "Cut before compressors \xc2\xb7 mind the resonance.", nullptr);
-        text(kMainX, y + 28.0f, "Morph +: low-pass turns high-pass as Cutoff rises \xc2\xb7 \xe2\x88\x92: the reverse.", nullptr);
+        hints(kGrowlX, 452.0f, {"Open ring: where a movement starts. Filled dot: where it goes. Yellow: the mouth now.",
+                                "Feed it single bass notes; saws growl hardest.",
+                                "Throat above 50% adds a rattle an octave down.",
+                                "Smash squeezes body and edge to one loud, dense level."});
+        hints(kFilterX, 500.0f, {"Scream is the feedback high-pass. Track locks harmonics.",
+                                 "Morph +: low-pass turns high-pass as Cutoff rises; \xe2\x88\x92: reverse."});
     }
 
     void drawPopup(float W, float H)
@@ -778,7 +913,7 @@ private:
         const Rect popup = popupRect(W, H);
         const int rows = popupRows();
         const int cols = popupCols();
-        const Accent& accent = presetOpen_ ? kMainAccent : kCcAccent;
+        const Accent& accent = presetOpen_ || openDef().box.x < kFilterX ? kGrowlAccent : kCcAccent;
 
         beginPath();
         fillColor(0, 0, 0, 110);

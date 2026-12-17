@@ -1,5 +1,6 @@
 #include "drumgen_automaton.hpp"
 #include "drumgen_conductor_scene.hpp"
+#include "drumgen_edit.hpp"
 #include "drumgen_engine.hpp"
 #include "drumgen_grid.hpp"
 #include "drumgen_randomise.hpp"
@@ -1760,6 +1761,188 @@ void testActionCountersRetriggerNotesAndFill() {
     assert(clampControls(wild).actionNew == 1048576);
 }
 
+void testGridEditEncoding() {
+    for (int lane = 0; lane < kLaneCount; ++lane) {
+        for (const int start : {0, 1, 63, kMaxPatternSteps - 1}) {
+            for (const int length : {1, 2, kMaxPatternSteps}) {
+                for (const bool on : {false, true}) {
+                    int value = 0;
+                    for (int press = 0; press < 10; ++press) {
+                        const int next = edit::encode({lane, start, length, on}, value);
+                        assert(next != value && "a repeated edit must still change the parameter");
+                        value = next;
+                        assert(value > 0 && value <= edit::kMaxValue);
+                        // The trip through the host: a float, normalised to a double and back.
+                        const double normalised = static_cast<double>(static_cast<float>(value)) / edit::kMaxValue;
+                        const int back = static_cast<int>(std::lround(static_cast<float>(normalised * edit::kMaxValue)));
+                        edit::Span span;
+                        assert(back == value && edit::decode(back, span));
+                        assert(span.lane == lane && span.start == start && span.length == length && span.on == on);
+                    }
+                }
+            }
+        }
+    }
+    edit::Span span;
+    assert(!edit::decode(0, span));
+    assert(!edit::decode(-1, span));
+    assert(!edit::decode(edit::kMaxValue + 1, span));
+    assert(!edit::decode(edit::encode({kLaneCount, 0, 1, true}, 0), span));
+}
+
+// Applies one edit the way the wrapper does: a changed slot value, then a block.
+void sendGridEdit(EngineState& state, Controls& controls, const std::size_t slot, const edit::Span& span) {
+    controls.gridEdits[slot] = edit::encode(span, controls.gridEdits[slot]);
+    (void)processBlock(state, controls, TransportSnapshot {}, 64, 48000.0);
+}
+
+int notesOnStep(EngineState state, const Controls& controls, const int step, const int note) {
+    const auto result = processBlock(state, controls, makePlayingTransport(step / 4.0), 64, 48000.0);
+    int count = 0;
+    for (int i = 0; i < result.eventCount; ++i)
+        count += result.events[i].type == MidiEventType::noteOn && result.events[i].data1 == note ? 1 : 0;
+    return count;
+}
+
+void testGridEditIsHeardAndSilenced() {
+    Controls controls = clampControls(Controls {});
+    EngineState state;
+    activate(state, controls);
+    const PatternState original = state.pattern;
+
+    for (int lane = 0; lane < kLaneCount; ++lane) {
+        for (const int step : {0, 5, 15}) {
+            const int note = state.pattern.lanes[lane].midiNote;
+            const bool was = original.lanes[lane].steps[step].velocity > 0;
+            assert(notesOnStep(state, controls, step, note) == (was ? 1 : 0));
+            sendGridEdit(state, controls, 0, {lane, step, 1, !was});
+            assert(notesOnStep(state, controls, step, note) == (was ? 0 : 1));
+            sendGridEdit(state, controls, 0, {lane, step, 1, was});
+            assert(notesOnStep(state, controls, step, note) == (was ? 1 : 0));
+        }
+    }
+    // Every other cell is as it was.
+    for (int lane = 0; lane < kLaneCount; ++lane)
+        for (int step = 0; step < original.totalSteps; ++step)
+            if (step != 0 && step != 5 && step != 15)
+                assert(equalStep(state.pattern.lanes[lane].steps[step], original.lanes[lane].steps[step]));
+
+    // A run past the end stops at the last step.
+    sendGridEdit(state, controls, 0, {0, state.pattern.totalSteps - 2, kMaxPatternSteps, true});
+    assert(hasHit(state.pattern, LaneId::kick, state.pattern.totalSteps - 1));
+    assert(state.pattern.lanes[0].steps[state.pattern.totalSteps].velocity == 0);
+}
+
+void testGridEditsInOneBlock() {
+    Controls controls = clampControls(Controls {});
+    EngineState state;
+    activate(state, controls);
+    // One edit per slot, all before the next block; made while inactive, so activate() must not swallow them.
+    for (int slot = 0; slot < kGridEditSlots; ++slot)
+        controls.gridEdits[static_cast<std::size_t>(slot)] = edit::encode({static_cast<int>(LaneId::cowbell), slot * 2, 2, true}, 0);
+    activate(state, controls);
+    (void)processBlock(state, controls, TransportSnapshot {}, 64, 48000.0);
+    for (int step = 0; step < 2 * kGridEditSlots; ++step)
+        assert(hasHit(state.pattern, LaneId::cowbell, step));
+}
+
+void testGridEditsSurviveRefits() {
+    Controls controls = clampControls(Controls {});
+    EngineState state;
+    activate(state, controls);
+    const int kick = static_cast<int>(LaneId::kick);
+    const int cowbell = static_cast<int>(LaneId::cowbell);
+    const int secondBar = state.pattern.stepsPerBar;
+    assert(hasHit(state.pattern, LaneId::kick, 0));
+    sendGridEdit(state, controls, 0, {kick, 0, 1, false});
+    sendGridEdit(state, controls, 1, {cowbell, 3, 1, true});
+    sendGridEdit(state, controls, 2, {cowbell, secondBar + 3, 1, true});
+    const PatternState edited = state.pattern;
+    const auto editsHold = [&] {
+        return !hasHit(state.pattern, LaneId::kick, 0) && hasHit(state.pattern, LaneId::cowbell, 3) &&
+            hasHit(state.pattern, LaneId::cowbell, secondBar + 3);
+    };
+    const auto block = [&] { (void)processBlock(state, controls, TransportSnapshot {}, 64, 48000.0); };
+    assert(editsHold());
+
+    // Moving a mix control and back keeps the edits, and gives the same beat.
+    controls.auxAmt = 0.0f;
+    controls.hatAmt = 0.2f;
+    block();
+    assert(editsHold());
+    assert(patternsDiffer(state.pattern, edited));
+    controls.auxAmt = Controls {}.auxAmt;
+    controls.hatAmt = Controls {}.hatAmt;
+    block();
+    assert(!patternsDiffer(state.pattern, edited));
+
+    // Mutate redraws one bar; the edits in the other stay, even where the amounts would thin them.
+    PatternState before = state.pattern;
+    refreshBar(state.pattern, controls, state.pattern.meter, 1);
+    assert(!hasHit(state.pattern, LaneId::kick, 0) && hasHit(state.pattern, LaneId::cowbell, 3));
+    state.pattern = before;
+
+    // They are saved with the pattern.
+    const auto restored = deserializePatternState(serializePatternState(state.pattern));
+    assert(restored.has_value());
+    state.pattern = *restored;
+    controls.density = 0.4f;
+    block();
+    assert(editsHold());
+
+    // A new beat drops them: no cell is marked as edited after New, or a genre, seed or step-grid change.
+    const EngineState keep = state;
+    const auto editedCells = [&] {
+        int count = 0;
+        for (const auto& lane : state.pattern.lanes)
+            for (const auto& cell : lane.steps)
+                count += (cell.flags & kStepFlagEdited) != 0 ? 1 : 0;
+        return count;
+    };
+    assert(editedCells() == 3);
+    const Controls base = controls;
+    for (int change = 0; change < 4; ++change) {
+        state = keep;
+        controls = base;
+        switch (change) {
+        case 0: ++controls.actionNew; break;
+        case 1: controls.genre = GenreId::electro; break;
+        case 2: ++controls.seed; break;
+        default: controls.resolution = ResolutionId::eighth; break;
+        }
+        block();
+        assert(editedCells() == 0);
+    }
+}
+
+void testGridEditsAreNotReplayed() {
+    Controls controls = clampControls(Controls {});
+    EngineState state;
+    activate(state, controls);
+    sendGridEdit(state, controls, 0, {static_cast<int>(LaneId::clave), 7, 1, true});
+    ++controls.actionNew;
+    (void)processBlock(state, controls, TransportSnapshot {}, 64, 48000.0);
+    sendGridEdit(state, controls, 1, {static_cast<int>(LaneId::clave), 7, 1, false});
+
+    // Reopening a project: the saved slots are already applied, in whichever order the host starts things.
+    const auto saved = deserializeControls(serializeControls(controls));
+    assert(saved.has_value() && saved->gridEdits == controls.gridEdits);
+    EngineState reopened;
+    reopened.controls = *saved;
+    reopened.previousControls = *saved;
+    reopened.pattern = state.pattern;
+    reopened.patternValid = true;
+    activate(reopened, *saved);
+    (void)processBlock(reopened, *saved, TransportSnapshot {}, 64, 48000.0);
+    assert(!patternsDiffer(reopened.pattern, state.pattern));
+    assert(!hasHit(reopened.pattern, LaneId::clave, 7));
+
+    // Projects saved before grid editing have no such line.
+    assert(serializeControls(Controls {}).find("gridEdits") == std::string::npos);
+    assert(deserializeControls(serializeControls(Controls {}))->gridEdits == Controls {}.gridEdits);
+    assert(!deserializeControls("gridEdits=1,2").has_value());
+}
+
 }  // namespace
 
 int main() {
@@ -1813,6 +1996,11 @@ int main() {
     testGridRoundTrip();
     testRandomiseKeepsSessionSettings();
     testVoiceLinks();
+    testGridEditEncoding();
+    testGridEditIsHeardAndSilenced();
+    testGridEditsInOneBlock();
+    testGridEditsSurviveRefits();
+    testGridEditsAreNotReplayed();
 
     // Template library
     {

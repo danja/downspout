@@ -41,6 +41,11 @@ Resource behavior:
 - Enabling a mute resets the selected voice so it does not continue advancing an envelope while inaudible.
 - Master bus processing remains shared and always runs, preserving the LV2 bus character and reverb behavior.
 
+v0.3 (solo):
+
+- 11 solo parameters appended after the v0.2 controls. The engine combines mute and solo into one "silenced"
+  state per instrument, which drives triggering, processing and the reset on falling silent.
+
 v0.2 (eight controls per voice):
 
 - 50 controls appended after the Trig outputs; they leave the v0.1 sound unchanged at their defaults. Details in

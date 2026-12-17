@@ -228,6 +228,8 @@ Parameters clampParameters(const Parameters& p) noexcept
     out.ccScream   = safe(p.ccScream,    0.0f, 127.0f,   0.0f);
     out.ccChannel  = safe(p.ccChannel,   1.0f,  16.0f,   1.0f);
     out.morph      = safe(p.morph,    -100.0f, 100.0f,   0.0f);
+    out.growl      = safe(p.growl,        0.0f, 100.0f, 100.0f);
+    out.voice      = clampGrowl(p.voice);
     return out;
 }
 
@@ -237,7 +239,8 @@ void processBlock(EngineState&      state,
                   double            sampleRate,
                   const AudioBlock& audio,
                   float             effectiveCutoff,
-                  float             effectiveScream) noexcept
+                  float             effectiveScream,
+                  const GrowlClock& clock) noexcept
 {
     const float inGain  = dbToGain(params.inputGain);
     const float outGain = dbToGain(params.outputGain);
@@ -295,11 +298,22 @@ void processBlock(EngineState&      state,
     const float expAtk = compressorTC(1.0);
     const float expRel = compressorTC(sampleRate * 0.001);
 
-    for (int ch = 0; ch < 2; ++ch) {
+    const bool growling = params.growl > 0.0f;
+    if (growling && !state.growling)
+        state.growl = GrowlState{};
+    state.growling = growling;
+    const double quartersPerFrame = clock.bpm / (60.0 * sampleRate);
+
+    // Inputs may share memory with outputs, so each chunk keeps its own copy of both.
+    for (uint32_t start = 0; start < frames; start += kGrowlChunk) {
+      const uint32_t count = std::min<uint32_t>(kGrowlChunk, frames - start);
+      float dryIn[2][kGrowlChunk], filtered[2][kGrowlChunk];
+      for (int ch = 0; ch < 2; ++ch) {
         auto& cs = state.channels[static_cast<std::size_t>(ch)];
 
-        for (uint32_t i = 0; i < frames; ++i) {
-            const float xDry = audio.inputs[ch][i];
+        for (uint32_t i = 0; i < count; ++i) {
+            const float xDry = audio.inputs[ch][start + i];
+            dryIn[ch][i] = xDry;
             const float x    = xDry * inGain;
 
             // Feedforward: (input + feedback) → tanh → LP
@@ -308,7 +322,7 @@ void processBlock(EngineState&      state,
             y = svfProcess(y, lpC, cs.lpState);
             if (y != y) y = 0.0f;  // NaN guard
 
-            audio.outputs[ch][i] = (wet * y + dry * xDry) * outGain;
+            filtered[ch][i] = y;
 
             // Feedback path: scale → [+ input coupling] → HP → tanh
             // Injecting a fraction of the post-gain input nudges the resonator toward
@@ -325,6 +339,18 @@ void processBlock(EngineState&      state,
             cs.fbYn1 = (redDb < -140.0f) ? 0.0f : feed * dbToGain(redDb);
         }
 
+      }
+
+      if (growling)
+        processGrowl(state.growl, params.voice, params.growl * 0.01f, clock, clock.quarters + start * quartersPerFrame,
+                     {dryIn[0], dryIn[1]}, {filtered[0], filtered[1]}, count, sampleRate);
+
+      for (int ch = 0; ch < 2; ++ch)
+        for (uint32_t i = 0; i < count; ++i)
+            audio.outputs[ch][start + i] = (wet * filtered[ch][i] + dry * dryIn[ch][i]) * outGain;
+    }
+
+    for (auto& cs : state.channels) {
         // Round subnormals to zero
         auto flush = [](float& v) noexcept { if (std::abs(v) < 1.0e-8f) v = 0.0f; };
         flush(cs.lpState[0]); flush(cs.lpState[1]);

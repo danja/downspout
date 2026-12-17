@@ -46,12 +46,23 @@ std::string serializeParameters(const Parameters& p)
            "cc_cutoff="   + std::to_string(p.ccCutoff)    + "\n"
            "cc_scream="   + std::to_string(p.ccScream)    + "\n"
            "cc_channel="  + std::to_string(p.ccChannel)   + "\n"
-           "morph="       + std::to_string(p.morph)       + "\n";
+           "morph="       + std::to_string(p.morph)       + "\n"
+           "growl="       + std::to_string(p.growl)       + "\n"
+           "from="        + std::to_string(p.voice.from)  + "\n"
+           "to="          + std::to_string(p.voice.to)    + "\n"
+           "rate="        + std::to_string(p.voice.rate)  + "\n"
+           "shape="       + std::to_string(p.voice.shape) + "\n"
+           "per_note="    + std::to_string(p.voice.perNote ? 1 : 0) + "\n"
+           "throat="      + std::to_string(p.voice.throat) + "\n"
+           "smash="       + std::to_string(p.voice.smash) + "\n"
+           "size="        + std::to_string(p.voice.size)  + "\n"
+           "sub="         + std::to_string(p.voice.sub)   + "\n";
 }
 
 std::optional<Parameters> deserializeParameters(const std::string& text)
 {
     Parameters p;
+    p.growl = 0.0f;  // text from before the growl stage is the plain scream filter
     for (const std::string_view line : split(text, '\n')) {
         if (line.empty()) continue;
         const std::size_t sep = line.find('=');
@@ -73,6 +84,16 @@ std::optional<Parameters> deserializeParameters(const std::string& text)
         else if (key == "cc_scream"   && parseFloat(value, v)) { p.ccScream   = v; }
         else if (key == "cc_channel"  && parseFloat(value, v)) { p.ccChannel  = v; }
         else if (key == "morph"       && parseFloat(value, v)) { p.morph      = v; }
+        else if (key == "growl"       && parseFloat(value, v)) { p.growl      = v; }
+        else if (key == "from"        && parseFloat(value, v)) { p.voice.from = v; }
+        else if (key == "to"          && parseFloat(value, v)) { p.voice.to   = v; }
+        else if (key == "rate"        && parseFloat(value, v)) { p.voice.rate = static_cast<int>(v); }
+        else if (key == "shape"       && parseFloat(value, v)) { p.voice.shape = static_cast<int>(v); }
+        else if (key == "per_note"    && parseFloat(value, v)) { p.voice.perNote = v >= 0.5f; }
+        else if (key == "throat"      && parseFloat(value, v)) { p.voice.throat = v; }
+        else if (key == "smash"       && parseFloat(value, v)) { p.voice.smash = v; }
+        else if (key == "size"        && parseFloat(value, v)) { p.voice.size = v; }
+        else if (key == "sub"         && parseFloat(value, v)) { p.voice.sub  = v; }
         else { continue; }  // unknown keys are ignored for forward compatibility
     }
     return clampParameters(p);

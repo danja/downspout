@@ -34,7 +34,10 @@ default it strips hits from the least important (16ths) to the most (the
 downbeat and backbeat), down to silence at 0. **New** draws a new beat,
 **Mutate** re-rolls one bar, **Fill** writes a fill and **Randomise** draws a
 new genre, mix and seed. The Pattern panel shows every drum's hits with a
-playhead, so a change is visible even when only MIDI out is connected. **Voice
+playhead, so a change is visible even when only MIDI out is connected. Click a
+cell to switch a hit on or off, or drag across several; your edits stay when you
+move a Mix control and are saved with the project, until you draw a new beat
+(**New**, or another genre, style, seed or step grid). **Voice
 links** (default Off) make a clap answer the snare, add a few claves in the
 kick's gaps and keep the open and closed hats apart.
 

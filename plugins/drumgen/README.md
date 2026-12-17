@@ -100,6 +100,25 @@ Current wrapper behavior note:
 - A step on a block edge plays once (at 174 bpm some steps were sent twice), and
   a seek forward or back plays the step it lands on.
 
+## Grid editing (v0.3)
+
+- Click a cell in the PATTERN grid to switch that hit on or off; drag to give
+  every cell crossed the same state. A new hit takes its lane's average
+  velocity. A template preview is not editable until it is loaded.
+- Edited cells carry `kStepFlagEdited` in the saved pattern. They survive
+  anything that re-fits the beat (Mix amounts, Density, Variation, Fill amount,
+  Bars, Kit, Voice Links), and Mutate, Fill or a partial Vary refresh in another
+  bar. They go when the beat is redrawn: New, Genre, Style, Seed, a step-grid or
+  meter change, a redrawn bar, or a full Vary redraw.
+- Edits reach the processor as eight appended integer parameters,
+  `grid_edit_1`..`grid_edit_8` (`include/drumgen_edit.hpp`): each value packs a
+  lane, a run of steps, on/off and a sequence number, and applies when it
+  changes. The panel rotates through the slots because a host passes on one
+  value per parameter and block. The applied values are saved with the controls,
+  so reopening a project does not repeat them.
+- With the Automaton on, its target lanes play the automaton's rows, which start
+  from the edited lane.
+
 ## Host compatibility
 
 The DPF/VST3 wrapper exposes a silent stereo output bus for compatibility with

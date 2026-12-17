@@ -1,5 +1,6 @@
 add_library(downspout_skream_core STATIC
     src/skream_engine.cpp
+    src/skream_growl.cpp
     src/skream_serialization.cpp
 )
 target_link_libraries(downspout_skream_core PUBLIC downspout-project-options)

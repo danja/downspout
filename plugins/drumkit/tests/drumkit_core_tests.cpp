@@ -64,6 +64,52 @@ void mutedKickDoesNotTrigger()
     assert(renderEnergy(engine, 512) > 0.01f);
 }
 
+// Every instrument: solo passes it and silences the rest, mute wins over solo, clearing solo restores all.
+void soloPassesOnlySoloedInstruments()
+{
+    namespace dk = downspout::drumkit;
+    const auto hit = [](dk::Engine& engine, const dk::InstrumentSpec& spec) {
+        engine.reset();
+        noteOn(engine, spec.midiNote);
+        return renderEnergy(engine, 2048);
+    };
+    for (const auto& soloed : dk::kInstrumentSpecs) {
+        dk::Engine engine {48000.0f};
+        engine.setInstrumentSoloed(soloed.id, true);
+        for (const auto& spec : dk::kInstrumentSpecs) {
+            const float energy = hit(engine, spec);
+            assert(spec.id == soloed.id ? energy > 0.01f : energy < 0.0001f);
+        }
+        engine.setInstrumentMuted(soloed.id, true);
+        assert(hit(engine, soloed) < 0.0001f);
+        engine.setInstrumentMuted(soloed.id, false);
+
+        // A second solo adds to the first.
+        const auto& other = dk::kInstrumentSpecs[(static_cast<std::size_t>(soloed.id) + 1) % dk::kInstrumentCount];
+        engine.setInstrumentSoloed(other.id, true);
+        assert(hit(engine, soloed) > 0.01f && hit(engine, other) > 0.01f);
+
+        engine.setInstrumentSoloed(soloed.id, false);
+        engine.setInstrumentSoloed(other.id, false);
+        for (const auto& spec : dk::kInstrumentSpecs)
+            assert(hit(engine, spec) > 0.01f);
+    }
+}
+
+// Soloing cuts a ringing voice at once, and it does not resume when the solo is cleared.
+void soloCutsRingingVoices()
+{
+    namespace dk = downspout::drumkit;
+    dk::Engine engine {48000.0f};
+    engine.setParameter(dk::kParamMasterReverb, 0.0f);
+    noteOn(engine, 51);
+    assert(renderEnergy(engine, 256) > 0.01f);
+    engine.setInstrumentSoloed(dk::InstrumentId::Kick, true);
+    (void)renderEnergy(engine, 9600);
+    engine.setInstrumentSoloed(dk::InstrumentId::Kick, false);
+    assert(renderEnergy(engine, 512) < 0.001f);
+}
+
 void kickTransientAddsAttackEnergy()
 {
     downspout::drumkit::Engine dry {48000.0f};
@@ -267,7 +313,8 @@ double relativeDifference(const std::vector<float>& reference, const std::vector
 void newControlsAreAppendedAfterTheTrigOutputs()
 {
     assert(dk::kParamKickFold == dk::kParamClaveTrig + 1);
-    assert(dk::kParameterCount == dk::kParamClaveTrig + 1 + kNewControls.size());
+    assert(dk::kParamKickSolo == dk::kParamClaveTrig + 1 + kNewControls.size());
+    assert(dk::kParameterCount == dk::kParamKickSolo + dk::kInstrumentCount);
     for (std::size_t i = 0; i < kNewControls.size(); ++i) {
         const auto& spec = dk::kParameterSpecs[kNewControls[i].parameter];
         assert(kNewControls[i].parameter == dk::kParamKickFold + i);
@@ -475,6 +522,8 @@ int main()
     kickRendersAudio();
     kickPitchMapsToExtendedLowRange();
     mutedKickDoesNotTrigger();
+    soloPassesOnlySoloedInstruments();
+    soloCutsRingingVoices();
     kickTransientAddsAttackEnergy();
     closedHatChokesOpenHatEvenWhenClosedHatMuted();
     allNotesOffStopsVoices();

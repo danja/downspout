@@ -156,6 +156,18 @@ enum ParameterId : std::uint32_t {
     kParamClaveBend,
     kParamClaveTube,
     kParamClaveGrit,
+    // v0.3: per-instrument solo (appended).
+    kParamKickSolo,
+    kParamClapSolo,
+    kParamSnareSolo,
+    kParamCrashSolo,
+    kParamClosedHHSolo,
+    kParamTom1Solo,
+    kParamOpenHHSolo,
+    kParamTom2Solo,
+    kParamBashSolo,
+    kParamCowbellSolo,
+    kParamClaveSolo,
     kParameterCount
 };
 
@@ -185,6 +197,7 @@ struct InstrumentSpec {
     std::uint32_t muteParam;
     std::uint32_t panParam;
     std::uint32_t trigParam;
+    std::uint32_t soloParam;
 };
 
 inline constexpr std::array<ParameterSpec, kParameterCount> kParameterSpecs = {{
@@ -324,6 +337,17 @@ inline constexpr std::array<ParameterSpec, kParameterCount> kParameterSpecs = {{
     {"Clave Bend", "clave_bend", 0.0f, 1.0f, 0.0f, false},
     {"Clave Tube", "clave_tube", 0.0f, 1.0f, 0.0f, false},
     {"Clave Grit", "clave_grit", 0.0f, 1.0f, 0.0f, false},
+    {"Kick Solo", "kick_solo", 0.0f, 1.0f, 0.0f, true},
+    {"Clap Solo", "clap_solo", 0.0f, 1.0f, 0.0f, true},
+    {"Snare Solo", "snare_solo", 0.0f, 1.0f, 0.0f, true},
+    {"Crash Solo", "crash_solo", 0.0f, 1.0f, 0.0f, true},
+    {"Closed HH Solo", "hh_closed_solo", 0.0f, 1.0f, 0.0f, true},
+    {"Tom 1 Solo", "tom1_solo", 0.0f, 1.0f, 0.0f, true},
+    {"Open HH Solo", "hh_open_solo", 0.0f, 1.0f, 0.0f, true},
+    {"Tom 2 Solo", "tom2_solo", 0.0f, 1.0f, 0.0f, true},
+    {"Bash Solo", "bash_solo", 0.0f, 1.0f, 0.0f, true},
+    {"Cowbell Solo", "cowbell_solo", 0.0f, 1.0f, 0.0f, true},
+    {"Clave Solo", "clave_solo", 0.0f, 1.0f, 0.0f, true},
 }};
 
 [[nodiscard]] inline float normalizedKickPitchToHz(const float value)
@@ -372,17 +396,17 @@ inline constexpr std::array<ParameterSpec, kParameterCount> kParameterSpecs = {{
 }
 
 inline constexpr std::array<InstrumentSpec, kInstrumentCount> kInstrumentSpecs = {{
-    {InstrumentId::Kick,     "Kick",       "KICK",  36, kParamKickLevel,     kParamKickMute,     kParamKickPan,     kParamKickTrig},
-    {InstrumentId::Clap,     "Clap",       "CLAP",  39, kParamClapLevel,     kParamClapMute,     kParamClapPan,     kParamClapTrig},
-    {InstrumentId::Snare,    "Snare",      "SNARE", 40, kParamSnareLevel,    kParamSnareMute,    kParamSnarePan,    kParamSnareTrig},
-    {InstrumentId::Crash,    "Crash",      "CRASH", 41, kParamCrashLevel,    kParamCrashMute,    kParamCrashPan,    kParamCrashTrig},
-    {InstrumentId::ClosedHH, "Closed Hat", "CHH",   42, kParamClosedHHLevel, kParamClosedHHMute, kParamClosedHHPan, kParamClosedHHTrig},
-    {InstrumentId::Tom1,     "Low Tom",    "LTOM",  45, kParamTom1Level,     kParamTom1Mute,     kParamTom1Pan,     kParamTom1Trig},
-    {InstrumentId::OpenHH,   "Open Hat",   "OHH",   46, kParamOpenHHLevel,   kParamOpenHHMute,   kParamOpenHHPan,   kParamOpenHHTrig},
-    {InstrumentId::Tom2,     "High Tom",   "HTOM",  50, kParamTom2Level,     kParamTom2Mute,     kParamTom2Pan,     kParamTom2Trig},
-    {InstrumentId::Bash,     "Bash",       "BASH",  51, kParamBashLevel,     kParamBashMute,     kParamBashPan,     kParamBashTrig},
-    {InstrumentId::Cowbell,  "Cowbell",    "COW",   52, kParamCowbellLevel,  kParamCowbellMute,  kParamCowbellPan,  kParamCowbellTrig},
-    {InstrumentId::Clave,    "Clave",      "CLAVE", 53, kParamClaveLevel,    kParamClaveMute,    kParamClavePan,    kParamClaveTrig},
+    {InstrumentId::Kick,     "Kick",       "KICK",  36, kParamKickLevel,     kParamKickMute,     kParamKickPan,     kParamKickTrig, kParamKickSolo},
+    {InstrumentId::Clap,     "Clap",       "CLAP",  39, kParamClapLevel,     kParamClapMute,     kParamClapPan,     kParamClapTrig, kParamClapSolo},
+    {InstrumentId::Snare,    "Snare",      "SNARE", 40, kParamSnareLevel,    kParamSnareMute,    kParamSnarePan,    kParamSnareTrig, kParamSnareSolo},
+    {InstrumentId::Crash,    "Crash",      "CRASH", 41, kParamCrashLevel,    kParamCrashMute,    kParamCrashPan,    kParamCrashTrig, kParamCrashSolo},
+    {InstrumentId::ClosedHH, "Closed Hat", "CHH",   42, kParamClosedHHLevel, kParamClosedHHMute, kParamClosedHHPan, kParamClosedHHTrig, kParamClosedHHSolo},
+    {InstrumentId::Tom1,     "Low Tom",    "LTOM",  45, kParamTom1Level,     kParamTom1Mute,     kParamTom1Pan,     kParamTom1Trig, kParamTom1Solo},
+    {InstrumentId::OpenHH,   "Open Hat",   "OHH",   46, kParamOpenHHLevel,   kParamOpenHHMute,   kParamOpenHHPan,   kParamOpenHHTrig, kParamOpenHHSolo},
+    {InstrumentId::Tom2,     "High Tom",   "HTOM",  50, kParamTom2Level,     kParamTom2Mute,     kParamTom2Pan,     kParamTom2Trig, kParamTom2Solo},
+    {InstrumentId::Bash,     "Bash",       "BASH",  51, kParamBashLevel,     kParamBashMute,     kParamBashPan,     kParamBashTrig, kParamBashSolo},
+    {InstrumentId::Cowbell,  "Cowbell",    "COW",   52, kParamCowbellLevel,  kParamCowbellMute,  kParamCowbellPan,  kParamCowbellTrig, kParamCowbellSolo},
+    {InstrumentId::Clave,    "Clave",      "CLAVE", 53, kParamClaveLevel,    kParamClaveMute,    kParamClavePan,    kParamClaveTrig, kParamClaveSolo},
 }};
 
 } // namespace downspout::drumkit

@@ -35,6 +35,9 @@ public:
     void setParameter(std::uint32_t index, float value);
     void setInstrumentMuted(InstrumentId instrument, bool muted);
     [[nodiscard]] bool isInstrumentMuted(InstrumentId instrument) const;
+    void setInstrumentSoloed(InstrumentId instrument, bool soloed);
+    // Muted, or left out while another instrument is soloed. Mute wins over solo.
+    [[nodiscard]] bool isInstrumentSilenced(InstrumentId instrument) const;
 
     void handleMidi(const std::uint8_t* data, std::uint32_t size);
     void handleNoteOn(std::uint8_t note, std::uint8_t velocity);
@@ -48,12 +51,13 @@ private:
     [[nodiscard]] float processInstrument(InstrumentId instrument);
     void resetInstrument(InstrumentId instrument);
     void rebuildVoices();
+    void updateSilenced();
     void applyParameter(std::uint32_t index, float value);
 
     float sampleRate_;
     std::uint32_t trigDecayLength_ = 4800;
     std::array<float, kParameterCount> parameters_ {};
-    std::array<bool, kInstrumentCount> muted_ {};
+    std::array<bool, kInstrumentCount> silenced_ {};
     std::array<std::uint32_t, kInstrumentCount> trigDecay_ {};
 
     std::unique_ptr<KickVoice> kick_;
