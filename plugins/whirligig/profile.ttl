@@ -1,4 +1,5 @@
 @prefix trn:  <http://purl.org/stuff/transmissions/> .
+@prefix lv2:  <http://lv2plug.in/ns/lv2core#> .
 @prefix dsp:  <http://purl.org/stuff/transmissions/plugins/downspout/> .
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
 @prefix foaf: <http://xmlns.com/foaf/0.1/> .
@@ -17,118 +18,118 @@ dsp:whirligig a trn:PluginProfile ;
 
 dsp:whirligig trn:parameter [
     trn:symbol "speed" ; rdfs:label "Speed" ;
-    trn:minimum 0.0 ; trn:maximum 2.0 ; trn:default 1 ;
+    lv2:minimum 0.0 ; lv2:maximum 2.0 ; trn:default 1 ;
     rdfs:comment "0 stop, 1 slow, 2 fast. CC 1 (64+ fast, below slow) and CC 2 (64+ stop, below slow) take over until this is moved"
 ], [
     trn:symbol "horn_slow" ; rdfs:label "Horn Slow" ;
-    trn:minimum 0.3 ; trn:maximum 1.5 ; trn:default 0.8 ;
+    lv2:minimum 0.3 ; lv2:maximum 1.5 ; trn:default 0.8 ;
     rdfs:comment "Horn rate at Slow in Free mode"
 ], [
     trn:symbol "horn_fast" ; rdfs:label "Horn Fast" ;
-    trn:minimum 4.0 ; trn:maximum 9.0 ; trn:default 6.7 ;
+    lv2:minimum 4.0 ; lv2:maximum 9.0 ; trn:default 6.7 ;
     rdfs:comment "Horn rate at Fast in Free mode"
 ], [
     trn:symbol "drum_slow" ; rdfs:label "Drum Slow" ;
-    trn:minimum 0.3 ; trn:maximum 1.2 ; trn:default 0.67 ;
+    lv2:minimum 0.3 ; lv2:maximum 1.2 ; trn:default 0.67 ;
     rdfs:comment "Drum rate at Slow in Free mode"
 ], [
     trn:symbol "drum_fast" ; rdfs:label "Drum Fast" ;
-    trn:minimum 3.0 ; trn:maximum 8.0 ; trn:default 5.7 ;
+    lv2:minimum 3.0 ; lv2:maximum 8.0 ; trn:default 5.7 ;
     rdfs:comment "Drum rate at Fast in Free mode"
 ], [
     trn:symbol "horn_accel" ; rdfs:label "Horn Accel" ;
-    trn:minimum 0.1 ; trn:maximum 4.0 ; trn:default 0.8 ;
+    lv2:minimum 0.1 ; lv2:maximum 4.0 ; trn:default 0.8 ;
     rdfs:comment "Time constant of the horn speed change"
 ], [
     trn:symbol "drum_accel" ; rdfs:label "Drum Accel" ;
-    trn:minimum 0.5 ; trn:maximum 10.0 ; trn:default 3.5 ;
+    lv2:minimum 0.5 ; lv2:maximum 10.0 ; trn:default 3.5 ;
     rdfs:comment "Time constant of the drum speed change (the drum is heavier)"
 ], [
     trn:symbol "crossover" ; rdfs:label "Crossover" ;
-    trn:minimum 300.0 ; trn:maximum 2000.0 ; trn:default 800 ;
+    lv2:minimum 300.0 ; lv2:maximum 2000.0 ; trn:default 800 ;
     rdfs:comment "Linkwitz-Riley 4th-order split between drum (below) and horn (above)"
 ], [
     trn:symbol "horn_depth" ; rdfs:label "Horn Depth" ;
-    trn:minimum 0.0 ; trn:maximum 1.0 ; trn:default 0.6 ;
+    lv2:minimum 0.0 ; lv2:maximum 1.0 ; trn:default 0.6 ;
     rdfs:comment "Horn amplitude modulation depth"
 ], [
     trn:symbol "horn_doppler" ; rdfs:label "Horn Doppler" ;
-    trn:minimum 0.0 ; trn:maximum 1.0 ; trn:default 1 ;
+    lv2:minimum 0.0 ; lv2:maximum 1.0 ; trn:default 1 ;
     rdfs:comment "Horn Doppler (pitch) amount, 1 = full radius"
 ], [
     trn:symbol "drum_depth" ; rdfs:label "Drum Depth" ;
-    trn:minimum 0.0 ; trn:maximum 1.0 ; trn:default 0.4 ;
+    lv2:minimum 0.0 ; lv2:maximum 1.0 ; trn:default 0.4 ;
     rdfs:comment "Drum amplitude modulation depth"
 ], [
     trn:symbol "drum_doppler" ; rdfs:label "Drum Doppler" ;
-    trn:minimum 0.0 ; trn:maximum 1.0 ; trn:default 0.8 ;
+    lv2:minimum 0.0 ; lv2:maximum 1.0 ; trn:default 0.8 ;
     rdfs:comment "Drum Doppler (pitch) amount, 1 = full radius"
 ], [
     trn:symbol "mic_angle" ; rdfs:label "Mic Angle" ;
-    trn:minimum 0.0 ; trn:maximum 180.0 ; trn:default 90 ;
+    lv2:minimum 0.0 ; lv2:maximum 180.0 ; trn:default 90 ;
     rdfs:comment "Angle between the left and right microphones"
 ], [
     trn:symbol "horn_level" ; rdfs:label "Horn Level" ;
-    trn:minimum -24.0 ; trn:maximum 12.0 ; trn:default 0 ;
+    lv2:minimum -24.0 ; lv2:maximum 12.0 ; trn:default 0 ;
     rdfs:comment "Horn band level"
 ], [
     trn:symbol "drum_level" ; rdfs:label "Drum Level" ;
-    trn:minimum -24.0 ; trn:maximum 12.0 ; trn:default 0 ;
+    lv2:minimum -24.0 ; lv2:maximum 12.0 ; trn:default 0 ;
     rdfs:comment "Drum band level"
 ], [
     trn:symbol "mix" ; rdfs:label "Mix" ;
-    trn:minimum 0.0 ; trn:maximum 1.0 ; trn:default 1 ;
+    lv2:minimum 0.0 ; lv2:maximum 1.0 ; trn:default 1 ;
     rdfs:comment "Dry/wet (the dry path is delay-matched)"
 ], [
     trn:symbol "output" ; rdfs:label "Output" ;
-    trn:minimum -24.0 ; trn:maximum 12.0 ; trn:default 0 ;
+    lv2:minimum -24.0 ; lv2:maximum 12.0 ; trn:default 0 ;
     rdfs:comment "Output level"
 ], [
     trn:symbol "cc_channel" ; rdfs:label "CC Channel" ;
-    trn:minimum 0.0 ; trn:maximum 16.0 ; trn:default 1 ;
+    lv2:minimum 0.0 ; lv2:maximum 16.0 ; trn:default 1 ;
     rdfs:comment "MIDI channel for CC 1 and CC 2, 0 = off"
 ], [
     trn:symbol "sync" ; rdfs:label "Sync" ;
-    trn:minimum 0.0 ; trn:maximum 1.0 ; trn:default 0 ;
+    lv2:minimum 0.0 ; lv2:maximum 1.0 ; trn:default 0 ;
     rdfs:comment "0 Free (Hz), 1 Beat: rotors lock to the host tempo and BBT position"
 ], [
     trn:symbol "horn_slow_div" ; rdfs:label "Horn Slow Beats" ;
-    trn:minimum 0.0 ; trn:maximum 11 ; trn:default 3 ;
+    lv2:minimum 0.0 ; lv2:maximum 11 ; trn:default 3 ;
     rdfs:comment "Beat mode: beats per turn at Slow (index into 8,4,3,2,1.5,1,3/4,1/2,1/3,1/4,1/6,1/8)"
 ], [
     trn:symbol "horn_fast_div" ; rdfs:label "Horn Fast Beats" ;
-    trn:minimum 0.0 ; trn:maximum 11 ; trn:default 8 ;
+    lv2:minimum 0.0 ; lv2:maximum 11 ; trn:default 8 ;
     rdfs:comment "Beat mode: beats per turn at Fast (same table)"
 ], [
     trn:symbol "drum_slow_div" ; rdfs:label "Drum Slow Beats" ;
-    trn:minimum 0.0 ; trn:maximum 11 ; trn:default 2 ;
+    lv2:minimum 0.0 ; lv2:maximum 11 ; trn:default 2 ;
     rdfs:comment "Beat mode: beats per turn at Slow (same table)"
 ], [
     trn:symbol "drum_fast_div" ; rdfs:label "Drum Fast Beats" ;
-    trn:minimum 0.0 ; trn:maximum 11 ; trn:default 7 ;
+    lv2:minimum 0.0 ; lv2:maximum 11 ; trn:default 7 ;
     rdfs:comment "Beat mode: beats per turn at Fast (same table)"
 ], [
     trn:symbol "sync_phase" ; rdfs:label "Sync Phase" ;
-    trn:minimum 0.0 ; trn:maximum 360.0 ; trn:default 0 ;
+    lv2:minimum 0.0 ; lv2:maximum 360.0 ; trn:default 0 ;
     rdfs:comment "Beat mode: where in the turn the rotors are at the start of the song, degrees"
 ], [
     trn:symbol "status_horn_hz" ; rdfs:label "Horn Rate" ;
-    trn:minimum 0.0 ; trn:maximum 9.0 ; trn:default 0 ;
+    lv2:minimum 0.0 ; lv2:maximum 9.0 ; trn:default 0 ;
     rdfs:comment "Output: horn speed now"
 ], [
     trn:symbol "status_drum_hz" ; rdfs:label "Drum Rate" ;
-    trn:minimum 0.0 ; trn:maximum 8.0 ; trn:default 0 ;
+    lv2:minimum 0.0 ; lv2:maximum 8.0 ; trn:default 0 ;
     rdfs:comment "Output: drum speed now"
 ], [
     trn:symbol "status_horn_turn" ; rdfs:label "Horn Angle" ;
-    trn:minimum 0.0 ; trn:maximum 1.0 ; trn:default 0 ;
+    lv2:minimum 0.0 ; lv2:maximum 1.0 ; trn:default 0 ;
     rdfs:comment "Output: horn angle, 0..1 of a turn"
 ], [
     trn:symbol "status_drum_turn" ; rdfs:label "Drum Angle" ;
-    trn:minimum 0.0 ; trn:maximum 1.0 ; trn:default 0 ;
+    lv2:minimum 0.0 ; lv2:maximum 1.0 ; trn:default 0 ;
     rdfs:comment "Output: drum angle, 0..1 of a turn"
 ], [
     trn:symbol "status_locked" ; rdfs:label "Locked" ;
-    trn:minimum 0.0 ; trn:maximum 1.0 ; trn:default 0 ;
+    lv2:minimum 0.0 ; lv2:maximum 1.0 ; trn:default 0 ;
     rdfs:comment "Output: 1 while both rotors are phase-locked to the transport"
 ] .

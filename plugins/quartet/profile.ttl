@@ -1,4 +1,5 @@
 @prefix trn:  <http://purl.org/stuff/transmissions/> .
+@prefix lv2:  <http://lv2plug.in/ns/lv2core#> .
 @prefix dsp:  <http://purl.org/stuff/transmissions/plugins/downspout/> .
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
 @prefix foaf: <http://xmlns.com/foaf/0.1/> .
@@ -18,238 +19,238 @@ dsp:quartet a trn:PluginProfile ;
 
 dsp:quartet trn:parameter [
     trn:symbol "opa_wave" ; rdfs:label "Op A Waveform" ;
-    trn:minimum 0 ; trn:maximum 2 ; trn:default 0 ;
+    lv2:minimum 0 ; lv2:maximum 2 ; trn:default 0 ;
     rdfs:comment "Operator A: 0=Sine 1=Saw 2=Square (saw and square are band-limited)"
 ], [
     trn:symbol "opa_fixed" ; rdfs:label "Op A Fixed Frequency" ;
-    trn:minimum 0 ; trn:maximum 1 ; trn:default 0 ;
+    lv2:minimum 0 ; lv2:maximum 1 ; trn:default 0 ;
     rdfs:comment "Operator A: 0 follows the note (ratio), 1 is a fixed frequency"
 ], [
     trn:symbol "opa_ratio" ; rdfs:label "Op A Ratio" ;
-    trn:minimum 0.25 ; trn:maximum 32.0 ; trn:default 1.0 ;
+    lv2:minimum 0.25 ; lv2:maximum 32.0 ; trn:default 1.0 ;
     rdfs:comment "Operator A: frequency as a multiple of the note (logarithmic)"
 ], [
     trn:symbol "opa_fine" ; rdfs:label "Op A Fine" ;
-    trn:minimum -50.0 ; trn:maximum 50.0 ; trn:default 0.0 ;
+    lv2:minimum -50.0 ; lv2:maximum 50.0 ; trn:default 0.0 ;
     rdfs:comment "Operator A: fine tuning in cents"
 ], [
     trn:symbol "opa_fixed_hz" ; rdfs:label "Op A Fixed Hz" ;
-    trn:minimum 10.0 ; trn:maximum 20000.0 ; trn:default 440.0 ;
+    lv2:minimum 10.0 ; lv2:maximum 20000.0 ; trn:default 440.0 ;
     rdfs:comment "Operator A: frequency in Hz when fixed (logarithmic)"
 ], [
     trn:symbol "opa_level" ; rdfs:label "Op A Level" ;
-    trn:minimum 0.0 ; trn:maximum 1.0 ; trn:default 0.8 ;
+    lv2:minimum 0.0 ; lv2:maximum 1.0 ; trn:default 0.8 ;
     rdfs:comment "Operator A: output level of a carrier, FM amount of a modulator"
 ], [
     trn:symbol "opa_attack" ; rdfs:label "Op A Attack" ;
-    trn:minimum 0.5 ; trn:maximum 5000.0 ; trn:default 5.0 ;
+    lv2:minimum 0.5 ; lv2:maximum 5000.0 ; trn:default 5.0 ;
     rdfs:comment "Operator A envelope attack in ms (logarithmic)"
 ], [
     trn:symbol "opa_decay" ; rdfs:label "Op A Decay" ;
-    trn:minimum 1.0 ; trn:maximum 8000.0 ; trn:default 300.0 ;
+    lv2:minimum 1.0 ; lv2:maximum 8000.0 ; trn:default 300.0 ;
     rdfs:comment "Operator A envelope decay in ms (logarithmic)"
 ], [
     trn:symbol "opa_sustain" ; rdfs:label "Op A Sustain" ;
-    trn:minimum 0.0 ; trn:maximum 1.0 ; trn:default 0.7 ;
+    lv2:minimum 0.0 ; lv2:maximum 1.0 ; trn:default 0.7 ;
     rdfs:comment "Operator A envelope sustain level"
 ], [
     trn:symbol "opa_release" ; rdfs:label "Op A Release" ;
-    trn:minimum 1.0 ; trn:maximum 8000.0 ; trn:default 250.0 ;
+    lv2:minimum 1.0 ; lv2:maximum 8000.0 ; trn:default 250.0 ;
     rdfs:comment "Operator A envelope release in ms (logarithmic)"
 ], [
     trn:symbol "opb_wave" ; rdfs:label "Op B Waveform" ;
-    trn:minimum 0 ; trn:maximum 2 ; trn:default 0 ;
+    lv2:minimum 0 ; lv2:maximum 2 ; trn:default 0 ;
     rdfs:comment "Operator B: 0=Sine 1=Saw 2=Square (saw and square are band-limited)"
 ], [
     trn:symbol "opb_fixed" ; rdfs:label "Op B Fixed Frequency" ;
-    trn:minimum 0 ; trn:maximum 1 ; trn:default 0 ;
+    lv2:minimum 0 ; lv2:maximum 1 ; trn:default 0 ;
     rdfs:comment "Operator B: 0 follows the note (ratio), 1 is a fixed frequency"
 ], [
     trn:symbol "opb_ratio" ; rdfs:label "Op B Ratio" ;
-    trn:minimum 0.25 ; trn:maximum 32.0 ; trn:default 2.0 ;
+    lv2:minimum 0.25 ; lv2:maximum 32.0 ; trn:default 2.0 ;
     rdfs:comment "Operator B: frequency as a multiple of the note (logarithmic)"
 ], [
     trn:symbol "opb_fine" ; rdfs:label "Op B Fine" ;
-    trn:minimum -50.0 ; trn:maximum 50.0 ; trn:default 0.0 ;
+    lv2:minimum -50.0 ; lv2:maximum 50.0 ; trn:default 0.0 ;
     rdfs:comment "Operator B: fine tuning in cents"
 ], [
     trn:symbol "opb_fixed_hz" ; rdfs:label "Op B Fixed Hz" ;
-    trn:minimum 10.0 ; trn:maximum 20000.0 ; trn:default 440.0 ;
+    lv2:minimum 10.0 ; lv2:maximum 20000.0 ; trn:default 440.0 ;
     rdfs:comment "Operator B: frequency in Hz when fixed (logarithmic)"
 ], [
     trn:symbol "opb_level" ; rdfs:label "Op B Level" ;
-    trn:minimum 0.0 ; trn:maximum 1.0 ; trn:default 0.5 ;
+    lv2:minimum 0.0 ; lv2:maximum 1.0 ; trn:default 0.5 ;
     rdfs:comment "Operator B: output level of a carrier, FM amount of a modulator"
 ], [
     trn:symbol "opb_attack" ; rdfs:label "Op B Attack" ;
-    trn:minimum 0.5 ; trn:maximum 5000.0 ; trn:default 5.0 ;
+    lv2:minimum 0.5 ; lv2:maximum 5000.0 ; trn:default 5.0 ;
     rdfs:comment "Operator B envelope attack in ms (logarithmic)"
 ], [
     trn:symbol "opb_decay" ; rdfs:label "Op B Decay" ;
-    trn:minimum 1.0 ; trn:maximum 8000.0 ; trn:default 300.0 ;
+    lv2:minimum 1.0 ; lv2:maximum 8000.0 ; trn:default 300.0 ;
     rdfs:comment "Operator B envelope decay in ms (logarithmic)"
 ], [
     trn:symbol "opb_sustain" ; rdfs:label "Op B Sustain" ;
-    trn:minimum 0.0 ; trn:maximum 1.0 ; trn:default 0.7 ;
+    lv2:minimum 0.0 ; lv2:maximum 1.0 ; trn:default 0.7 ;
     rdfs:comment "Operator B envelope sustain level"
 ], [
     trn:symbol "opb_release" ; rdfs:label "Op B Release" ;
-    trn:minimum 1.0 ; trn:maximum 8000.0 ; trn:default 250.0 ;
+    lv2:minimum 1.0 ; lv2:maximum 8000.0 ; trn:default 250.0 ;
     rdfs:comment "Operator B envelope release in ms (logarithmic)"
 ], [
     trn:symbol "opc_wave" ; rdfs:label "Op C Waveform" ;
-    trn:minimum 0 ; trn:maximum 2 ; trn:default 0 ;
+    lv2:minimum 0 ; lv2:maximum 2 ; trn:default 0 ;
     rdfs:comment "Operator C: 0=Sine 1=Saw 2=Square (saw and square are band-limited)"
 ], [
     trn:symbol "opc_fixed" ; rdfs:label "Op C Fixed Frequency" ;
-    trn:minimum 0 ; trn:maximum 1 ; trn:default 0 ;
+    lv2:minimum 0 ; lv2:maximum 1 ; trn:default 0 ;
     rdfs:comment "Operator C: 0 follows the note (ratio), 1 is a fixed frequency"
 ], [
     trn:symbol "opc_ratio" ; rdfs:label "Op C Ratio" ;
-    trn:minimum 0.25 ; trn:maximum 32.0 ; trn:default 3.0 ;
+    lv2:minimum 0.25 ; lv2:maximum 32.0 ; trn:default 3.0 ;
     rdfs:comment "Operator C: frequency as a multiple of the note (logarithmic)"
 ], [
     trn:symbol "opc_fine" ; rdfs:label "Op C Fine" ;
-    trn:minimum -50.0 ; trn:maximum 50.0 ; trn:default 0.0 ;
+    lv2:minimum -50.0 ; lv2:maximum 50.0 ; trn:default 0.0 ;
     rdfs:comment "Operator C: fine tuning in cents"
 ], [
     trn:symbol "opc_fixed_hz" ; rdfs:label "Op C Fixed Hz" ;
-    trn:minimum 10.0 ; trn:maximum 20000.0 ; trn:default 440.0 ;
+    lv2:minimum 10.0 ; lv2:maximum 20000.0 ; trn:default 440.0 ;
     rdfs:comment "Operator C: frequency in Hz when fixed (logarithmic)"
 ], [
     trn:symbol "opc_level" ; rdfs:label "Op C Level" ;
-    trn:minimum 0.0 ; trn:maximum 1.0 ; trn:default 0.3 ;
+    lv2:minimum 0.0 ; lv2:maximum 1.0 ; trn:default 0.3 ;
     rdfs:comment "Operator C: output level of a carrier, FM amount of a modulator"
 ], [
     trn:symbol "opc_attack" ; rdfs:label "Op C Attack" ;
-    trn:minimum 0.5 ; trn:maximum 5000.0 ; trn:default 5.0 ;
+    lv2:minimum 0.5 ; lv2:maximum 5000.0 ; trn:default 5.0 ;
     rdfs:comment "Operator C envelope attack in ms (logarithmic)"
 ], [
     trn:symbol "opc_decay" ; rdfs:label "Op C Decay" ;
-    trn:minimum 1.0 ; trn:maximum 8000.0 ; trn:default 300.0 ;
+    lv2:minimum 1.0 ; lv2:maximum 8000.0 ; trn:default 300.0 ;
     rdfs:comment "Operator C envelope decay in ms (logarithmic)"
 ], [
     trn:symbol "opc_sustain" ; rdfs:label "Op C Sustain" ;
-    trn:minimum 0.0 ; trn:maximum 1.0 ; trn:default 0.7 ;
+    lv2:minimum 0.0 ; lv2:maximum 1.0 ; trn:default 0.7 ;
     rdfs:comment "Operator C envelope sustain level"
 ], [
     trn:symbol "opc_release" ; rdfs:label "Op C Release" ;
-    trn:minimum 1.0 ; trn:maximum 8000.0 ; trn:default 250.0 ;
+    lv2:minimum 1.0 ; lv2:maximum 8000.0 ; trn:default 250.0 ;
     rdfs:comment "Operator C envelope release in ms (logarithmic)"
 ], [
     trn:symbol "opd_wave" ; rdfs:label "Op D Waveform" ;
-    trn:minimum 0 ; trn:maximum 2 ; trn:default 0 ;
+    lv2:minimum 0 ; lv2:maximum 2 ; trn:default 0 ;
     rdfs:comment "Operator D: 0=Sine 1=Saw 2=Square (saw and square are band-limited)"
 ], [
     trn:symbol "opd_fixed" ; rdfs:label "Op D Fixed Frequency" ;
-    trn:minimum 0 ; trn:maximum 1 ; trn:default 0 ;
+    lv2:minimum 0 ; lv2:maximum 1 ; trn:default 0 ;
     rdfs:comment "Operator D: 0 follows the note (ratio), 1 is a fixed frequency"
 ], [
     trn:symbol "opd_ratio" ; rdfs:label "Op D Ratio" ;
-    trn:minimum 0.25 ; trn:maximum 32.0 ; trn:default 4.0 ;
+    lv2:minimum 0.25 ; lv2:maximum 32.0 ; trn:default 4.0 ;
     rdfs:comment "Operator D: frequency as a multiple of the note (logarithmic)"
 ], [
     trn:symbol "opd_fine" ; rdfs:label "Op D Fine" ;
-    trn:minimum -50.0 ; trn:maximum 50.0 ; trn:default 0.0 ;
+    lv2:minimum -50.0 ; lv2:maximum 50.0 ; trn:default 0.0 ;
     rdfs:comment "Operator D: fine tuning in cents"
 ], [
     trn:symbol "opd_fixed_hz" ; rdfs:label "Op D Fixed Hz" ;
-    trn:minimum 10.0 ; trn:maximum 20000.0 ; trn:default 440.0 ;
+    lv2:minimum 10.0 ; lv2:maximum 20000.0 ; trn:default 440.0 ;
     rdfs:comment "Operator D: frequency in Hz when fixed (logarithmic)"
 ], [
     trn:symbol "opd_level" ; rdfs:label "Op D Level" ;
-    trn:minimum 0.0 ; trn:maximum 1.0 ; trn:default 0.2 ;
+    lv2:minimum 0.0 ; lv2:maximum 1.0 ; trn:default 0.2 ;
     rdfs:comment "Operator D: output level of a carrier, FM amount of a modulator"
 ], [
     trn:symbol "opd_attack" ; rdfs:label "Op D Attack" ;
-    trn:minimum 0.5 ; trn:maximum 5000.0 ; trn:default 5.0 ;
+    lv2:minimum 0.5 ; lv2:maximum 5000.0 ; trn:default 5.0 ;
     rdfs:comment "Operator D envelope attack in ms (logarithmic)"
 ], [
     trn:symbol "opd_decay" ; rdfs:label "Op D Decay" ;
-    trn:minimum 1.0 ; trn:maximum 8000.0 ; trn:default 300.0 ;
+    lv2:minimum 1.0 ; lv2:maximum 8000.0 ; trn:default 300.0 ;
     rdfs:comment "Operator D envelope decay in ms (logarithmic)"
 ], [
     trn:symbol "opd_sustain" ; rdfs:label "Op D Sustain" ;
-    trn:minimum 0.0 ; trn:maximum 1.0 ; trn:default 0.7 ;
+    lv2:minimum 0.0 ; lv2:maximum 1.0 ; trn:default 0.7 ;
     rdfs:comment "Operator D envelope sustain level"
 ], [
     trn:symbol "opd_release" ; rdfs:label "Op D Release" ;
-    trn:minimum 1.0 ; trn:maximum 8000.0 ; trn:default 250.0 ;
+    lv2:minimum 1.0 ; lv2:maximum 8000.0 ; trn:default 250.0 ;
     rdfs:comment "Operator D envelope release in ms (logarithmic)"
 ], [
     trn:symbol "algorithm" ; rdfs:label "Algorithm" ;
-    trn:minimum 0 ; trn:maximum 10 ; trn:default 0 ;
+    lv2:minimum 0 ; lv2:maximum 10 ; trn:default 0 ;
     rdfs:comment "0..10 selects algorithms 1-11 (1: D>C>B>A, 4: D>(B+C)>A, 11: A+B+C+D)"
 ], [
     trn:symbol "feedback" ; rdfs:label "Feedback" ;
-    trn:minimum 0.0 ; trn:maximum 1.0 ; trn:default 0.15 ;
+    lv2:minimum 0.0 ; lv2:maximum 1.0 ; trn:default 0.15 ;
     rdfs:comment "Operator D into its own phase"
 ], [
     trn:symbol "depth" ; rdfs:label "FM Depth" ;
-    trn:minimum 0.0 ; trn:maximum 4.0 ; trn:default 1.0 ;
+    lv2:minimum 0.0 ; lv2:maximum 4.0 ; trn:default 1.0 ;
     rdfs:comment "Phase modulation of a full-level modulator, in cycles (index in radians = 2 pi x depth x level)"
 ], [
     trn:symbol "pitch_env" ; rdfs:label "Pitch Envelope" ;
-    trn:minimum 0 ; trn:maximum 1 ; trn:default 0 ;
+    lv2:minimum 0 ; lv2:maximum 1 ; trn:default 0 ;
     rdfs:comment "0=off 1=on"
 ], [
     trn:symbol "pitch_env_amount" ; rdfs:label "Pitch Envelope Amount" ;
-    trn:minimum -48.0 ; trn:maximum 48.0 ; trn:default 12.0 ;
+    lv2:minimum -48.0 ; lv2:maximum 48.0 ; trn:default 12.0 ;
     rdfs:comment "Pitch envelope depth in semitones"
 ], [
     trn:symbol "pitch_attack" ; rdfs:label "Pitch Attack" ;
-    trn:minimum 0.5 ; trn:maximum 5000.0 ; trn:default 1.0 ;
+    lv2:minimum 0.5 ; lv2:maximum 5000.0 ; trn:default 1.0 ;
     rdfs:comment "Pitch envelope attack in ms (logarithmic)"
 ], [
     trn:symbol "pitch_decay" ; rdfs:label "Pitch Decay" ;
-    trn:minimum 1.0 ; trn:maximum 8000.0 ; trn:default 100.0 ;
+    lv2:minimum 1.0 ; lv2:maximum 8000.0 ; trn:default 100.0 ;
     rdfs:comment "Pitch envelope decay in ms (logarithmic)"
 ], [
     trn:symbol "pitch_sustain" ; rdfs:label "Pitch Sustain" ;
-    trn:minimum 0.0 ; trn:maximum 1.0 ; trn:default 0.0 ;
+    lv2:minimum 0.0 ; lv2:maximum 1.0 ; trn:default 0.0 ;
     rdfs:comment "Pitch envelope sustain"
 ], [
     trn:symbol "pitch_release" ; rdfs:label "Pitch Release" ;
-    trn:minimum 1.0 ; trn:maximum 8000.0 ; trn:default 100.0 ;
+    lv2:minimum 1.0 ; lv2:maximum 8000.0 ; trn:default 100.0 ;
     rdfs:comment "Pitch envelope release in ms (logarithmic)"
 ], [
     trn:symbol "filter_type" ; rdfs:label "Filter Type" ;
-    trn:minimum 0 ; trn:maximum 4 ; trn:default 1 ;
+    lv2:minimum 0 ; lv2:maximum 4 ; trn:default 1 ;
     rdfs:comment "0=LP 12 1=LP 24 2=HP 12 3=BP 4=Notch"
 ], [
     trn:symbol "cutoff" ; rdfs:label "Cutoff" ;
-    trn:minimum 20.0 ; trn:maximum 20000.0 ; trn:default 8000.0 ;
+    lv2:minimum 20.0 ; lv2:maximum 20000.0 ; trn:default 8000.0 ;
     rdfs:comment "Cutoff in Hz (logarithmic)"
 ], [
     trn:symbol "resonance" ; rdfs:label "Resonance" ;
-    trn:minimum 0.0 ; trn:maximum 1.0 ; trn:default 0.15 ;
+    lv2:minimum 0.0 ; lv2:maximum 1.0 ; trn:default 0.15 ;
     rdfs:comment "Filter resonance"
 ], [
     trn:symbol "key_track" ; rdfs:label "Key Track" ;
-    trn:minimum 0.0 ; trn:maximum 1.0 ; trn:default 0.0 ;
+    lv2:minimum 0.0 ; lv2:maximum 1.0 ; trn:default 0.0 ;
     rdfs:comment "1 = the cutoff follows the note"
 ], [
     trn:symbol "master" ; rdfs:label "Master" ;
-    trn:minimum 0.0 ; trn:maximum 1.0 ; trn:default 0.6 ;
+    lv2:minimum 0.0 ; lv2:maximum 1.0 ; trn:default 0.6 ;
     rdfs:comment "Master level"
 ], [
     trn:symbol "velocity" ; rdfs:label "Velocity" ;
-    trn:minimum 0.0 ; trn:maximum 1.0 ; trn:default 0.7 ;
+    lv2:minimum 0.0 ; lv2:maximum 1.0 ; trn:default 0.7 ;
     rdfs:comment "0 = every note at full level"
 ], [
     trn:symbol "bend_range" ; rdfs:label "Bend Range" ;
-    trn:minimum 0.0 ; trn:maximum 24.0 ; trn:default 2.0 ;
+    lv2:minimum 0.0 ; lv2:maximum 24.0 ; trn:default 2.0 ;
     rdfs:comment "Pitch bend range in semitones"
 ], [
     trn:symbol "quality" ; rdfs:label "Quality" ;
-    trn:minimum 0 ; trn:maximum 1 ; trn:default 1 ;
+    lv2:minimum 0 ; lv2:maximum 1 ; trn:default 1 ;
     rdfs:comment "0=1x, 1=2x oversampling with a half-band decimator"
 ], [
     trn:symbol "play_mode" ; rdfs:label "Play Mode" ;
-    trn:minimum 0 ; trn:maximum 2 ; trn:default 0 ;
+    lv2:minimum 0 ; lv2:maximum 2 ; trn:default 0 ;
     rdfs:comment "0 Poly, 1 Mono (last note wins, new notes restart the envelopes), 2 Legato (last note wins, envelopes carry on)"
 ], [
     trn:symbol "glide" ; rdfs:label "Glide" ;
-    trn:minimum 0.0 ; trn:maximum 2000.0 ; trn:default 0.0 ;
+    lv2:minimum 0.0 ; lv2:maximum 2000.0 ; trn:default 0.0 ;
     rdfs:comment "Portamento in ms from the previous note (about 95 percent of the way); 0 is off"
 ] .

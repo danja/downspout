@@ -1,4 +1,5 @@
 @prefix trn:  <http://purl.org/stuff/transmissions/> .
+@prefix lv2:  <http://lv2plug.in/ns/lv2core#> .
 @prefix dsp:  <http://purl.org/stuff/transmissions/plugins/downspout/> .
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
 @prefix foaf: <http://xmlns.com/foaf/0.1/> .
@@ -17,86 +18,86 @@ dsp:chorale a trn:PluginProfile ;
 
 dsp:chorale trn:parameter [
     trn:symbol "mode" ; rdfs:label "Mode" ;
-    trn:minimum 0.0 ; trn:maximum 5 ; trn:default 1 ;
+    lv2:minimum 0.0 ; lv2:maximum 5 ; trn:default 1 ;
     rdfs:comment "0 Juno I, 1 Juno I+II, 2 Juno II, 3 Custom, 4 Flanger, 5 Phaser"
 ], [
     trn:symbol "tone" ; rdfs:label "Tone" ;
-    trn:minimum 0.0 ; trn:maximum 1.0 ; trn:default 0.5 ;
+    lv2:minimum 0.0 ; lv2:maximum 1.0 ; trn:default 0.5 ;
     rdfs:comment "Opens both wet low-pass filters (squared law), 0 dark to 1 bright"
 ], [
     trn:symbol "mix" ; rdfs:label "Mix" ;
-    trn:minimum 0.0 ; trn:maximum 1.0 ; trn:default 0.5 ;
+    lv2:minimum 0.0 ; lv2:maximum 1.0 ; trn:default 0.5 ;
     rdfs:comment "Dry to wet, equal power"
 ], [
     trn:symbol "rate" ; rdfs:label "Rate" ;
-    trn:minimum 0.05 ; trn:maximum 8 ; trn:default 0.8 ;
+    lv2:minimum 0.05 ; lv2:maximum 8 ; trn:default 0.8 ;
     rdfs:comment "Custom, Flanger, Phaser: LFO rate. CC 1 (logarithmic)"
 ], [
     trn:symbol "depth" ; rdfs:label "Depth" ;
-    trn:minimum 0 ; trn:maximum 10 ; trn:default 3 ;
+    lv2:minimum 0 ; lv2:maximum 10 ; trn:default 3 ;
     rdfs:comment "Custom, Flanger, Phaser: sweep either side of Delay, held below Delay. CC 2"
 ], [
     trn:symbol "delay" ; rdfs:label "Delay" ;
-    trn:minimum 1 ; trn:maximum 30 ; trn:default 8 ;
+    lv2:minimum 1 ; lv2:maximum 30 ; trn:default 8 ;
     rdfs:comment "Custom: centre delay. Flanger: comb centre, capped at 12 ms. Phaser: sweep centre"
 ], [
     trn:symbol "voices" ; rdfs:label "Voices" ;
-    trn:minimum 1.0 ; trn:maximum 4 ; trn:default 2 ;
+    lv2:minimum 1.0 ; lv2:maximum 4 ; trn:default 2 ;
     rdfs:comment "Custom: number of voices, 1 to 4"
 ], [
     trn:symbol "feedback" ; rdfs:label "Feedback" ;
-    trn:minimum 0.0 ; trn:maximum 0.92 ; trn:default 0.45 ;
+    lv2:minimum 0.0 ; lv2:maximum 0.92 ; trn:default 0.45 ;
     rdfs:comment "Flanger: loop gain of the damped tap written back into the delay line. 0 = no feedback"
 ], [
     trn:symbol "stages" ; rdfs:label "Stages" ;
-    trn:minimum 2.0 ; trn:maximum 12 ; trn:default 4 ;
+    lv2:minimum 2.0 ; lv2:maximum 12 ; trn:default 4 ;
     rdfs:comment "Phaser: number of cascaded modulated allpass sections per side"
 ], [
     trn:symbol "width" ; rdfs:label "Width" ;
-    trn:minimum 0.0 ; trn:maximum 1.0 ; trn:default 1 ;
+    lv2:minimum 0.0 ; lv2:maximum 1.0 ; trn:default 1 ;
     rdfs:comment "0 mono wet to 1 full stereo wet. CC 3"
 ], [
     trn:symbol "input" ; rdfs:label "Input" ;
-    trn:minimum 0.0 ; trn:maximum 1.0 ; trn:default 1.0 ;
+    lv2:minimum 0.0 ; lv2:maximum 1.0 ; trn:default 1.0 ;
     rdfs:comment "0 Mono (L + R summed into one delay line, as in the Juno source), 1 Stereo (a delay line per side, keeps the image)"
 ], [
     trn:symbol "sync" ; rdfs:label "Sync" ;
-    trn:minimum 0.0 ; trn:maximum 1.0 ; trn:default 0.0 ;
+    lv2:minimum 0.0 ; lv2:maximum 1.0 ; trn:default 0.0 ;
     rdfs:comment "0 free running, 1 host tempo sync using transport BPM to scale Rate"
 ], [
     trn:symbol "cc_channel" ; rdfs:label "CC Channel" ;
-    trn:minimum 0.0 ; trn:maximum 16.0 ; trn:default 1 ;
+    lv2:minimum 0.0 ; lv2:maximum 16.0 ; trn:default 1 ;
     rdfs:comment "MIDI channel for CC 1-4 (Rate, Depth, Width, Mix), 0 = off"
 ], [
     trn:symbol "status_tap1" ; rdfs:label "Voice 1 Sweep" ;
-    trn:minimum 0.0 ; trn:maximum 1.0 ; trn:default 0 ;
+    lv2:minimum 0.0 ; lv2:maximum 1.0 ; trn:default 0 ;
     rdfs:comment "Output: where voice 1 is in its sweep, 0 short .. 1 long"
 ], [
     trn:symbol "status_tap2" ; rdfs:label "Voice 2 Sweep" ;
-    trn:minimum 0.0 ; trn:maximum 1.0 ; trn:default 0 ;
+    lv2:minimum 0.0 ; lv2:maximum 1.0 ; trn:default 0 ;
     rdfs:comment "Output: voice 2 sweep position"
 ], [
     trn:symbol "status_tap3" ; rdfs:label "Voice 3 Sweep" ;
-    trn:minimum 0.0 ; trn:maximum 1.0 ; trn:default 0 ;
+    lv2:minimum 0.0 ; lv2:maximum 1.0 ; trn:default 0 ;
     rdfs:comment "Output: voice 3 sweep position"
 ], [
     trn:symbol "status_tap4" ; rdfs:label "Voice 4 Sweep" ;
-    trn:minimum 0.0 ; trn:maximum 1.0 ; trn:default 0 ;
+    lv2:minimum 0.0 ; lv2:maximum 1.0 ; trn:default 0 ;
     rdfs:comment "Output: voice 4 sweep position"
 ], [
     trn:symbol "status_rate" ; rdfs:label "Rate Now" ;
-    trn:minimum 0.05 ; trn:maximum 8 ; trn:default 0.8 ;
+    lv2:minimum 0.05 ; lv2:maximum 8 ; trn:default 0.8 ;
     rdfs:comment "Output: Rate in force (a controller can override)"
 ], [
     trn:symbol "status_depth" ; rdfs:label "Depth Now" ;
-    trn:minimum 0 ; trn:maximum 10 ; trn:default 3 ;
+    lv2:minimum 0 ; lv2:maximum 10 ; trn:default 3 ;
     rdfs:comment "Output: Depth in force"
 ], [
     trn:symbol "status_width" ; rdfs:label "Width Now" ;
-    trn:minimum 0.0 ; trn:maximum 1.0 ; trn:default 1 ;
+    lv2:minimum 0.0 ; lv2:maximum 1.0 ; trn:default 1 ;
     rdfs:comment "Output: Width in force"
 ], [
     trn:symbol "status_mix" ; rdfs:label "Mix Now" ;
-    trn:minimum 0.0 ; trn:maximum 1.0 ; trn:default 0.5 ;
+    lv2:minimum 0.0 ; lv2:maximum 1.0 ; trn:default 0.5 ;
     rdfs:comment "Output: Mix in force"
 ] .

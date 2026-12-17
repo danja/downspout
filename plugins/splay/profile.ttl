@@ -1,4 +1,5 @@
 @prefix trn:  <http://purl.org/stuff/transmissions/> .
+@prefix lv2:  <http://lv2plug.in/ns/lv2core#> .
 @prefix dsp:  <http://purl.org/stuff/transmissions/plugins/downspout/> .
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
 @prefix foaf: <http://xmlns.com/foaf/0.1/> .
@@ -18,121 +19,121 @@ dsp:splay a trn:PluginProfile ;
 dsp:splay trn:parameter [
     trn:symbol "ll" ;
     rdfs:label "L to L" ;
-    trn:minimum 0.0 ; trn:maximum 2.0 ; trn:default 1.0 ;
+    lv2:minimum 0.0 ; lv2:maximum 2.0 ; trn:default 1.0 ;
     rdfs:comment "Left input gain into the left output; 1 is unity"
 ], [
     trn:symbol "lr" ;
     rdfs:label "L to R" ;
-    trn:minimum 0.0 ; trn:maximum 2.0 ; trn:default 0.0 ;
+    lv2:minimum 0.0 ; lv2:maximum 2.0 ; trn:default 0.0 ;
     rdfs:comment "Left input gain into the right output"
 ], [
     trn:symbol "rl" ;
     rdfs:label "R to L" ;
-    trn:minimum 0.0 ; trn:maximum 2.0 ; trn:default 0.0 ;
+    lv2:minimum 0.0 ; lv2:maximum 2.0 ; trn:default 0.0 ;
     rdfs:comment "Right input gain into the left output"
 ], [
     trn:symbol "rr" ;
     rdfs:label "R to R" ;
-    trn:minimum 0.0 ; trn:maximum 2.0 ; trn:default 1.0 ;
+    lv2:minimum 0.0 ; lv2:maximum 2.0 ; trn:default 1.0 ;
     rdfs:comment "Right input gain into the right output; 1 is unity"
 ], [
     trn:symbol "width" ;
     rdfs:label "Width" ;
-    trn:minimum 0.0 ; trn:maximum 2.0 ; trn:default 1.0 ;
+    lv2:minimum 0.0 ; lv2:maximum 2.0 ; trn:default 1.0 ;
     rdfs:comment "Mid/side side gain: 0 is mono, 1 unchanged, 2 doubles the side"
 ], [
     trn:symbol "image_delay" ;
     rdfs:label "Image Delay" ;
-    trn:minimum 0.0 ; trn:maximum 20.0 ; trn:default 0.0 ;
+    lv2:minimum 0.0 ; lv2:maximum 20.0 ; trn:default 0.0 ;
     rdfs:comment "Fractional delay in milliseconds, applied only to the right channel; not reported as host latency"
 ], [
     trn:symbol "invert_r" ;
     rdfs:label "Invert R" ;
-    trn:minimum 0 ; trn:maximum 1 ; trn:default 0 ;
+    lv2:minimum 0 ; lv2:maximum 1 ; trn:default 0 ;
     rdfs:comment "1 inverts the right channel's phase after the image delay"
 ], [
     trn:symbol "level" ;
     rdfs:label "Output" ;
-    trn:minimum 0.0 ; trn:maximum 2.0 ; trn:default 1.0 ;
+    lv2:minimum 0.0 ; lv2:maximum 2.0 ; trn:default 1.0 ;
     rdfs:comment "Final gain on both outputs"
 ], [
     trn:symbol "bypass" ;
     rdfs:label "Bypass" ;
-    trn:minimum 0 ; trn:maximum 1 ; trn:default 0 ;
+    lv2:minimum 0 ; lv2:maximum 1 ; trn:default 0 ;
     rdfs:comment "1 crossfades to the untouched stereo input"
 ], [
     trn:symbol "rotation" ;
     rdfs:label "Rotation" ;
-    trn:minimum -90.0 ; trn:maximum 90.0 ; trn:default 0.0 ;
+    lv2:minimum -90.0 ; lv2:maximum 90.0 ; trn:default 0.0 ;
     rdfs:comment "Stereo rotation in degrees after the matrix; 0 is transparent"
 ], [
     trn:symbol "pan_law" ;
     rdfs:label "Pan Law" ;
-    trn:minimum 0 ; trn:maximum 1 ; trn:default 0 ;
+    lv2:minimum 0 ; lv2:maximum 1 ; trn:default 0 ;
     rdfs:comment "0 leaves matrix gains alone, 1 applies constant-power compensation where a row or column has more than one active path"
 ], [
     trn:symbol "mid_gain" ;
     rdfs:label "Mid" ;
-    trn:minimum 0.0 ; trn:maximum 2.0 ; trn:default 1.0 ;
+    lv2:minimum 0.0 ; lv2:maximum 2.0 ; trn:default 1.0 ;
     rdfs:comment "Independent mid gain in the mid/side stage"
 ], [
     trn:symbol "ms_solo" ;
     rdfs:label "M/S Solo" ;
-    trn:minimum 0 ; trn:maximum 2 ; trn:default 0 ;
+    lv2:minimum 0 ; lv2:maximum 2 ; trn:default 0 ;
     rdfs:comment "0 off, 1 mid only, 2 side only"
 ], [
     trn:symbol "spectral_width" ;
     rdfs:label "Spectral Width" ;
-    trn:minimum 0 ; trn:maximum 1 ; trn:default 0 ;
+    lv2:minimum 0 ; lv2:maximum 1 ; trn:default 0 ;
     rdfs:comment "1 enables frequency-dependent side gains below and above Crossover"
 ], [
     trn:symbol "crossover" ;
     rdfs:label "Crossover" ;
-    trn:minimum 100.0 ; trn:maximum 2000.0 ; trn:default 500.0 ;
+    lv2:minimum 100.0 ; lv2:maximum 2000.0 ; trn:default 500.0 ;
     rdfs:comment "One-pole low/high split in Hz for Spectral Width"
 ], [
     trn:symbol "low_width" ;
     rdfs:label "Low Width" ;
-    trn:minimum 0.0 ; trn:maximum 2.0 ; trn:default 1.0 ;
+    lv2:minimum 0.0 ; lv2:maximum 2.0 ; trn:default 1.0 ;
     rdfs:comment "Side-gain factor for the band below Crossover"
 ], [
     trn:symbol "high_width" ;
     rdfs:label "High Width" ;
-    trn:minimum 0.0 ; trn:maximum 2.0 ; trn:default 1.0 ;
+    lv2:minimum 0.0 ; lv2:maximum 2.0 ; trn:default 1.0 ;
     rdfs:comment "Side-gain factor for the band above Crossover"
 ], [
     trn:symbol "cc_channel" ;
     rdfs:label "CC Channel" ;
-    trn:minimum 0 ; trn:maximum 16 ; trn:default 1 ;
+    lv2:minimum 0 ; lv2:maximum 16 ; trn:default 1 ;
     rdfs:comment "MIDI channel whose CC 1-4 drive Rotation, Width, Mid and Image Delay; 0 ignores MIDI"
 ], [
     trn:symbol "out_correlation" ;
     rdfs:label "Correlation" ;
-    trn:minimum -1.0 ; trn:maximum 1.0 ; trn:default 0.0 ;
+    lv2:minimum -1.0 ; lv2:maximum 1.0 ; trn:default 0.0 ;
     rdfs:comment "Read-only: smoothed correlation of the final left and right outputs"
 ], [
     trn:symbol "out_mono" ;
     rdfs:label "Mono Fit" ;
-    trn:minimum 0.0 ; trn:maximum 1.0 ; trn:default 0.0 ;
+    lv2:minimum 0.0 ; lv2:maximum 1.0 ; trn:default 0.0 ;
     rdfs:comment "Read-only: smoothed mono compatibility of the final outputs"
 ], [
     trn:symbol "out_cc_rotation" ;
     rdfs:label "Rotation (CC1)" ;
-    trn:minimum -90.0 ; trn:maximum 90.0 ; trn:default 0.0 ;
+    lv2:minimum -90.0 ; lv2:maximum 90.0 ; trn:default 0.0 ;
     rdfs:comment "Read-only: effective rotation in degrees after CC override"
 ], [
     trn:symbol "out_cc_width" ;
     rdfs:label "Width (CC2)" ;
-    trn:minimum 0.0 ; trn:maximum 2.0 ; trn:default 1.0 ;
+    lv2:minimum 0.0 ; lv2:maximum 2.0 ; trn:default 1.0 ;
     rdfs:comment "Read-only: effective width after CC override"
 ], [
     trn:symbol "out_cc_mid" ;
     rdfs:label "Mid (CC3)" ;
-    trn:minimum 0.0 ; trn:maximum 2.0 ; trn:default 1.0 ;
+    lv2:minimum 0.0 ; lv2:maximum 2.0 ; trn:default 1.0 ;
     rdfs:comment "Read-only: effective mid gain after CC override"
 ], [
     trn:symbol "out_cc_delay" ;
     rdfs:label "Image Delay (CC4)" ;
-    trn:minimum 0.0 ; trn:maximum 20.0 ; trn:default 0.0 ;
+    lv2:minimum 0.0 ; lv2:maximum 20.0 ; trn:default 0.0 ;
     rdfs:comment "Read-only: effective right-channel image delay in ms after CC override"
 ] .

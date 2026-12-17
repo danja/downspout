@@ -1,4 +1,5 @@
 @prefix trn:  <http://purl.org/stuff/transmissions/> .
+@prefix lv2:  <http://lv2plug.in/ns/lv2core#> .
 @prefix dsp:  <http://purl.org/stuff/transmissions/plugins/downspout/> .
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
 @prefix foaf: <http://xmlns.com/foaf/0.1/> .
@@ -17,222 +18,222 @@ dsp:octet a trn:PluginProfile ;
 
 dsp:octet trn:parameter [
     trn:symbol "mode" ; rdfs:label "Mode" ;
-    trn:minimum 0 ; trn:maximum 2 ; trn:default 0 ;
+    lv2:minimum 0 ; lv2:maximum 2 ; trn:default 0 ;
     rdfs:comment "0=Stereo 1=Left/Right 2=Mid/Side"
 ], [
     trn:symbol "output" ; rdfs:label "Output" ;
-    trn:minimum -12.0 ; trn:maximum 12.0 ; trn:default 0.0 ;
+    lv2:minimum -12.0 ; lv2:maximum 12.0 ; trn:default 0.0 ;
     rdfs:comment "Output gain in dB"
 ], [
     trn:symbol "band1_on" ; rdfs:label "Band 1 On" ;
-    trn:minimum 0 ; trn:maximum 1 ; trn:default 0 ;
+    lv2:minimum 0 ; lv2:maximum 1 ; trn:default 0 ;
     rdfs:comment "0=off 1=on; a bell or shelf at 0 dB does nothing even when on"
 ], [
     trn:symbol "band1_type" ; rdfs:label "Band 1 Type" ;
-    trn:minimum 0 ; trn:maximum 7 ; trn:default 1 ;
+    lv2:minimum 0 ; lv2:maximum 7 ; trn:default 1 ;
     rdfs:comment "0=HP 12, 1=HP 48, 2=Low shelf, 3=Bell, 4=Notch, 5=High shelf, 6=LP 12, 7=LP 48"
 ], [
     trn:symbol "band1_freq" ; rdfs:label "Band 1 Frequency" ;
-    trn:minimum 20.0 ; trn:maximum 20000.0 ; trn:default 30.0 ;
+    lv2:minimum 20.0 ; lv2:maximum 20000.0 ; trn:default 30.0 ;
     rdfs:comment "Centre or corner frequency in Hz (logarithmic)"
 ], [
     trn:symbol "band1_gain" ; rdfs:label "Band 1 Gain" ;
-    trn:minimum -18.0 ; trn:maximum 18.0 ; trn:default 0.0 ;
+    lv2:minimum -18.0 ; lv2:maximum 18.0 ; trn:default 0.0 ;
     rdfs:comment "Gain in dB; used by bell and shelf types only"
 ], [
     trn:symbol "band1_q" ; rdfs:label "Band 1 Q" ;
-    trn:minimum 0.1 ; trn:maximum 18.0 ; trn:default 1.0 ;
+    lv2:minimum 0.1 ; lv2:maximum 18.0 ; trn:default 1.0 ;
     rdfs:comment "Q (logarithmic); used by bell, shelf and notch types only"
 ], [
     trn:symbol "band1_channel" ; rdfs:label "Band 1 Channel" ;
-    trn:minimum 0 ; trn:maximum 2 ; trn:default 0 ;
+    lv2:minimum 0 ; lv2:maximum 2 ; trn:default 0 ;
     rdfs:comment "0=both 1=A (left or mid) 2=B (right or side); ignored in Stereo mode"
 ], [
     trn:symbol "band2_on" ; rdfs:label "Band 2 On" ;
-    trn:minimum 0 ; trn:maximum 1 ; trn:default 1 ;
+    lv2:minimum 0 ; lv2:maximum 1 ; trn:default 1 ;
     rdfs:comment "0=off 1=on; a bell or shelf at 0 dB does nothing even when on"
 ], [
     trn:symbol "band2_type" ; rdfs:label "Band 2 Type" ;
-    trn:minimum 0 ; trn:maximum 7 ; trn:default 2 ;
+    lv2:minimum 0 ; lv2:maximum 7 ; trn:default 2 ;
     rdfs:comment "0=HP 12, 1=HP 48, 2=Low shelf, 3=Bell, 4=Notch, 5=High shelf, 6=LP 12, 7=LP 48"
 ], [
     trn:symbol "band2_freq" ; rdfs:label "Band 2 Frequency" ;
-    trn:minimum 20.0 ; trn:maximum 20000.0 ; trn:default 100.0 ;
+    lv2:minimum 20.0 ; lv2:maximum 20000.0 ; trn:default 100.0 ;
     rdfs:comment "Centre or corner frequency in Hz (logarithmic)"
 ], [
     trn:symbol "band2_gain" ; rdfs:label "Band 2 Gain" ;
-    trn:minimum -18.0 ; trn:maximum 18.0 ; trn:default 0.0 ;
+    lv2:minimum -18.0 ; lv2:maximum 18.0 ; trn:default 0.0 ;
     rdfs:comment "Gain in dB; used by bell and shelf types only"
 ], [
     trn:symbol "band2_q" ; rdfs:label "Band 2 Q" ;
-    trn:minimum 0.1 ; trn:maximum 18.0 ; trn:default 0.71 ;
+    lv2:minimum 0.1 ; lv2:maximum 18.0 ; trn:default 0.71 ;
     rdfs:comment "Q (logarithmic); used by bell, shelf and notch types only"
 ], [
     trn:symbol "band2_channel" ; rdfs:label "Band 2 Channel" ;
-    trn:minimum 0 ; trn:maximum 2 ; trn:default 0 ;
+    lv2:minimum 0 ; lv2:maximum 2 ; trn:default 0 ;
     rdfs:comment "0=both 1=A (left or mid) 2=B (right or side); ignored in Stereo mode"
 ], [
     trn:symbol "band3_on" ; rdfs:label "Band 3 On" ;
-    trn:minimum 0 ; trn:maximum 1 ; trn:default 1 ;
+    lv2:minimum 0 ; lv2:maximum 1 ; trn:default 1 ;
     rdfs:comment "0=off 1=on; a bell or shelf at 0 dB does nothing even when on"
 ], [
     trn:symbol "band3_type" ; rdfs:label "Band 3 Type" ;
-    trn:minimum 0 ; trn:maximum 7 ; trn:default 3 ;
+    lv2:minimum 0 ; lv2:maximum 7 ; trn:default 3 ;
     rdfs:comment "0=HP 12, 1=HP 48, 2=Low shelf, 3=Bell, 4=Notch, 5=High shelf, 6=LP 12, 7=LP 48"
 ], [
     trn:symbol "band3_freq" ; rdfs:label "Band 3 Frequency" ;
-    trn:minimum 20.0 ; trn:maximum 20000.0 ; trn:default 250.0 ;
+    lv2:minimum 20.0 ; lv2:maximum 20000.0 ; trn:default 250.0 ;
     rdfs:comment "Centre or corner frequency in Hz (logarithmic)"
 ], [
     trn:symbol "band3_gain" ; rdfs:label "Band 3 Gain" ;
-    trn:minimum -18.0 ; trn:maximum 18.0 ; trn:default 0.0 ;
+    lv2:minimum -18.0 ; lv2:maximum 18.0 ; trn:default 0.0 ;
     rdfs:comment "Gain in dB; used by bell and shelf types only"
 ], [
     trn:symbol "band3_q" ; rdfs:label "Band 3 Q" ;
-    trn:minimum 0.1 ; trn:maximum 18.0 ; trn:default 1.0 ;
+    lv2:minimum 0.1 ; lv2:maximum 18.0 ; trn:default 1.0 ;
     rdfs:comment "Q (logarithmic); used by bell, shelf and notch types only"
 ], [
     trn:symbol "band3_channel" ; rdfs:label "Band 3 Channel" ;
-    trn:minimum 0 ; trn:maximum 2 ; trn:default 0 ;
+    lv2:minimum 0 ; lv2:maximum 2 ; trn:default 0 ;
     rdfs:comment "0=both 1=A (left or mid) 2=B (right or side); ignored in Stereo mode"
 ], [
     trn:symbol "band4_on" ; rdfs:label "Band 4 On" ;
-    trn:minimum 0 ; trn:maximum 1 ; trn:default 1 ;
+    lv2:minimum 0 ; lv2:maximum 1 ; trn:default 1 ;
     rdfs:comment "0=off 1=on; a bell or shelf at 0 dB does nothing even when on"
 ], [
     trn:symbol "band4_type" ; rdfs:label "Band 4 Type" ;
-    trn:minimum 0 ; trn:maximum 7 ; trn:default 3 ;
+    lv2:minimum 0 ; lv2:maximum 7 ; trn:default 3 ;
     rdfs:comment "0=HP 12, 1=HP 48, 2=Low shelf, 3=Bell, 4=Notch, 5=High shelf, 6=LP 12, 7=LP 48"
 ], [
     trn:symbol "band4_freq" ; rdfs:label "Band 4 Frequency" ;
-    trn:minimum 20.0 ; trn:maximum 20000.0 ; trn:default 600.0 ;
+    lv2:minimum 20.0 ; lv2:maximum 20000.0 ; trn:default 600.0 ;
     rdfs:comment "Centre or corner frequency in Hz (logarithmic)"
 ], [
     trn:symbol "band4_gain" ; rdfs:label "Band 4 Gain" ;
-    trn:minimum -18.0 ; trn:maximum 18.0 ; trn:default 0.0 ;
+    lv2:minimum -18.0 ; lv2:maximum 18.0 ; trn:default 0.0 ;
     rdfs:comment "Gain in dB; used by bell and shelf types only"
 ], [
     trn:symbol "band4_q" ; rdfs:label "Band 4 Q" ;
-    trn:minimum 0.1 ; trn:maximum 18.0 ; trn:default 1.0 ;
+    lv2:minimum 0.1 ; lv2:maximum 18.0 ; trn:default 1.0 ;
     rdfs:comment "Q (logarithmic); used by bell, shelf and notch types only"
 ], [
     trn:symbol "band4_channel" ; rdfs:label "Band 4 Channel" ;
-    trn:minimum 0 ; trn:maximum 2 ; trn:default 0 ;
+    lv2:minimum 0 ; lv2:maximum 2 ; trn:default 0 ;
     rdfs:comment "0=both 1=A (left or mid) 2=B (right or side); ignored in Stereo mode"
 ], [
     trn:symbol "band5_on" ; rdfs:label "Band 5 On" ;
-    trn:minimum 0 ; trn:maximum 1 ; trn:default 1 ;
+    lv2:minimum 0 ; lv2:maximum 1 ; trn:default 1 ;
     rdfs:comment "0=off 1=on; a bell or shelf at 0 dB does nothing even when on"
 ], [
     trn:symbol "band5_type" ; rdfs:label "Band 5 Type" ;
-    trn:minimum 0 ; trn:maximum 7 ; trn:default 3 ;
+    lv2:minimum 0 ; lv2:maximum 7 ; trn:default 3 ;
     rdfs:comment "0=HP 12, 1=HP 48, 2=Low shelf, 3=Bell, 4=Notch, 5=High shelf, 6=LP 12, 7=LP 48"
 ], [
     trn:symbol "band5_freq" ; rdfs:label "Band 5 Frequency" ;
-    trn:minimum 20.0 ; trn:maximum 20000.0 ; trn:default 1500.0 ;
+    lv2:minimum 20.0 ; lv2:maximum 20000.0 ; trn:default 1500.0 ;
     rdfs:comment "Centre or corner frequency in Hz (logarithmic)"
 ], [
     trn:symbol "band5_gain" ; rdfs:label "Band 5 Gain" ;
-    trn:minimum -18.0 ; trn:maximum 18.0 ; trn:default 0.0 ;
+    lv2:minimum -18.0 ; lv2:maximum 18.0 ; trn:default 0.0 ;
     rdfs:comment "Gain in dB; used by bell and shelf types only"
 ], [
     trn:symbol "band5_q" ; rdfs:label "Band 5 Q" ;
-    trn:minimum 0.1 ; trn:maximum 18.0 ; trn:default 1.0 ;
+    lv2:minimum 0.1 ; lv2:maximum 18.0 ; trn:default 1.0 ;
     rdfs:comment "Q (logarithmic); used by bell, shelf and notch types only"
 ], [
     trn:symbol "band5_channel" ; rdfs:label "Band 5 Channel" ;
-    trn:minimum 0 ; trn:maximum 2 ; trn:default 0 ;
+    lv2:minimum 0 ; lv2:maximum 2 ; trn:default 0 ;
     rdfs:comment "0=both 1=A (left or mid) 2=B (right or side); ignored in Stereo mode"
 ], [
     trn:symbol "band6_on" ; rdfs:label "Band 6 On" ;
-    trn:minimum 0 ; trn:maximum 1 ; trn:default 1 ;
+    lv2:minimum 0 ; lv2:maximum 1 ; trn:default 1 ;
     rdfs:comment "0=off 1=on; a bell or shelf at 0 dB does nothing even when on"
 ], [
     trn:symbol "band6_type" ; rdfs:label "Band 6 Type" ;
-    trn:minimum 0 ; trn:maximum 7 ; trn:default 3 ;
+    lv2:minimum 0 ; lv2:maximum 7 ; trn:default 3 ;
     rdfs:comment "0=HP 12, 1=HP 48, 2=Low shelf, 3=Bell, 4=Notch, 5=High shelf, 6=LP 12, 7=LP 48"
 ], [
     trn:symbol "band6_freq" ; rdfs:label "Band 6 Frequency" ;
-    trn:minimum 20.0 ; trn:maximum 20000.0 ; trn:default 4000.0 ;
+    lv2:minimum 20.0 ; lv2:maximum 20000.0 ; trn:default 4000.0 ;
     rdfs:comment "Centre or corner frequency in Hz (logarithmic)"
 ], [
     trn:symbol "band6_gain" ; rdfs:label "Band 6 Gain" ;
-    trn:minimum -18.0 ; trn:maximum 18.0 ; trn:default 0.0 ;
+    lv2:minimum -18.0 ; lv2:maximum 18.0 ; trn:default 0.0 ;
     rdfs:comment "Gain in dB; used by bell and shelf types only"
 ], [
     trn:symbol "band6_q" ; rdfs:label "Band 6 Q" ;
-    trn:minimum 0.1 ; trn:maximum 18.0 ; trn:default 1.0 ;
+    lv2:minimum 0.1 ; lv2:maximum 18.0 ; trn:default 1.0 ;
     rdfs:comment "Q (logarithmic); used by bell, shelf and notch types only"
 ], [
     trn:symbol "band6_channel" ; rdfs:label "Band 6 Channel" ;
-    trn:minimum 0 ; trn:maximum 2 ; trn:default 0 ;
+    lv2:minimum 0 ; lv2:maximum 2 ; trn:default 0 ;
     rdfs:comment "0=both 1=A (left or mid) 2=B (right or side); ignored in Stereo mode"
 ], [
     trn:symbol "band7_on" ; rdfs:label "Band 7 On" ;
-    trn:minimum 0 ; trn:maximum 1 ; trn:default 1 ;
+    lv2:minimum 0 ; lv2:maximum 1 ; trn:default 1 ;
     rdfs:comment "0=off 1=on; a bell or shelf at 0 dB does nothing even when on"
 ], [
     trn:symbol "band7_type" ; rdfs:label "Band 7 Type" ;
-    trn:minimum 0 ; trn:maximum 7 ; trn:default 5 ;
+    lv2:minimum 0 ; lv2:maximum 7 ; trn:default 5 ;
     rdfs:comment "0=HP 12, 1=HP 48, 2=Low shelf, 3=Bell, 4=Notch, 5=High shelf, 6=LP 12, 7=LP 48"
 ], [
     trn:symbol "band7_freq" ; rdfs:label "Band 7 Frequency" ;
-    trn:minimum 20.0 ; trn:maximum 20000.0 ; trn:default 8000.0 ;
+    lv2:minimum 20.0 ; lv2:maximum 20000.0 ; trn:default 8000.0 ;
     rdfs:comment "Centre or corner frequency in Hz (logarithmic)"
 ], [
     trn:symbol "band7_gain" ; rdfs:label "Band 7 Gain" ;
-    trn:minimum -18.0 ; trn:maximum 18.0 ; trn:default 0.0 ;
+    lv2:minimum -18.0 ; lv2:maximum 18.0 ; trn:default 0.0 ;
     rdfs:comment "Gain in dB; used by bell and shelf types only"
 ], [
     trn:symbol "band7_q" ; rdfs:label "Band 7 Q" ;
-    trn:minimum 0.1 ; trn:maximum 18.0 ; trn:default 0.71 ;
+    lv2:minimum 0.1 ; lv2:maximum 18.0 ; trn:default 0.71 ;
     rdfs:comment "Q (logarithmic); used by bell, shelf and notch types only"
 ], [
     trn:symbol "band7_channel" ; rdfs:label "Band 7 Channel" ;
-    trn:minimum 0 ; trn:maximum 2 ; trn:default 0 ;
+    lv2:minimum 0 ; lv2:maximum 2 ; trn:default 0 ;
     rdfs:comment "0=both 1=A (left or mid) 2=B (right or side); ignored in Stereo mode"
 ], [
     trn:symbol "band8_on" ; rdfs:label "Band 8 On" ;
-    trn:minimum 0 ; trn:maximum 1 ; trn:default 0 ;
+    lv2:minimum 0 ; lv2:maximum 1 ; trn:default 0 ;
     rdfs:comment "0=off 1=on; a bell or shelf at 0 dB does nothing even when on"
 ], [
     trn:symbol "band8_type" ; rdfs:label "Band 8 Type" ;
-    trn:minimum 0 ; trn:maximum 7 ; trn:default 7 ;
+    lv2:minimum 0 ; lv2:maximum 7 ; trn:default 7 ;
     rdfs:comment "0=HP 12, 1=HP 48, 2=Low shelf, 3=Bell, 4=Notch, 5=High shelf, 6=LP 12, 7=LP 48"
 ], [
     trn:symbol "band8_freq" ; rdfs:label "Band 8 Frequency" ;
-    trn:minimum 20.0 ; trn:maximum 20000.0 ; trn:default 18000.0 ;
+    lv2:minimum 20.0 ; lv2:maximum 20000.0 ; trn:default 18000.0 ;
     rdfs:comment "Centre or corner frequency in Hz (logarithmic)"
 ], [
     trn:symbol "band8_gain" ; rdfs:label "Band 8 Gain" ;
-    trn:minimum -18.0 ; trn:maximum 18.0 ; trn:default 0.0 ;
+    lv2:minimum -18.0 ; lv2:maximum 18.0 ; trn:default 0.0 ;
     rdfs:comment "Gain in dB; used by bell and shelf types only"
 ], [
     trn:symbol "band8_q" ; rdfs:label "Band 8 Q" ;
-    trn:minimum 0.1 ; trn:maximum 18.0 ; trn:default 1.0 ;
+    lv2:minimum 0.1 ; lv2:maximum 18.0 ; trn:default 1.0 ;
     rdfs:comment "Q (logarithmic); used by bell, shelf and notch types only"
 ], [
     trn:symbol "band8_channel" ; rdfs:label "Band 8 Channel" ;
-    trn:minimum 0 ; trn:maximum 2 ; trn:default 0 ;
+    lv2:minimum 0 ; lv2:maximum 2 ; trn:default 0 ;
     rdfs:comment "0=both 1=A (left or mid) 2=B (right or side); ignored in Stereo mode"
 ], [
     trn:symbol "cc_channel" ; rdfs:label "CC Channel" ;
-    trn:minimum 0 ; trn:maximum 16 ; trn:default 1 ;
+    lv2:minimum 0 ; lv2:maximum 16 ; trn:default 1 ;
     rdfs:comment "MIDI channel whose CC 1-4 drive the CC band's Frequency, Gain and Q and the Output (Drift's default lanes); 0 ignores MIDI"
 ], [
     trn:symbol "cc_band" ; rdfs:label "CC Band" ;
-    trn:minimum 1 ; trn:maximum 8 ; trn:default 4 ;
+    lv2:minimum 1 ; lv2:maximum 8 ; trn:default 4 ;
     rdfs:comment "The band that CC 1-3 drive (Frequency logarithmic, Gain, Q logarithmic)"
 ], [
     trn:symbol "spectrum_source" ; rdfs:label "Spectrum" ;
-    trn:minimum 0 ; trn:maximum 2 ; trn:default 2 ;
+    lv2:minimum 0 ; lv2:maximum 2 ; trn:default 2 ;
     rdfs:comment "Spectrum analyser behind the response curve: 0=off 1=pre (the input) 2=post (the output)"
 ], [
     trn:symbol "spectrum_01" ; rdfs:label "Spectrum Band 01" ;
-    trn:minimum -90 ; trn:maximum 6 ; trn:default -90 ;
+    lv2:minimum -90 ; lv2:maximum 6 ; trn:default -90 ;
     rdfs:comment "Read-only output. Spectrum_01 to spectrum_64: the level in dB of 64 log-spaced bands from 20 Hz to 20 kHz (a full-scale sine peaks at 0 dB), from a Hann-windowed 4096-point FFT of the mono sum about 30 times a second; instant attack, 40 dB/s fall. Only the first is listed here"
 ], [
     trn:symbol "meter_left" ; rdfs:label "Output Level Left" ;
-    trn:minimum -60 ; trn:maximum 12 ; trn:default -60 ;
+    lv2:minimum -60 ; lv2:maximum 12 ; trn:default -60 ;
     rdfs:comment "Read-only output. Peak level of the left output channel in dB, after the Output gain; instant attack, 30 dB/s fall. meter_right is the same for the right channel"
 ] .

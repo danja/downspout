@@ -1,4 +1,5 @@
 @prefix trn:  <http://purl.org/stuff/transmissions/> .
+@prefix lv2:  <http://lv2plug.in/ns/lv2core#> .
 @prefix dsp:  <http://purl.org/stuff/transmissions/plugins/downspout/> .
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
 @prefix foaf: <http://xmlns.com/foaf/0.1/> .
@@ -18,66 +19,66 @@ dsp:gate a trn:PluginProfile ;
 dsp:gate trn:parameter [
     trn:symbol "threshold" ;
     rdfs:label "Threshold" ;
-    trn:minimum -80.0 ; trn:maximum 0.0 ; trn:default -40.0 ;
+    lv2:minimum -80.0 ; lv2:maximum 0.0 ; trn:default -40.0 ;
     rdfs:comment "Detector level in dB above which the gate opens"
 ], [
     trn:symbol "hysteresis" ;
     rdfs:label "Hysteresis" ;
-    trn:minimum 0.0 ; trn:maximum 20.0 ; trn:default 6.0 ;
+    lv2:minimum 0.0 ; lv2:maximum 20.0 ; trn:default 6.0 ;
     rdfs:comment "Gap below Threshold, in dB, that an open gate must fall below before it can close"
 ], [
     trn:symbol "range" ;
     rdfs:label "Range" ;
-    trn:minimum 0.0 ; trn:maximum 80.0 ; trn:default 60.0 ;
+    lv2:minimum 0.0 ; lv2:maximum 80.0 ; trn:default 60.0 ;
     rdfs:comment "Maximum attenuation in dB while the gate is closed; 0 is transparent"
 ], [
     trn:symbol "attack" ;
     rdfs:label "Attack" ;
-    trn:minimum 0.0 ; trn:maximum 100.0 ; trn:default 5.0 ;
+    lv2:minimum 0.0 ; lv2:maximum 100.0 ; trn:default 5.0 ;
     rdfs:comment "Time in milliseconds for the shared gain to open"
 ], [
     trn:symbol "hold" ;
     rdfs:label "Hold" ;
-    trn:minimum 0.0 ; trn:maximum 500.0 ; trn:default 50.0 ;
+    lv2:minimum 0.0 ; lv2:maximum 500.0 ; trn:default 50.0 ;
     rdfs:comment "Milliseconds below the close point before the gate starts to close"
 ], [
     trn:symbol "release" ;
     rdfs:label "Release" ;
-    trn:minimum 10.0 ; trn:maximum 2000.0 ; trn:default 200.0 ;
+    lv2:minimum 10.0 ; lv2:maximum 2000.0 ; trn:default 200.0 ;
     rdfs:comment "Time in milliseconds for the shared gain to close"
 ], [
     trn:symbol "sc_source" ;
     rdfs:label "SC Source" ;
-    trn:minimum 0 ; trn:maximum 1 ; trn:default 0 ;
+    lv2:minimum 0 ; lv2:maximum 1 ; trn:default 0 ;
     rdfs:comment "0 uses main L/R for the detector, 1 uses audio inputs 3-4; an unconnected external sidechain stays closed"
 ], [
     trn:symbol "sc_hpf" ;
     rdfs:label "SC HPF" ;
-    trn:minimum 20.0 ; trn:maximum 500.0 ; trn:default 20.0 ;
+    lv2:minimum 20.0 ; lv2:maximum 500.0 ; trn:default 20.0 ;
     rdfs:comment "One-pole high-pass in the detector only; 20 Hz is exactly off"
 ], [
     trn:symbol "output" ;
     rdfs:label "Output" ;
-    trn:minimum -12.0 ; trn:maximum 12.0 ; trn:default 0.0 ;
+    lv2:minimum -12.0 ; lv2:maximum 12.0 ; trn:default 0.0 ;
     rdfs:comment "Post-gate trim in dB"
 ], [
     trn:symbol "bypass" ;
     rdfs:label "Bypass" ;
-    trn:minimum 0 ; trn:maximum 1 ; trn:default 0 ;
+    lv2:minimum 0 ; lv2:maximum 1 ; trn:default 0 ;
     rdfs:comment "1 crossfades over 5 ms to the untouched main input"
 ], [
     trn:symbol "out_level" ;
     rdfs:label "Detector" ;
-    trn:minimum -100.0 ; trn:maximum 6.0 ; trn:default -100.0 ;
+    lv2:minimum -100.0 ; lv2:maximum 6.0 ; trn:default -100.0 ;
     rdfs:comment "Read-only: smoothed sidechain level in dB"
 ], [
     trn:symbol "out_reduction" ;
     rdfs:label "Reduction" ;
-    trn:minimum -80.0 ; trn:maximum 0.0 ; trn:default 0.0 ;
+    lv2:minimum -80.0 ; lv2:maximum 0.0 ; trn:default 0.0 ;
     rdfs:comment "Read-only: applied gate gain in dB, before the output trim"
 ], [
     trn:symbol "out_open" ;
     rdfs:label "Gate" ;
-    trn:minimum 0.0 ; trn:maximum 1.0 ; trn:default 0.0 ;
+    lv2:minimum 0.0 ; lv2:maximum 1.0 ; trn:default 0.0 ;
     rdfs:comment "Read-only: 1 while the gate state is open"
 ] .

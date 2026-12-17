@@ -1,4 +1,5 @@
 @prefix trn:  <http://purl.org/stuff/transmissions/> .
+@prefix lv2:  <http://lv2plug.in/ns/lv2core#> .
 @prefix dsp:  <http://purl.org/stuff/transmissions/plugins/downspout/> .
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
 @prefix foaf: <http://xmlns.com/foaf/0.1/> .
@@ -18,196 +19,196 @@ dsp:heavyverb a trn:PluginProfile ;
 dsp:heavyverb trn:parameter [
     trn:symbol "dimensions" ;
     rdfs:label "Dimensions" ;
-    trn:minimum 1.0 ; trn:maximum 6.0 ; trn:default 3.0 ;
+    lv2:minimum 1.0 ; lv2:maximum 6.0 ; trn:default 3.0 ;
     rdfs:comment "Number of active dimensions (wall pairs), 1-6; each is two delay lines"
 ], [
     trn:symbol "distance_1" ;
     rdfs:label "Distance 1" ;
-    trn:minimum 0.5 ; trn:maximum 100.0 ; trn:default 7.0 ;
+    lv2:minimum 0.5 ; lv2:maximum 100.0 ; trn:default 7.0 ;
     rdfs:comment "Wall spacing in metres of dimension 1 (logarithmic); delay = distance / 343 m/s"
 ], [
     trn:symbol "distance_2" ;
     rdfs:label "Distance 2" ;
-    trn:minimum 0.5 ; trn:maximum 100.0 ; trn:default 11.0 ;
+    lv2:minimum 0.5 ; lv2:maximum 100.0 ; trn:default 11.0 ;
     rdfs:comment "Wall spacing in metres of dimension 2 (logarithmic); delay = distance / 343 m/s"
 ], [
     trn:symbol "distance_3" ;
     rdfs:label "Distance 3" ;
-    trn:minimum 0.5 ; trn:maximum 100.0 ; trn:default 17.0 ;
+    lv2:minimum 0.5 ; lv2:maximum 100.0 ; trn:default 17.0 ;
     rdfs:comment "Wall spacing in metres of dimension 3 (logarithmic); delay = distance / 343 m/s"
 ], [
     trn:symbol "distance_4" ;
     rdfs:label "Distance 4" ;
-    trn:minimum 0.5 ; trn:maximum 100.0 ; trn:default 23.0 ;
+    lv2:minimum 0.5 ; lv2:maximum 100.0 ; trn:default 23.0 ;
     rdfs:comment "Wall spacing in metres of dimension 4 (logarithmic); delay = distance / 343 m/s"
 ], [
     trn:symbol "distance_5" ;
     rdfs:label "Distance 5" ;
-    trn:minimum 0.5 ; trn:maximum 100.0 ; trn:default 31.0 ;
+    lv2:minimum 0.5 ; lv2:maximum 100.0 ; trn:default 31.0 ;
     rdfs:comment "Wall spacing in metres of dimension 5 (logarithmic); delay = distance / 343 m/s"
 ], [
     trn:symbol "distance_6" ;
     rdfs:label "Distance 6" ;
-    trn:minimum 0.5 ; trn:maximum 100.0 ; trn:default 43.0 ;
+    lv2:minimum 0.5 ; lv2:maximum 100.0 ; trn:default 43.0 ;
     rdfs:comment "Wall spacing in metres of dimension 6 (logarithmic); delay = distance / 343 m/s"
 ], [
     trn:symbol "damping_1" ;
     rdfs:label "Damping 1" ;
-    trn:minimum 0.0 ; trn:maximum 100.0 ; trn:default 35.0 ;
+    lv2:minimum 0.0 ; lv2:maximum 100.0 ; trn:default 35.0 ;
     rdfs:comment "High-frequency absorption percent of dimension 1: shortens the decay of the highs"
 ], [
     trn:symbol "damping_2" ;
     rdfs:label "Damping 2" ;
-    trn:minimum 0.0 ; trn:maximum 100.0 ; trn:default 35.0 ;
+    lv2:minimum 0.0 ; lv2:maximum 100.0 ; trn:default 35.0 ;
     rdfs:comment "High-frequency absorption percent of dimension 2: shortens the decay of the highs"
 ], [
     trn:symbol "damping_3" ;
     rdfs:label "Damping 3" ;
-    trn:minimum 0.0 ; trn:maximum 100.0 ; trn:default 35.0 ;
+    lv2:minimum 0.0 ; lv2:maximum 100.0 ; trn:default 35.0 ;
     rdfs:comment "High-frequency absorption percent of dimension 3: shortens the decay of the highs"
 ], [
     trn:symbol "damping_4" ;
     rdfs:label "Damping 4" ;
-    trn:minimum 0.0 ; trn:maximum 100.0 ; trn:default 35.0 ;
+    lv2:minimum 0.0 ; lv2:maximum 100.0 ; trn:default 35.0 ;
     rdfs:comment "High-frequency absorption percent of dimension 4: shortens the decay of the highs"
 ], [
     trn:symbol "damping_5" ;
     rdfs:label "Damping 5" ;
-    trn:minimum 0.0 ; trn:maximum 100.0 ; trn:default 35.0 ;
+    lv2:minimum 0.0 ; lv2:maximum 100.0 ; trn:default 35.0 ;
     rdfs:comment "High-frequency absorption percent of dimension 5: shortens the decay of the highs"
 ], [
     trn:symbol "damping_6" ;
     rdfs:label "Damping 6" ;
-    trn:minimum 0.0 ; trn:maximum 100.0 ; trn:default 35.0 ;
+    lv2:minimum 0.0 ; lv2:maximum 100.0 ; trn:default 35.0 ;
     rdfs:comment "High-frequency absorption percent of dimension 6: shortens the decay of the highs"
 ], [
     trn:symbol "filter_1" ;
     rdfs:label "Filter 1" ;
-    trn:minimum -100.0 ; trn:maximum 100.0 ; trn:default 0.0 ;
+    lv2:minimum -100.0 ; lv2:maximum 100.0 ; trn:default 0.0 ;
     rdfs:comment "Tone filter in the loop of dimension 1, percent: negative is low-pass (dark), positive is high-pass (thin)"
 ], [
     trn:symbol "filter_2" ;
     rdfs:label "Filter 2" ;
-    trn:minimum -100.0 ; trn:maximum 100.0 ; trn:default 0.0 ;
+    lv2:minimum -100.0 ; lv2:maximum 100.0 ; trn:default 0.0 ;
     rdfs:comment "Tone filter in the loop of dimension 2, percent: negative is low-pass (dark), positive is high-pass (thin)"
 ], [
     trn:symbol "filter_3" ;
     rdfs:label "Filter 3" ;
-    trn:minimum -100.0 ; trn:maximum 100.0 ; trn:default 0.0 ;
+    lv2:minimum -100.0 ; lv2:maximum 100.0 ; trn:default 0.0 ;
     rdfs:comment "Tone filter in the loop of dimension 3, percent: negative is low-pass (dark), positive is high-pass (thin)"
 ], [
     trn:symbol "filter_4" ;
     rdfs:label "Filter 4" ;
-    trn:minimum -100.0 ; trn:maximum 100.0 ; trn:default 0.0 ;
+    lv2:minimum -100.0 ; lv2:maximum 100.0 ; trn:default 0.0 ;
     rdfs:comment "Tone filter in the loop of dimension 4, percent: negative is low-pass (dark), positive is high-pass (thin)"
 ], [
     trn:symbol "filter_5" ;
     rdfs:label "Filter 5" ;
-    trn:minimum -100.0 ; trn:maximum 100.0 ; trn:default 0.0 ;
+    lv2:minimum -100.0 ; lv2:maximum 100.0 ; trn:default 0.0 ;
     rdfs:comment "Tone filter in the loop of dimension 5, percent: negative is low-pass (dark), positive is high-pass (thin)"
 ], [
     trn:symbol "filter_6" ;
     rdfs:label "Filter 6" ;
-    trn:minimum -100.0 ; trn:maximum 100.0 ; trn:default 0.0 ;
+    lv2:minimum -100.0 ; lv2:maximum 100.0 ; trn:default 0.0 ;
     rdfs:comment "Tone filter in the loop of dimension 6, percent: negative is low-pass (dark), positive is high-pass (thin)"
 ], [
     trn:symbol "decay" ;
     rdfs:label "Decay" ;
-    trn:minimum 0.1 ; trn:maximum 60.0 ; trn:default 2.5 ;
+    lv2:minimum 0.1 ; lv2:maximum 60.0 ; trn:default 2.5 ;
     rdfs:comment "Reverb time (RT60) at mid frequencies, shared by every dimension; logarithmic"
 ], [
     trn:symbol "pre_delay" ;
     rdfs:label "Pre-delay" ;
-    trn:minimum 0.0 ; trn:maximum 250.0 ; trn:default 12.0 ;
+    lv2:minimum 0.0 ; lv2:maximum 250.0 ; trn:default 12.0 ;
     rdfs:comment "Wet signal delay in ms before the reverb; the dry path is never delayed"
 ], [
     trn:symbol "mix" ;
     rdfs:label "Mix" ;
-    trn:minimum 0.0 ; trn:maximum 100.0 ; trn:default 25.0 ;
+    lv2:minimum 0.0 ; lv2:maximum 100.0 ; trn:default 25.0 ;
     rdfs:comment "Equal-power dry/wet blend percentage; 0 returns the input bit for bit"
 ], [
     trn:symbol "width" ;
     rdfs:label "Width" ;
-    trn:minimum 0.0 ; trn:maximum 150.0 ; trn:default 100.0 ;
+    lv2:minimum 0.0 ; lv2:maximum 150.0 ; trn:default 100.0 ;
     rdfs:comment "Side level of the wet signal in percent; 0 is mono, 100 unchanged, 150 wider"
 ], [
     trn:symbol "modulation" ;
     rdfs:label "Modulation" ;
-    trn:minimum 0.0 ; trn:maximum 100.0 ; trn:default 35.0 ;
+    lv2:minimum 0.0 ; lv2:maximum 100.0 ; trn:default 35.0 ;
     rdfs:comment "Depth of the delay-length movement, percent (up to 2.5 ms or 4 % of a line); speed is Mod Rate"
 ], [
     trn:symbol "low_cut" ;
     rdfs:label "Low Cut" ;
-    trn:minimum 20.0 ; trn:maximum 500.0 ; trn:default 60.0 ;
+    lv2:minimum 20.0 ; lv2:maximum 500.0 ; trn:default 60.0 ;
     rdfs:comment "High-pass on the wet signal in Hz (logarithmic)"
 ], [
     trn:symbol "high_cut" ;
     rdfs:label "High Cut" ;
-    trn:minimum 1000.0 ; trn:maximum 20000.0 ; trn:default 14000.0 ;
+    lv2:minimum 1000.0 ; lv2:maximum 20000.0 ; trn:default 14000.0 ;
     rdfs:comment "Low-pass on the wet signal in Hz (logarithmic)"
 ], [
     trn:symbol "diffusion" ;
     rdfs:label "Diffusion" ;
-    trn:minimum 0.0 ; trn:maximum 100.0 ; trn:default 70.0 ;
+    lv2:minimum 0.0 ; lv2:maximum 100.0 ; trn:default 70.0 ;
     rdfs:comment "Equal-power blend from the plain input (0) to the 8-channel, 4-step Hadamard diffuser output (100) feeding the delay network"
 ], [
     trn:symbol "early" ;
     rdfs:label "Early Level" ;
-    trn:minimum 0.0 ; trn:maximum 100.0 ; trn:default 40.0 ;
+    lv2:minimum 0.0 ; lv2:maximum 100.0 ; trn:default 40.0 ;
     rdfs:comment "Level of the early reflections, which are placed from the dimensions distances"
 ], [
     trn:symbol "output" ;
     rdfs:label "Output" ;
-    trn:minimum -24.0 ; trn:maximum 12.0 ; trn:default 0.0 ;
+    lv2:minimum -24.0 ; lv2:maximum 12.0 ; trn:default 0.0 ;
     rdfs:comment "Wet output gain in dB"
 ], [
     trn:symbol "effect" ;
     rdfs:label "Effect" ;
-    trn:minimum 0.0 ; trn:maximum 4.0 ; trn:default 0.0 ;
+    lv2:minimum 0.0 ; lv2:maximum 4.0 ; trn:default 0.0 ;
     rdfs:comment "0 off, 1 shimmer, 2 swell, 3 duck, 4 gate"
 ], [
     trn:symbol "effect_amount" ;
     rdfs:label "Effect Amount" ;
-    trn:minimum 0.0 ; trn:maximum 100.0 ; trn:default 50.0 ;
+    lv2:minimum 0.0 ; lv2:maximum 100.0 ; trn:default 50.0 ;
     rdfs:comment "Shimmer level, swell fade-in time, duck depth, or gate hold time, depending on Effect"
 ], [
     trn:symbol "shift" ;
     rdfs:label "Shimmer Shift" ;
-    trn:minimum -12.0 ; trn:maximum 24.0 ; trn:default 12.0 ;
+    lv2:minimum -12.0 ; lv2:maximum 24.0 ; trn:default 12.0 ;
     rdfs:comment "Shimmer pitch shift in semitones (-12 to +24)"
 ], [
     trn:symbol "freeze" ;
     rdfs:label "Freeze" ;
-    trn:minimum 0.0 ; trn:maximum 1.0 ; trn:default 0.0 ;
+    lv2:minimum 0.0 ; lv2:maximum 1.0 ; trn:default 0.0 ;
     rdfs:comment "1 holds the current tail indefinitely and stops the reverb taking input"
 ], [
     trn:symbol "preset" ;
     rdfs:label "Preset" ;
-    trn:minimum 0.0 ; trn:maximum 23.0 ; trn:default 0.0 ;
+    lv2:minimum 0.0 ; lv2:maximum 23.0 ; trn:default 0.0 ;
     rdfs:comment "Preset number 1-23 (0 is Custom); applied by the panel as ordinary parameter values, ignored by the engine"
 ], [
     trn:symbol "diffuser_size" ;
     rdfs:label "Diffuser Size" ;
-    trn:minimum 5.0 ; trn:maximum 300.0 ; trn:default 30.0 ;
+    lv2:minimum 5.0 ; lv2:maximum 300.0 ; trn:default 30.0 ;
     rdfs:comment "Total length in ms of the four diffuser steps, which double in length (1:2:4:8); logarithmic"
 ], [
     trn:symbol "early_density" ;
     rdfs:label "Early Density" ;
-    trn:minimum 0.0 ; trn:maximum 100.0 ; trn:default 0.0 ;
+    lv2:minimum 0.0 ; lv2:maximum 100.0 ; trn:default 0.0 ;
     rdfs:comment "Early reflections from discrete wall taps (0) to the diffuser's dense burst (100), equal-power"
 ], [
     trn:symbol "bass_decay" ;
     rdfs:label "Bass Decay" ;
-    trn:minimum 25.0 ; trn:maximum 400.0 ; trn:default 100.0 ;
+    lv2:minimum 25.0 ; lv2:maximum 400.0 ; trn:default 100.0 ;
     rdfs:comment "RT60 below 250 Hz as a percentage of Decay (low shelf in each loop); logarithmic"
 ], [
     trn:symbol "treble_decay" ;
     rdfs:label "Treble Decay" ;
-    trn:minimum 10.0 ; trn:maximum 100.0 ; trn:default 100.0 ;
+    lv2:minimum 10.0 ; lv2:maximum 100.0 ; trn:default 100.0 ;
     rdfs:comment "RT60 above 4 kHz as a percentage of Decay (high shelf in each loop); logarithmic"
 ], [
     trn:symbol "mod_rate" ;
     rdfs:label "Mod Rate" ;
-    trn:minimum 0.02 ; trn:maximum 5.0 ; trn:default 0.06 ;
+    lv2:minimum 0.02 ; lv2:maximum 5.0 ; trn:default 0.06 ;
     rdfs:comment "Base rate in Hz of the delay-length modulation; line j runs at (1 + 0.28 j) times it; logarithmic"
 ] .

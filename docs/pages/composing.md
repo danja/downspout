@@ -13,6 +13,8 @@ can pick plugins for a job, put them on REAPER tracks and set them up without gu
 - [reaper-mcp](https://github.com/danja/reaper-mcp) controls a running [REAPER](https://www.reaper.fm/) over the
   [Model Context Protocol](https://modelcontextprotocol.io/) (MCP).
 - [Valis](https://danja.github.io/valis) writes songs as data and turns them into REAPER projects.
+- [Transmission](https://danja.github.io/transmission/), a generative VST3 host for Linux, uses the catalog as
+  its plugin profiles.
 
 ## The catalog
 
@@ -63,6 +65,23 @@ The tool converts them to REAPER's 0 to 1 range and skips the hidden parameters 
 places before the plugin's own. It refuses read-only outputs such as meters. It also refuses parameters the plugin
 keeps in its saved state (`set_via_state` in the catalog), because those ignore host writes. Set them in the
 plugin's panel, or write the project with Valis.
+
+## Patches: Transmission
+
+Transmission loads the catalog's Turtle file as its Downspout plugin profiles. It reads `$DOWNSPOUT_CATALOG`
+(the `.ttl` beside a `.json`), then `~/github/downspout/docs/catalog.ttl`, then a snapshot it ships. Its MCP tools
+then search and check plugins by what they do:
+
+```text
+plugins_search(roles=["MidiGenerator"], produces=["DrumMidi"])
+plugin_describe(identifier="drumgen.vst3")
+plugin_validate_chain(identifiers=["drumgen.vst3", "drumkit.vst3", "rift.vst3"])
+```
+
+`plugin_validate_chain` checks that each plugin produces something the next accepts, and reports the pairings and
+cautions the profiles give. A plugin Transmission finds in its own scan is matched to its catalog entry by VST3
+class id. Transmission sets parameters by VST3 parameter id (`parameter_set`); for these plugins that id is the
+catalog's `host_index`.
 
 ## Written: Valis songs
 

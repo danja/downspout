@@ -1,4 +1,5 @@
 @prefix trn:  <http://purl.org/stuff/transmissions/> .
+@prefix lv2:  <http://lv2plug.in/ns/lv2core#> .
 @prefix dsp:  <http://purl.org/stuff/transmissions/plugins/downspout/> .
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
 @prefix foaf: <http://xmlns.com/foaf/0.1/> .
@@ -17,70 +18,70 @@ dsp:glue a trn:PluginProfile ;
 
 dsp:glue trn:parameter [
     trn:symbol "threshold" ; rdfs:label "Threshold" ;
-    trn:minimum -60.0 ; trn:maximum 0.0 ; trn:default -18.0 ;
+    lv2:minimum -60.0 ; lv2:maximum 0.0 ; trn:default -18.0 ;
     rdfs:comment "Detector level in dB above which compression starts"
 ], [
     trn:symbol "ratio" ; rdfs:label "Ratio" ;
-    trn:minimum 1.1 ; trn:maximum 20.0 ; trn:default 4.0 ;
+    lv2:minimum 1.1 ; lv2:maximum 20.0 ; trn:default 4.0 ;
     rdfs:comment "Compression ratio, N:1 (logarithmic)"
 ], [
     trn:symbol "knee" ; rdfs:label "Knee" ;
-    trn:minimum 0.0 ; trn:maximum 24.0 ; trn:default 6.0 ;
+    lv2:minimum 0.0 ; lv2:maximum 24.0 ; trn:default 6.0 ;
     rdfs:comment "Soft knee width in dB, centred on the threshold"
 ], [
     trn:symbol "attack" ; rdfs:label "Attack" ;
-    trn:minimum 0.1 ; trn:maximum 100.0 ; trn:default 10.0 ;
+    lv2:minimum 0.1 ; lv2:maximum 100.0 ; trn:default 10.0 ;
     rdfs:comment "Attack time constant in ms (logarithmic)"
 ], [
     trn:symbol "release" ; rdfs:label "Release" ;
-    trn:minimum 20.0 ; trn:maximum 2000.0 ; trn:default 200.0 ;
+    lv2:minimum 20.0 ; lv2:maximum 2000.0 ; trn:default 200.0 ;
     rdfs:comment "Release time constant in ms (logarithmic); ignored while auto_release is 1"
 ], [
     trn:symbol "auto_release" ; rdfs:label "Auto Release" ;
-    trn:minimum 0 ; trn:maximum 1 ; trn:default 0 ;
+    lv2:minimum 0 ; lv2:maximum 1 ; trn:default 0 ;
     rdfs:comment "0=Fixed 1=Auto: about 40 ms after a transient, up to 800 ms once compression has been sustained"
 ], [
     trn:symbol "sc_hpf" ; rdfs:label "Sidechain HPF" ;
-    trn:minimum 20.0 ; trn:maximum 400.0 ; trn:default 60.0 ;
+    lv2:minimum 20.0 ; lv2:maximum 400.0 ; trn:default 60.0 ;
     rdfs:comment "Detector high-pass in Hz (logarithmic); 20 = off"
 ], [
     trn:symbol "detector" ; rdfs:label "Detector" ;
-    trn:minimum 0 ; trn:maximum 1 ; trn:default 0 ;
+    lv2:minimum 0 ; lv2:maximum 1 ; trn:default 0 ;
     rdfs:comment "0=Peak 1=RMS (10 ms window)"
 ], [
     trn:symbol "range" ; rdfs:label "Range" ;
-    trn:minimum 1.0 ; trn:maximum 40.0 ; trn:default 40.0 ;
+    lv2:minimum 1.0 ; lv2:maximum 40.0 ; trn:default 40.0 ;
     rdfs:comment "Maximum gain reduction in dB"
 ], [
     trn:symbol "makeup" ; rdfs:label "Makeup" ;
-    trn:minimum 0.0 ; trn:maximum 24.0 ; trn:default 0.0 ;
+    lv2:minimum 0.0 ; lv2:maximum 24.0 ; trn:default 0.0 ;
     rdfs:comment "Makeup gain in dB"
 ], [
     trn:symbol "soft_clip" ; rdfs:label "Soft Clip" ;
-    trn:minimum 0 ; trn:maximum 1 ; trn:default 0 ;
+    lv2:minimum 0 ; lv2:maximum 1 ; trn:default 0 ;
     rdfs:comment "0=Off 1=On: linear below 0.5, tanh shoulder above, never exceeds 1.0"
 ], [
     trn:symbol "mix" ; rdfs:label "Mix" ;
-    trn:minimum 0.0 ; trn:maximum 100.0 ; trn:default 100.0 ;
+    lv2:minimum 0.0 ; lv2:maximum 100.0 ; trn:default 100.0 ;
     rdfs:comment "Dry/wet blend percentage (parallel compression)"
 ], [
     trn:symbol "status_reduction" ; rdfs:label "Gain Reduction" ;
-    trn:minimum 0.0 ; trn:maximum 40.0 ; trn:default 0.0 ;
+    lv2:minimum 0.0 ; lv2:maximum 40.0 ; trn:default 0.0 ;
     rdfs:comment "Output: gain reduction in dB at the end of the last block"
 ], [
     trn:symbol "status_level" ; rdfs:label "Detector Level" ;
-    trn:minimum -120.0 ; trn:maximum 12.0 ; trn:default -120.0 ;
+    lv2:minimum -120.0 ; lv2:maximum 12.0 ; trn:default -120.0 ;
     rdfs:comment "Output: detector level in dB at the end of the last block"
 ], [
     trn:symbol "sidechain" ; rdfs:label "Sidechain" ;
-    trn:minimum 0 ; trn:maximum 1 ; trn:default 0 ;
+    lv2:minimum 0 ; lv2:maximum 1 ; trn:default 0 ;
     rdfs:comment "0=the detector listens to the input, 1=to the sidechain input (inputs 3-4)"
 ], [
     trn:symbol "cc_channel" ; rdfs:label "CC Channel" ;
-    trn:minimum 0 ; trn:maximum 16 ; trn:default 1 ;
+    lv2:minimum 0 ; lv2:maximum 16 ; trn:default 1 ;
     rdfs:comment "MIDI channel whose CC 1-4 drive Threshold, Ratio, Makeup and Mix (Drift's default lanes); 0 ignores MIDI"
 ], [
     trn:symbol "lookahead" ; rdfs:label "Look-ahead" ;
-    trn:minimum 0.0 ; trn:maximum 10.0 ; trn:default 0.0 ;
+    lv2:minimum 0.0 ; lv2:maximum 10.0 ; trn:default 0.0 ;
     rdfs:comment "ms of delay on the audio path, reported to the host as latency, so the gain is already down when a peak arrives; 0 is off and adds no latency"
 ] .

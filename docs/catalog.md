@@ -106,7 +106,10 @@ Parameters are saved by symbol. Notes on what a key holds come from the profile'
 ## Profile vocabulary
 
 Profiles use the transmissions vocabulary (`trn:`, `http://purl.org/stuff/transmissions/`), one `trn:PluginProfile`
-per file, named `dsp:<id>`. The checker rejects any other `trn:` term.
+per file, named `dsp:<id>`, with [LV2](https://lv2plug.in/ns/lv2core) terms where Transmission's vocabulary points
+to them. The terms are declared in the Transmission repository (`vocabs/*.ttl`) and served at the namespace IRI; a
+term used here must be declared there. The checker rejects any other `trn:` term, including deprecated ones such as
+`trn:minimum` (use `lv2:minimum`).
 
 **Plugin:** `rdfs:label`, `rdfs:comment`, `trn:bundleName`, `trn:vendor`, `foaf:homepage`, `pu:supportedPlatform`
 (required: label, bundleName, vendor, role, produces).
@@ -122,17 +125,24 @@ per file, named `dsp:<id>`. The checker rejects any other `trn:` term.
 | `trn:conductorChannelParam`, `trn:conductorSceneParam` | a parameter symbol |
 
 **`trn:parameter [ ... ]`:** `trn:symbol` (required), `rdfs:label`, `rdfs:comment`, `trn:range` (text, e.g. value
-names), `trn:minimum`, `trn:maximum`, `trn:default`, `trn:unit`, `trn:readonly`. The comment becomes the catalog
+names), `lv2:minimum`, `lv2:maximum`, `trn:default`, `trn:unit`, `trn:readonly`. The comment becomes the catalog
 parameter's `note`. A symbol may be a comma list or a range `a .. b` (every parameter from `a` to `b` in index order),
 so one note can cover a bank of similar controls.
 
 **`trn:ccMapping [ ... ]`:** `trn:ccNumber`, `trn:ccRole`, `trn:targetParameter` (symbols as above), `trn:targetPlugin`
 (when the CC is sent to another plugin), `trn:ccGate`, `trn:ccTriggerValue`, `rdfs:comment`.
 
-**`trn:state [ ... ]`:** `trn:key` (must be a key the plugin saves), `rdfs:label`, `rdfs:comment`.
+**`trn:state [ ... ]`:** `trn:stateKey` (must be a key the plugin saves), `rdfs:label`, `rdfs:comment`.
 
-The generated `docs/catalog.ttl` adds, per plugin: `trn:version`, `trn:reaperName`, `trn:vst3ClassId`,
-`trn:hostParameterOffset`, `trn:audioInputs`, `trn:sidechainInputs`, `trn:audioOutputs`, `trn:midiInput`,
-`trn:midiOutput`, `trn:readsHostTransport`, `trn:stateKey [ trn:key ; trn:default ]`; and per parameter `trn:index`,
-`trn:hostIndex`, `trn:integer`, `trn:toggle`, `trn:logarithmic`, `trn:automatable`, `trn:output`, `trn:setViaState`,
-`trn:valueLabel [ rdf:value ; rdfs:label ]`. Profile parameter entries are replaced by the generated ones.
+The generated `docs/catalog.ttl` adds, per plugin: `trn:version`, `trn:reaperName`, `trn:vstClassId`,
+`trn:audioInputs`, `trn:sidechainInputs`, `trn:audioOutputs`, `trn:midiInputs`, `trn:midiOutputs` (0 or 1), and a
+`trn:default` on each `trn:state [ trn:stateKey ]` (a node of its own for keys the profile does not describe). Per
+parameter it gives `lv2:index`, `trn:paramId` (the VST3 parameter id, which for DPF is the host index),
+`lv2:minimum`, `lv2:maximum`, `trn:default`, `trn:unit`, `trn:readonly` for outputs, `trn:setViaState`,
+`lv2:portProperty` (`lv2:integer`, `lv2:toggled`, `pprops:logarithmic`, `pprops:notAutomatic`) and
+`lv2:scalePoint [ rdf:value ; rdfs:label ]`. Profile parameter entries are replaced by the generated ones. The
+parameter offset and whether the plugin reads the host transport are only in the JSON.
+
+Transmission loads `docs/catalog.ttl` as its Downspout plugin profiles, from this checkout when it finds one.
+Its fallback copy, `profiles/downspout.ttl`, is refreshed with `scripts/sync-downspout-catalog.sh` in the
+Transmission repository; run that after regenerating here (`profiles/README.md` there).

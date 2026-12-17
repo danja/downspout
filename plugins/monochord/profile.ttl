@@ -1,4 +1,5 @@
 @prefix trn:  <http://purl.org/stuff/transmissions/> .
+@prefix lv2:  <http://lv2plug.in/ns/lv2core#> .
 @prefix dsp:  <http://purl.org/stuff/transmissions/plugins/downspout/> .
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
 @prefix foaf: <http://xmlns.com/foaf/0.1/> .
@@ -18,58 +19,58 @@ dsp:monochord a trn:PluginProfile ;
 
 dsp:monochord trn:parameter [
     trn:symbol "exciter" ; rdfs:label "Exciter" ;
-    trn:minimum 0.0 ; trn:maximum 2.0 ; trn:default 0.0 ;
+    lv2:minimum 0.0 ; lv2:maximum 2.0 ; trn:default 0.0 ;
     rdfs:comment "0=Pluck 1=Bow 2=Hammer"
 ], [
     trn:symbol "position" ; rdfs:label "Position" ;
-    trn:minimum 0.05 ; trn:maximum 0.5 ; trn:default 0.2 ;
+    lv2:minimum 0.05 ; lv2:maximum 0.5 ; trn:default 0.2 ;
     rdfs:comment "Where along the string it is plucked, struck or bowed (fraction of its length)"
 ], [
     trn:symbol "hardness" ; rdfs:label "Hardness" ;
-    trn:minimum 0.0 ; trn:maximum 1.0 ; trn:default 0.6 ;
+    lv2:minimum 0.0 ; lv2:maximum 1.0 ; trn:default 0.6 ;
     rdfs:comment "A soft pluck or wide hammer at 0, a sharp one at 1; no effect on the bow"
 ], [
     trn:symbol "bow_pressure" ; rdfs:label "Bow Pressure" ;
-    trn:minimum 0.0 ; trn:maximum 1.0 ; trn:default 0.5 ;
+    lv2:minimum 0.0 ; lv2:maximum 1.0 ; trn:default 0.5 ;
     rdfs:comment "Bow pressure; used by the bow only"
 ], [
     trn:symbol "decay" ; rdfs:label "Decay" ;
-    trn:minimum 0.1 ; trn:maximum 20.0 ; trn:default 3.0 ;
+    lv2:minimum 0.1 ; lv2:maximum 20.0 ; trn:default 3.0 ;
     rdfs:comment "Time in seconds for the fundamental to fall 60 dB (logarithmic)"
 ], [
     trn:symbol "damping" ; rdfs:label "Damping" ;
-    trn:minimum 0.0 ; trn:maximum 1.0 ; trn:default 0.3 ;
+    lv2:minimum 0.0 ; lv2:maximum 1.0 ; trn:default 0.3 ;
     rdfs:comment "How much faster the high partials die; per pass, so stronger on high notes"
 ], [
     trn:symbol "stiffness" ; rdfs:label "Stiffness" ;
-    trn:minimum 0.0 ; trn:maximum 1.0 ; trn:default 0.5 ;
+    lv2:minimum 0.0 ; lv2:maximum 1.0 ; trn:default 0.5 ;
     rdfs:comment "Sharpens the upper partials (four all-pass sections scaled to the period); the fundamental stays in tune"
 ], [
     trn:symbol "body_size" ; rdfs:label "Body Size" ;
-    trn:minimum 0.5 ; trn:maximum 2.0 ; trn:default 1.0 ;
+    lv2:minimum 0.5 ; lv2:maximum 2.0 ; trn:default 1.0 ;
     rdfs:comment "Scales the two body resonances (logarithmic)"
 ], [
     trn:symbol "body_level" ; rdfs:label "Body Level" ;
-    trn:minimum 0.0 ; trn:maximum 1.0 ; trn:default 0.3 ;
+    lv2:minimum 0.0 ; lv2:maximum 1.0 ; trn:default 0.3 ;
     rdfs:comment "Body resonance level"
 ], [
     trn:symbol "pickup" ; rdfs:label "Pickup" ;
-    trn:minimum 0.0 ; trn:maximum 0.5 ; trn:default 0.0 ;
+    lv2:minimum 0.0 ; lv2:maximum 0.5 ; trn:default 0.0 ;
     rdfs:comment "Pickup comb position as a fraction of the string; 0 = off"
 ], [
     trn:symbol "release" ; rdfs:label "Release" ;
-    trn:minimum 5.0 ; trn:maximum 2000.0 ; trn:default 250.0 ;
+    lv2:minimum 5.0 ; lv2:maximum 2000.0 ; trn:default 250.0 ;
     rdfs:comment "Damper time after note-off in ms (logarithmic)"
 ], [
     trn:symbol "master" ; rdfs:label "Master" ;
-    trn:minimum 0.0 ; trn:maximum 1.0 ; trn:default 0.6 ;
+    lv2:minimum 0.0 ; lv2:maximum 1.0 ; trn:default 0.6 ;
     rdfs:comment "Master level"
 ], [
     trn:symbol "velocity" ; rdfs:label "Velocity" ;
-    trn:minimum 0.0 ; trn:maximum 1.0 ; trn:default 0.7 ;
+    lv2:minimum 0.0 ; lv2:maximum 1.0 ; trn:default 0.7 ;
     rdfs:comment "0 = every note at full level"
 ], [
     trn:symbol "bend_range" ; rdfs:label "Bend Range" ;
-    trn:minimum 0.0 ; trn:maximum 24.0 ; trn:default 2.0 ;
+    lv2:minimum 0.0 ; lv2:maximum 24.0 ; trn:default 2.0 ;
     rdfs:comment "Pitch bend range in semitones"
 ] .

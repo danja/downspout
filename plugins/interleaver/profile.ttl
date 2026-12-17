@@ -1,4 +1,5 @@
 @prefix trn:  <http://purl.org/stuff/transmissions/> .
+@prefix lv2:  <http://lv2plug.in/ns/lv2core#> .
 @prefix dsp:  <http://purl.org/stuff/transmissions/plugins/downspout/> .
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
 @prefix foaf: <http://xmlns.com/foaf/0.1/> .
@@ -18,76 +19,76 @@ dsp:interleaver a trn:PluginProfile ;
 dsp:interleaver trn:parameter [
     trn:symbol "mode" ;
     rdfs:label "Mode" ;
-    trn:minimum 0.0 ; trn:maximum 1.0 ; trn:default 0.0 ;
+    lv2:minimum 0.0 ; lv2:maximum 1.0 ; trn:default 0.0 ;
     rdfs:comment "0 Time (slice A and B in the time domain), 1 Spectral (phase-vocoder bin interleaving)"
 ], [
     trn:symbol "balance" ;
     rdfs:label "Balance" ;
-    trn:minimum 0.0 ; trn:maximum 100.0 ; trn:default 50.0 ;
+    lv2:minimum 0.0 ; lv2:maximum 100.0 ; trn:default 50.0 ;
     rdfs:comment "A share of each cycle in percent (Time) or of each bin period (Spectral); in the Loudest scheme it biases the contest by +-24 dB"
 ], [
     trn:symbol "split" ;
     rdfs:label "Stereo Split" ;
-    trn:minimum 0.0 ; trn:maximum 100.0 ; trn:default 0.0 ;
+    lv2:minimum 0.0 ; lv2:maximum 100.0 ; trn:default 0.0 ;
     rdfs:comment "Offsets the right channel pattern by this percentage of half a cycle; 100 with Balance 50 makes left and right complementary"
 ], [
     trn:symbol "slice" ;
     rdfs:label "Slice" ;
-    trn:minimum 0.02 ; trn:maximum 200.0 ; trn:default 8.0 ;
+    lv2:minimum 0.02 ; lv2:maximum 200.0 ; trn:default 8.0 ;
     rdfs:comment "Time mode free-running slice length in ms (logarithmic); the cycle is twice this"
 ], [
     trn:symbol "sync" ;
     rdfs:label "Sync" ;
-    trn:minimum 0.0 ; trn:maximum 2.0 ; trn:default 0.0 ;
+    lv2:minimum 0.0 ; lv2:maximum 2.0 ; trn:default 0.0 ;
     rdfs:comment "0 Free, 1 lock the cycle to the pitch tracked on A, 2 lock it to the pitch tracked on B"
 ], [
     trn:symbol "periods" ;
     rdfs:label "Periods" ;
-    trn:minimum 0.25 ; trn:maximum 16.0 ; trn:default 1.0 ;
+    lv2:minimum 0.25 ; lv2:maximum 16.0 ; trn:default 1.0 ;
     rdfs:comment "Pitch periods per slice when tracking (logarithmic); cycle = 2 x periods x pitch period"
 ], [
     trn:symbol "crossfade" ;
     rdfs:label "Crossfade" ;
-    trn:minimum 0.0 ; trn:maximum 100.0 ; trn:default 25.0 ;
+    lv2:minimum 0.0 ; lv2:maximum 100.0 ; trn:default 25.0 ;
     rdfs:comment "Edge width as a percentage of the shorter segment; ignored when Edge Shape is Hard"
 ], [
     trn:symbol "shape" ;
     rdfs:label "Edge Shape" ;
-    trn:minimum 0.0 ; trn:maximum 2.0 ; trn:default 2.0 ;
+    lv2:minimum 0.0 ; lv2:maximum 2.0 ; trn:default 2.0 ;
     rdfs:comment "0 Hard, 1 Linear, 2 Cosine (equal-power crossfade at each join)"
 ], [
     trn:symbol "jitter" ;
     rdfs:label "Jitter" ;
-    trn:minimum 0.0 ; trn:maximum 100.0 ; trn:default 0.0 ;
+    lv2:minimum 0.0 ; lv2:maximum 100.0 ; trn:default 0.0 ;
     rdfs:comment "Random variation of each cycle length, percent"
 ], [
     trn:symbol "scheme" ;
     rdfs:label "Scheme" ;
-    trn:minimum 0.0 ; trn:maximum 2.0 ; trn:default 0.0 ;
+    lv2:minimum 0.0 ; lv2:maximum 2.0 ; trn:default 0.0 ;
     rdfs:comment "Spectral: 0 Bins, 1 Mag/Phase (magnitude from one source, phase from the other), 2 Loudest (louder source wins each bin)"
 ], [
     trn:symbol "bin_width" ;
     rdfs:label "Bin Width" ;
-    trn:minimum 1.0 ; trn:maximum 64.0 ; trn:default 4.0 ;
+    lv2:minimum 1.0 ; lv2:maximum 64.0 ; trn:default 4.0 ;
     rdfs:comment "Spectral: bins per segment; a bin period is twice this (logarithmic)"
 ], [
     trn:symbol "drift" ;
     rdfs:label "Drift" ;
-    trn:minimum -200.0 ; trn:maximum 200.0 ; trn:default 0.0 ;
+    lv2:minimum -200.0 ; lv2:maximum 200.0 ; trn:default 0.0 ;
     rdfs:comment "Spectral: rotation of the bin mask in bins per second"
 ], [
     trn:symbol "output" ;
     rdfs:label "Output" ;
-    trn:minimum -24.0 ; trn:maximum 12.0 ; trn:default 0.0 ;
+    lv2:minimum -24.0 ; lv2:maximum 12.0 ; trn:default 0.0 ;
     rdfs:comment "Output level in dB"
 ], [
     trn:symbol "detected_hz" ;
     rdfs:label "Detected Pitch" ;
-    trn:minimum 0.0 ; trn:maximum 2000.0 ; trn:default 0.0 ;
+    lv2:minimum 0.0 ; lv2:maximum 2000.0 ; trn:default 0.0 ;
     rdfs:comment "Read-only status output: tracked fundamental in Hz, 0 when none"
 ], [
     trn:symbol "cycle_ms" ;
     rdfs:label "Cycle Length" ;
-    trn:minimum 0.0 ; trn:maximum 800.0 ; trn:default 0.0 ;
+    lv2:minimum 0.0 ; lv2:maximum 800.0 ; trn:default 0.0 ;
     rdfs:comment "Read-only status output: cycle length in use in ms (Time mode)"
 ] .

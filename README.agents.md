@@ -6,9 +6,9 @@ Downspout is a suite of VST3 plugins for autonomous music generation and process
 
 | Resource | Location | Purpose |
 |----------|----------|---------|
-| Vocabulary | `../transmission/vocabs/profile.ttl` | Defines `trn:PluginProfile`, role taxonomy, signal types, routing properties (`trn:feedsControls`, `trn:recommendedBefore`, …), and CC mapping terms (`trn:ccMapping`, `trn:ccNumber`, `trn:targetParameter`, …). Namespace: `http://purl.org/stuff/transmissions/` |
-| Consolidated profile | `../transmission/profiles/downspout.ttl` | All plugins in one graph. Plugin IRIs: `http://purl.org/stuff/transmissions/plugins/downspout/<id>` |
-| Per-plugin profiles | `plugins/<name>/profile.ttl` (each below) | Fuller detail: CC mapping blank nodes, `foaf:homepage`, cautions |
+| Catalog | `docs/catalog.json`, `docs/catalog.ttl` | Every plugin in one place, generated from the built plugins and their profiles: REAPER name, VST3 class id, ports, roles, CC map, state keys, and every parameter's id, range, default, unit and value names. Plugin IRIs: `http://purl.org/stuff/transmissions/plugins/downspout/<id>`. Fields are described in [`docs/catalog.md`](docs/catalog.md); Transmission, reaper-mcp and Valis read it ([guide](docs/pages/composing.md)) |
+| Per-plugin profiles | `plugins/<name>/profile.ttl` (each below) | The hand-written half of the catalog: roles, signals, pairings, CC mapping blank nodes, `foaf:homepage`, cautions. Regenerate the catalog after editing one |
+| Vocabulary | `../transmission/vocabs/*.ttl`, served at `http://purl.org/stuff/transmissions/` | Defines `trn:PluginProfile`, role taxonomy, signal types, routing properties (`trn:feedsControls`, `trn:recommendedBefore`, …) and CC mapping terms (`trn:ccMapping`, `trn:ccNumber`, `trn:targetParameter`, …). Ranges and indices use LV2 terms (`lv2:minimum`, `lv2:maximum`) |
 
 ## Plugins
 
@@ -98,4 +98,4 @@ Key `trn:` properties that describe inter-plugin data flow:
 - `trn:recommendedBefore` / `trn:recommendedAfter` — suggested signal-chain ordering
 - `trn:companion` — tightly coupled pair (e.g. GremlinDriver↔Gremlin)
 
-Signal type individuals used in `trn:accepts` / `trn:produces`: `trn:Audio`, `trn:Midi`, `trn:ControlMidi`, `trn:BassMidi`, `trn:DrumMidi`, `trn:MelodyMidi`, `trn:HarmonyMidi`, `trn:MultiPartMidi`.
+Signal type individuals used in `trn:accepts` / `trn:produces`: `trn:Audio`, `trn:AudioSidechain`, `trn:Midi`, `trn:ControlMidi`, `trn:BassMidi`, `trn:DrumMidi`, `trn:MelodyMidi`, `trn:HarmonyMidi`, `trn:MultiPartMidi`.

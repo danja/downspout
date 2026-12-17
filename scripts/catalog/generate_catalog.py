@@ -230,7 +230,7 @@ def curated(g, subject, order, plugin_ids):
         c["cc_map"] = sorted(cc, key=lambda e: (e.get("cc", 999), e.get("role", "")))
     state_notes = {}
     for s in g.objects(subject, TRN.state):
-        key = g.value(s, TRN.key)
+        key = g.value(s, TRN.stateKey)
         if key is not None:
             state_notes[str(key)] = " ".join(str(g.value(s, RDFS.comment) or g.value(s, RDFS.label) or "").split())
     # Parameter notes by symbol; notes on symbols the plugin does not have are kept at plugin level.
@@ -394,10 +394,12 @@ def stable_bnodes(g, prefix):
 def to_turtle(plugins, root):
     """The merged catalog as RDF: each profile as written, plus the generated facts."""
     g = Graph()
-    for prefix, ns in (("trn", TRN), ("dsp", DSP), ("foaf", FOAF), ("pu", PU), ("xsd", XSD)):
+    for prefix, ns in (("trn", TRN), ("dsp", DSP), ("lv2", LV2), ("pprops", PPROPS), ("foaf", FOAF), ("pu", PU),
+                       ("xsd", XSD)):
         g.bind(prefix, ns)
     for entry in plugins:
         subject = DSP[entry["id"]]
+        profile_state = {}      # state key -> the profile's node for it, which the generated default joins
         if "profile" in entry:
             pg = Graph()
             pg.parse(root / entry["profile"], format="turtle")
@@ -409,6 +411,10 @@ def to_turtle(plugins, root):
                 if t[0] in curated_params:
                     continue
                 g.add(tuple(names.get(x, x) for x in t))
+            for node in pg.objects(subject, TRN.state):
+                key = pg.value(node, TRN.stateKey)
+                if key is not None:
+                    profile_state[str(key)] = names.get(node, node)
             # Parameter descriptions that name no real symbol, and their nested nodes, are dropped here; the
             # JSON keeps their text as parameter_notes.
         else:
@@ -418,47 +424,50 @@ def to_turtle(plugins, root):
         g.add((subject, TRN.version, Literal(entry["version"])))
         g.add((subject, TRN.reaperName, Literal(entry["reaper"]["fx_name"])))
         if entry["reaper"]["vst3_class_id"]:
-            g.add((subject, TRN.vst3ClassId, Literal(entry["reaper"]["vst3_class_id"])))
-        if entry["reaper"]["parameter_offset"] is not None:
-            g.add((subject, TRN.hostParameterOffset, Literal(entry["reaper"]["parameter_offset"])))
+            g.add((subject, TRN.vstClassId, Literal(entry["reaper"]["vst3_class_id"])))
+        # Terms Transmission's vocabulary declares (http://purl.org/stuff/transmissions/), or LV2's. The parameter
+        # offset and the transport flag are only in the JSON: each trn:paramId and the profiles' trn:requires say them.
         ports = entry["ports"]
         for key, pred in (("audio_in", TRN.audioInputs), ("sidechain_in", TRN.sidechainInputs),
                           ("audio_out", TRN.audioOutputs)):
             g.add((subject, pred, Literal(ports[key])))
-        g.add((subject, TRN.midiInput, Literal(ports["midi_in"])))
-        g.add((subject, TRN.midiOutput, Literal(ports["midi_out"])))
-        g.add((subject, TRN.readsHostTransport, Literal(ports["host_transport"])))
+        g.add((subject, TRN.midiInputs, Literal(int(ports["midi_in"]))))
+        g.add((subject, TRN.midiOutputs, Literal(int(ports["midi_out"]))))
         for p in entry["parameters"]:
             node = BNode(f"{entry['id']}_p{p['index']}")
             g.add((subject, TRN.parameter, node))
             g.add((node, TRN.symbol, Literal(p["symbol"])))
             g.add((node, RDFS.label, Literal(p["name"])))
-            g.add((node, TRN["index"], Literal(p["index"])))
+            g.add((node, LV2["index"], Literal(p["index"])))
             if "host_index" in p:
-                g.add((node, TRN.hostIndex, Literal(p["host_index"])))
-            for key, pred in (("minimum", TRN.minimum), ("maximum", TRN.maximum), ("default", TRN.default)):
+                g.add((node, TRN.paramId, Literal(p["host_index"])))   # DPF's VST3 parameter id is the host index
+            for key, pred in (("minimum", LV2.minimum), ("maximum", LV2.maximum), ("default", TRN.default)):
                 if key in p:
                     g.add((node, pred, Literal(p[key])))
             if "unit" in p:
                 g.add((node, TRN.unit, Literal(p["unit"])))
-            for flag, pred in (("output", TRN.output), ("integer", TRN.integer), ("toggle", TRN.toggle),
-                               ("logarithmic", TRN.logarithmic), ("automatable", TRN.automatable),
-                               ("set_via_state", TRN.setViaState)):
+            if p.get("output"):
+                g.add((node, TRN.readonly, Literal(True)))
+            if p.get("set_via_state"):
+                g.add((node, TRN.setViaState, Literal(True)))
+            for flag, prop in (("integer", LV2.integer), ("toggle", LV2.toggled), ("logarithmic", PPROPS.logarithmic)):
                 if p.get(flag):
-                    g.add((node, pred, Literal(True)))
+                    g.add((node, LV2.portProperty, prop))
             if not p["automatable"] and not p["output"]:
-                g.add((node, TRN.automatable, Literal(False)))
+                g.add((node, LV2.portProperty, PPROPS.notAutomatic))
             for v in p.get("values", []):
                 point = BNode(f"{entry['id']}_p{p['index']}_v{v['value']}".replace(".", "_").replace("-", "m"))
-                g.add((node, TRN.valueLabel, point))
+                g.add((node, LV2.scalePoint, point))
                 g.add((point, RDF.value, Literal(v["value"])))
                 g.add((point, RDFS.label, Literal(v["label"])))
             if "note" in p:
                 g.add((node, RDFS.comment, Literal(p["note"])))
         for key, s in entry.get("state", {}).items():
-            node = BNode(f"{entry['id']}_state_{re.sub(r'[^A-Za-z0-9_]', '_', key)}")
-            g.add((subject, TRN.stateKey, node))
-            g.add((node, TRN.key, Literal(key)))
+            node = profile_state.get(key)
+            if node is None:
+                node = BNode(f"{entry['id']}_state_{re.sub(r'[^A-Za-z0-9_]', '_', key)}")
+                g.add((subject, TRN.state, node))
+                g.add((node, TRN.stateKey, Literal(key)))
             g.add((node, TRN.default, Literal(s["default"])))
     return g.serialize(format="turtle")
 

@@ -1,4 +1,5 @@
 @prefix trn:  <http://purl.org/stuff/transmissions/> .
+@prefix lv2:  <http://lv2plug.in/ns/lv2core#> .
 @prefix dsp:  <http://purl.org/stuff/transmissions/plugins/downspout/> .
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
 @prefix foaf: <http://xmlns.com/foaf/0.1/> .
@@ -18,129 +19,129 @@ dsp:fontana a trn:PluginProfile ;
         rdfs:label "Master Volume" ;
         trn:symbol "master_volume" ;
         trn:default "0.8"^^xsd:float ;
-        trn:minimum "0.0"^^xsd:float ;
-        trn:maximum "1.0"^^xsd:float
+        lv2:minimum "0.0"^^xsd:float ;
+        lv2:maximum "1.0"^^xsd:float
     ] ;
     trn:parameter [
         rdfs:label "MIDI Channel" ;
         trn:symbol "midi_channel" ;
         trn:default "0.0"^^xsd:float ;
-        trn:minimum "0.0"^^xsd:float ;
-        trn:maximum "16.0"^^xsd:float
+        lv2:minimum "0.0"^^xsd:float ;
+        lv2:maximum "16.0"^^xsd:float
     ] ;
     trn:parameter [
         rdfs:label "Bank" ;
         trn:symbol "bank" ;
         trn:default "0.0"^^xsd:float ;
-        trn:minimum "0.0"^^xsd:float ;
-        trn:maximum "127.0"^^xsd:float
+        lv2:minimum "0.0"^^xsd:float ;
+        lv2:maximum "127.0"^^xsd:float
     ] ;
     trn:parameter [
         rdfs:label "Preset" ;
         trn:symbol "program" ;
         trn:default "0.0"^^xsd:float ;
-        trn:minimum "0.0"^^xsd:float ;
-        trn:maximum "127.0"^^xsd:float
+        lv2:minimum "0.0"^^xsd:float ;
+        lv2:maximum "127.0"^^xsd:float
     ] ;
     trn:parameter [
         rdfs:label "Transpose" ;
         trn:symbol "transpose" ;
         trn:default "0.0"^^xsd:float ;
-        trn:minimum "-24.0"^^xsd:float ;
-        trn:maximum "24.0"^^xsd:float
+        lv2:minimum "-24.0"^^xsd:float ;
+        lv2:maximum "24.0"^^xsd:float
     ] ;
     trn:parameter [
         rdfs:label "Bend Range" ;
         trn:symbol "bend_range" ;
         trn:default "2.0"^^xsd:float ;
-        trn:minimum "0.0"^^xsd:float ;
-        trn:maximum "24.0"^^xsd:float
+        lv2:minimum "0.0"^^xsd:float ;
+        lv2:maximum "24.0"^^xsd:float
     ] ;
     trn:parameter [
         rdfs:label "Attack" ;
         trn:symbol "attack" ;
         trn:default "4.0"^^xsd:float ;
-        trn:minimum "0.0"^^xsd:float ;
-        trn:maximum "2000.0"^^xsd:float
+        lv2:minimum "0.0"^^xsd:float ;
+        lv2:maximum "2000.0"^^xsd:float
     ] ;
     trn:parameter [
         rdfs:label "Release" ;
         trn:symbol "release" ;
         trn:default "120.0"^^xsd:float ;
-        trn:minimum "0.0"^^xsd:float ;
-        trn:maximum "5000.0"^^xsd:float
+        lv2:minimum "0.0"^^xsd:float ;
+        lv2:maximum "5000.0"^^xsd:float
     ] ;
     trn:parameter [
         rdfs:label "Source" ;
         trn:symbol "source_mode" ;
         trn:default "0.0"^^xsd:float ;
-        trn:minimum "0.0"^^xsd:float ;
-        trn:maximum "1.0"^^xsd:float ;
+        lv2:minimum "0.0"^^xsd:float ;
+        lv2:maximum "1.0"^^xsd:float ;
         rdfs:comment "0 = SoundFont, 1 = slices"
     ] ;
     trn:parameter [
         rdfs:label "Slice Base Note" ;
         trn:symbol "slice_base_note" ;
         trn:default "36.0"^^xsd:float ;
-        trn:minimum "0.0"^^xsd:float ;
-        trn:maximum "108.0"^^xsd:float
+        lv2:minimum "0.0"^^xsd:float ;
+        lv2:maximum "108.0"^^xsd:float
     ] ;
     trn:parameter [
         rdfs:label "Slice Loop" ;
         trn:symbol "slice_loop" ;
         trn:default "0.0"^^xsd:float ;
-        trn:minimum "0.0"^^xsd:float ;
-        trn:maximum "1.0"^^xsd:float
+        lv2:minimum "0.0"^^xsd:float ;
+        lv2:maximum "1.0"^^xsd:float
     ] ;
     trn:parameter [
         rdfs:label "Filter Enable" ;
         trn:symbol "filter_enabled" ;
         trn:default "0.0"^^xsd:float ;
-        trn:minimum "0.0"^^xsd:float ;
-        trn:maximum "1.0"^^xsd:float ;
+        lv2:minimum "0.0"^^xsd:float ;
+        lv2:maximum "1.0"^^xsd:float ;
         rdfs:comment "Stored but not applied as a separate post-voice filter"
     ] ;
     trn:parameter [
         rdfs:label "Filter Cutoff" ;
         trn:symbol "filter_cutoff" ;
         trn:default "20000.0"^^xsd:float ;
-        trn:minimum "100.0"^^xsd:float ;
-        trn:maximum "20000.0"^^xsd:float
+        lv2:minimum "100.0"^^xsd:float ;
+        lv2:maximum "20000.0"^^xsd:float
     ] ;
     trn:parameter [
         rdfs:label "Pan" ;
         trn:symbol "pan" ;
         trn:default "0.0"^^xsd:float ;
-        trn:minimum "-1.0"^^xsd:float ;
-        trn:maximum "1.0"^^xsd:float ;
+        lv2:minimum "-1.0"^^xsd:float ;
+        lv2:maximum "1.0"^^xsd:float ;
         rdfs:comment "Offset added to each voice's SoundFont pan - hard-left presets can be rebalanced"
     ] ;
     trn:state [
         rdfs:label "Settings" ;
-        trn:key "settings"
+        trn:stateKey "settings"
     ] ;
     trn:state [
         rdfs:label "SoundFont Path" ;
-        trn:key "soundfont_path"
+        trn:stateKey "soundfont_path"
     ] ;
     trn:state [
         rdfs:label "Sample Path" ;
-        trn:key "sample_path"
+        trn:stateKey "sample_path"
     ] ;
     trn:state [
         rdfs:label "Slice Map" ;
-        trn:key "slice_map"
+        trn:stateKey "slice_map"
     ] ;
     trn:state [
         rdfs:label "Preview Path" ;
-        trn:key "preview_path"
+        trn:stateKey "preview_path"
     ] ;
     trn:state [
         rdfs:label "Preview Trigger" ;
-        trn:key "preview_trigger"
+        trn:stateKey "preview_trigger"
     ] ;
     trn:state [
         rdfs:label "Browser Directory" ;
-        trn:key "browser_dir"
+        trn:stateKey "browser_dir"
     ] ;
     pu:supportedPlatform pu:Windows, pu:MacOS, pu:Linux .

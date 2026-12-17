@@ -20,6 +20,7 @@ from generate_catalog import expand_symbols  # noqa: E402
 from rdflib.namespace import RDF, RDFS
 
 TRN = Namespace("http://purl.org/stuff/transmissions/")
+LV2 = Namespace("http://lv2plug.in/ns/lv2core#")
 DSP = "http://purl.org/stuff/transmissions/plugins/downspout/"
 
 # The profile vocabulary (see docs/catalog.md). Anything else in the trn: namespace is an error.
@@ -29,9 +30,9 @@ PLUGIN_TERMS = {
     "conductorChannelParam", "conductorSceneParam", "ccMapping", "parameter", "state",
 }
 NODE_TERMS = {
-    "symbol", "minimum", "maximum", "default", "unit", "range", "readonly",            # parameter
+    "symbol", "default", "unit", "range", "readonly",            # parameter (ranges are lv2:minimum, lv2:maximum)
     "ccNumber", "ccRole", "targetParameter", "targetPlugin", "ccGate", "ccTriggerValue",  # ccMapping
-    "key",                                                                              # state
+    "stateKey",                                                                         # state
 }
 ROLES = {"MidiGenerator", "MidiProcessor", "Instrument", "AudioEffect", "Controller", "Utility",
          "DrumInstrument", "BassInstrument", "PerformanceInstrument", "AudioMixer"}
@@ -143,7 +144,7 @@ def main():
             if len(symbols) != 1:
                 continue  # ranges and lists carry notes, not numbers
             code = params[symbols[0]]
-            for pred, key in ((TRN.minimum, "minimum"), (TRN.maximum, "maximum"), (TRN.default, "default")):
+            for pred, key in ((LV2.minimum, "minimum"), (LV2.maximum, "maximum"), (TRN.default, "default")):
                 value = g.value(p, pred)
                 if value is None or key not in code:
                     continue
@@ -155,7 +156,7 @@ def main():
                     warnings.append(f"{rel}: {symbol} {key} is {value} here, {code[key]} in the code")
         state_keys = set(plugin.get("state", {}))
         for st in g.objects(s, TRN.state):
-            key = g.value(st, TRN.key)
+            key = g.value(st, TRN.stateKey)
             if key is None:
                 errors.append(f"{rel}: a trn:state has no trn:key")
             elif state_keys and str(key) not in state_keys:

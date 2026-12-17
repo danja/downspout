@@ -1,4 +1,5 @@
 @prefix trn:  <http://purl.org/stuff/transmissions/> .
+@prefix lv2:  <http://lv2plug.in/ns/lv2core#> .
 @prefix dsp:  <http://purl.org/stuff/transmissions/plugins/downspout/> .
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
 @prefix foaf: <http://xmlns.com/foaf/0.1/> .
@@ -18,50 +19,50 @@ dsp:campione a trn:PluginProfile ;
         rdfs:label "Volume" ;
         trn:symbol "volume" ;
         trn:default "0.8"^^xsd:float ;
-        trn:minimum "0.0"^^xsd:float ;
-        trn:maximum "1.0"^^xsd:float
+        lv2:minimum "0.0"^^xsd:float ;
+        lv2:maximum "1.0"^^xsd:float
     ] ;
     trn:parameter [
         rdfs:label "MIDI Channel" ;
         trn:symbol "midi_channel" ;
         trn:default "0.0"^^xsd:float ;
-        trn:minimum "0.0"^^xsd:float ;
-        trn:maximum "16.0"^^xsd:float
+        lv2:minimum "0.0"^^xsd:float ;
+        lv2:maximum "16.0"^^xsd:float
     ] ;
     trn:parameter [
         rdfs:label "Crossfade ms" ;
         trn:symbol "crossfade_ms" ;
         trn:default "20.0"^^xsd:float ;
-        trn:minimum "0.0"^^xsd:float ;
-        trn:maximum "500.0"^^xsd:float
+        lv2:minimum "0.0"^^xsd:float ;
+        lv2:maximum "500.0"^^xsd:float
     ] ;
     trn:parameter [
         rdfs:label "Pitch Bend Range" ;
         trn:symbol "pitch_bend_range" ;
         trn:default "2.0"^^xsd:float ;
-        trn:minimum "0.0"^^xsd:float ;
-        trn:maximum "24.0"^^xsd:float
+        lv2:minimum "0.0"^^xsd:float ;
+        lv2:maximum "24.0"^^xsd:float
     ] ;
     trn:parameter [
         rdfs:label "Recording" ;
         trn:symbol "recording" ;
         trn:default "0.0"^^xsd:float ;
-        trn:minimum "0.0"^^xsd:float ;
-        trn:maximum "1.0"^^xsd:float
+        lv2:minimum "0.0"^^xsd:float ;
+        lv2:maximum "1.0"^^xsd:float
     ] ;
     trn:parameter [
         rdfs:label "MCP Enabled" ;
         trn:symbol "mcp_enabled" ;
         trn:default "1.0"^^xsd:float ;
-        trn:minimum "0.0"^^xsd:float ;
-        trn:maximum "1.0"^^xsd:float
+        lv2:minimum "0.0"^^xsd:float ;
+        lv2:maximum "1.0"^^xsd:float
     ] ;
     trn:parameter [
         rdfs:label "Zones Version" ;
         trn:symbol "zones_version" ;
         rdfs:comment "Hidden counter bumped on every zone list change; drives UI refresh via host parameter path." ;
         trn:default "0.0"^^xsd:float ;
-        trn:minimum "0.0"^^xsd:float ;
-        trn:maximum "1000000.0"^^xsd:float
+        lv2:minimum "0.0"^^xsd:float ;
+        lv2:maximum "1000000.0"^^xsd:float
     ] ;
     pu:supportedPlatform pu:Windows, pu:MacOS, pu:Linux .
