@@ -11,7 +11,7 @@ dsp:sam a trn:PluginProfile ;
     trn:bundleName "sam.vst3" ;
     trn:vendor "danja" ;
     foaf:homepage <https://danja.github.io/downspout/plugins/sam/> ;
-    trn:role trn:InstrumentPlugin ;
+    trn:role trn:Instrument ;
     trn:accepts trn:Midi ;
     trn:produces trn:Audio ;
     trn:requires trn:HostTransport ;
@@ -55,7 +55,7 @@ dsp:sam a trn:PluginProfile ;
     trn:parameter [ rdfs:label "MCP Port" ; trn:symbol "mcp_port" ; trn:range "0-65535" ;
                     rdfs:comment "Read-only: TCP port of this instance's embedded MCP server (7230-7239), 0 when it is not listening. The panel uses it to follow text set over MCP." ] ;
     trn:state [
-        trn:stateKey "text" ;
+        trn:key "text" ;
         rdfs:label "Text" ;
         trn:default "Hello world. This is Sam, speaking in time." ;
         rdfs:comment "The text to speak, saved with the project: up to 2000 printable ASCII characters. Words are separated by whitespace (at most 512); a lone _ is a rest."

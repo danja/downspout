@@ -1,19 +1,25 @@
-@prefix lv2:  <http://lv2plug.in/ns/lv2core#> .
-@prefix doap: <http://usefulinc.com/ns/doap#> .
+@prefix trn:  <http://purl.org/stuff/transmissions/> .
+@prefix dsp:  <http://purl.org/stuff/transmissions/plugins/downspout/> .
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix foaf: <http://xmlns.com/foaf/0.1/> .
 @prefix pu:   <http://purl.org/stuff/plugin-universe/> .
 
-<https://danja.github.io/downspout/plugins/worms>
-    a lv2:Plugin ;
-    doap:name "ToneWorm" ;
-    doap:shortdesc "Paterson's Worm Tonnetz MIDI generator" ;
-    doap:description """Transport-synchronized MIDI generator.
-Navigates a Tonnetz pitch lattice using Paterson's Worm rules.
-Supports Conductor integration and scale quantization.""" ;
-    lv2:minorVersion 1 ;
-    lv2:microVersion 0 ;
-    doap:maintainer [
-        doap:name "danja" ;
-        doap:homepage <https://danja.github.io/downspout/>
-    ] ;
+dsp:worms a trn:PluginProfile ;
+    rdfs:label "ToneWorm" ;
+    rdfs:comment "Transport-locked MIDI melody generator. A worm walks a Tonnetz pitch lattice under Paterson's Worm rules: six directional rules (each L120, L60, Straight, R60 or R120) choose each move, and the path becomes notes, quantised to a scale, in a set register, with loop-boundary variation. Randomize and Mutate make new rule sets." ;
+    trn:bundleName "worms.vst3" ;
+    trn:vendor "danja" ;
+    foaf:homepage <https://danja.github.io/downspout/plugins/worms/> ;
+    trn:role trn:MidiGenerator ;
+    trn:accepts trn:ControlMidi ;
+    trn:produces trn:Midi, trn:MelodyMidi ;
+    trn:requires trn:HostTransport ;
+    trn:recommendedBefore dsp:melgen ;
+    trn:conductorChannelParam "cond_ch" ;
+    trn:ccMapping [ trn:ccNumber 21 ; trn:ccRole "Density" ; trn:targetParameter "density" ] ;
+    trn:ccMapping [ trn:ccNumber 22 ; trn:ccRole "Velocity" ; trn:targetParameter "velocity" ] ;
+    trn:ccMapping [ trn:ccNumber 23 ; trn:ccRole "Vary" ; trn:targetParameter "vary" ] ;
+    trn:ccMapping [ trn:ccNumber 24 ; trn:ccRole "Mutate" ; trn:targetParameter "mutate" ; trn:ccTriggerValue 127 ;
+                    rdfs:comment "Value 127 mutates the rules once." ] ;
+    trn:caution "Silent until the host transport plays. Route its MIDI output to an instrument, or to MelGen." ;
     pu:supportedPlatform pu:Windows, pu:MacOS, pu:Linux .

@@ -12,171 +12,171 @@ dsp:trio a trn:PluginProfile ;
     trn:vendor "danja" ;
     foaf:homepage <https://danja.github.io/downspout/plugins/trio/> ;
     trn:role trn:AudioEffect ;
-    trn:accepts trn:Audio, trn:MidiCC ;
+    trn:accepts trn:Audio, trn:ControlMidi, trn:AudioSidechain ;
     trn:produces trn:Audio .
 
-dsp:trio trn:hasParameter [
-    trn:symbol "input" ; trn:label "Input" ;
+dsp:trio trn:parameter [
+    trn:symbol "input" ; rdfs:label "Input" ;
     trn:minimum -12.0 ; trn:maximum 24.0 ; trn:default 0.0 ;
     rdfs:comment "Gain in dB into the bands; the dry path is not affected"
 ], [
-    trn:symbol "output" ; trn:label "Output" ;
+    trn:symbol "output" ; rdfs:label "Output" ;
     trn:minimum -24.0 ; trn:maximum 12.0 ; trn:default 0.0 ;
     rdfs:comment "Output gain in dB on the wet signal"
 ], [
-    trn:symbol "amount" ; trn:label "Amount" ;
+    trn:symbol "amount" ; rdfs:label "Amount" ;
     trn:minimum 0.0 ; trn:maximum 100.0 ; trn:default 100.0 ;
     rdfs:comment "Dry/wet percentage"
 ], [
-    trn:symbol "time" ; trn:label "Time" ;
+    trn:symbol "time" ; rdfs:label "Time" ;
     trn:minimum 0.1 ; trn:maximum 10.0 ; trn:default 1.0 ;
     rdfs:comment "Scales every band's attack and release (logarithmic)"
 ], [
-    trn:symbol "up_limit" ; trn:label "Upward Limit" ;
+    trn:symbol "up_limit" ; rdfs:label "Upward Limit" ;
     trn:minimum 0.0 ; trn:maximum 24.0 ; trn:default 18.0 ;
     rdfs:comment "Maximum upward lift in dB; 0 turns the lift off"
 ], [
-    trn:symbol "cross_low" ; trn:label "Low Crossover" ;
+    trn:symbol "cross_low" ; rdfs:label "Low Crossover" ;
     trn:minimum 40.0 ; trn:maximum 1000.0 ; trn:default 250.0 ;
     rdfs:comment "Low/mid Linkwitz-Riley crossover in Hz (logarithmic)"
 ], [
-    trn:symbol "cross_high" ; trn:label "High Crossover" ;
+    trn:symbol "cross_high" ; rdfs:label "High Crossover" ;
     trn:minimum 1000.0 ; trn:maximum 12000.0 ; trn:default 2500.0 ;
     rdfs:comment "Mid/high crossover in Hz (logarithmic); held at least 1.25 x the low crossover"
 ], [
-    trn:symbol "band1_on" ; trn:label "Low On" ;
+    trn:symbol "band1_on" ; rdfs:label "Low On" ;
     trn:minimum 0 ; trn:maximum 1 ; trn:default 1 ;
     rdfs:comment "0=off (the band passes through) 1=on"
 ], [
-    trn:symbol "band1_down_thresh" ; trn:label "Low Down Threshold" ;
+    trn:symbol "band1_down_thresh" ; rdfs:label "Low Down Threshold" ;
     trn:minimum -60.0 ; trn:maximum 0.0 ; trn:default -16.0 ;
     rdfs:comment "Compress above this band level in dB"
 ], [
-    trn:symbol "band1_down_ratio" ; trn:label "Low Down Ratio" ;
+    trn:symbol "band1_down_ratio" ; rdfs:label "Low Down Ratio" ;
     trn:minimum 1.0 ; trn:maximum 20.0 ; trn:default 2.0 ;
     rdfs:comment "Compression ratio N:1 (logarithmic); 1 = off"
 ], [
-    trn:symbol "band1_up_thresh" ; trn:label "Low Up Threshold" ;
+    trn:symbol "band1_up_thresh" ; rdfs:label "Low Up Threshold" ;
     trn:minimum -80.0 ; trn:maximum 0.0 ; trn:default -40.0 ;
     rdfs:comment "Lift below this band level in dB; held at or below the down threshold"
 ], [
-    trn:symbol "band1_up_ratio" ; trn:label "Low Up Ratio" ;
+    trn:symbol "band1_up_ratio" ; rdfs:label "Low Up Ratio" ;
     trn:minimum 0.2 ; trn:maximum 10.0 ; trn:default 1.5 ;
     rdfs:comment "Upward ratio 1:N (logarithmic); 1 = no lift, below 1 expands downward (0.5 = 2:1 expander)"
 ], [
-    trn:symbol "band1_attack" ; trn:label "Low Attack" ;
+    trn:symbol "band1_attack" ; rdfs:label "Low Attack" ;
     trn:minimum 0.5 ; trn:maximum 200.0 ; trn:default 10.0 ;
     rdfs:comment "Attack time constant in ms (logarithmic)"
 ], [
-    trn:symbol "band1_release" ; trn:label "Low Release" ;
+    trn:symbol "band1_release" ; rdfs:label "Low Release" ;
     trn:minimum 5.0 ; trn:maximum 2000.0 ; trn:default 100.0 ;
     rdfs:comment "Release time constant in ms (logarithmic)"
 ], [
-    trn:symbol "band1_gain" ; trn:label "Low Gain" ;
+    trn:symbol "band1_gain" ; rdfs:label "Low Gain" ;
     trn:minimum -18.0 ; trn:maximum 18.0 ; trn:default 0.0 ;
     rdfs:comment "Band trim in dB"
 ], [
-    trn:symbol "band2_on" ; trn:label "Mid On" ;
+    trn:symbol "band2_on" ; rdfs:label "Mid On" ;
     trn:minimum 0 ; trn:maximum 1 ; trn:default 1 ;
     rdfs:comment "0=off (the band passes through) 1=on"
 ], [
-    trn:symbol "band2_down_thresh" ; trn:label "Mid Down Threshold" ;
+    trn:symbol "band2_down_thresh" ; rdfs:label "Mid Down Threshold" ;
     trn:minimum -60.0 ; trn:maximum 0.0 ; trn:default -14.0 ;
     rdfs:comment "Compress above this band level in dB"
 ], [
-    trn:symbol "band2_down_ratio" ; trn:label "Mid Down Ratio" ;
+    trn:symbol "band2_down_ratio" ; rdfs:label "Mid Down Ratio" ;
     trn:minimum 1.0 ; trn:maximum 20.0 ; trn:default 2.0 ;
     rdfs:comment "Compression ratio N:1 (logarithmic); 1 = off"
 ], [
-    trn:symbol "band2_up_thresh" ; trn:label "Mid Up Threshold" ;
+    trn:symbol "band2_up_thresh" ; rdfs:label "Mid Up Threshold" ;
     trn:minimum -80.0 ; trn:maximum 0.0 ; trn:default -38.0 ;
     rdfs:comment "Lift below this band level in dB; held at or below the down threshold"
 ], [
-    trn:symbol "band2_up_ratio" ; trn:label "Mid Up Ratio" ;
+    trn:symbol "band2_up_ratio" ; rdfs:label "Mid Up Ratio" ;
     trn:minimum 0.2 ; trn:maximum 10.0 ; trn:default 1.5 ;
     rdfs:comment "Upward ratio 1:N (logarithmic); 1 = no lift, below 1 expands downward (0.5 = 2:1 expander)"
 ], [
-    trn:symbol "band2_attack" ; trn:label "Mid Attack" ;
+    trn:symbol "band2_attack" ; rdfs:label "Mid Attack" ;
     trn:minimum 0.5 ; trn:maximum 200.0 ; trn:default 5.0 ;
     rdfs:comment "Attack time constant in ms (logarithmic)"
 ], [
-    trn:symbol "band2_release" ; trn:label "Mid Release" ;
+    trn:symbol "band2_release" ; rdfs:label "Mid Release" ;
     trn:minimum 5.0 ; trn:maximum 2000.0 ; trn:default 80.0 ;
     rdfs:comment "Release time constant in ms (logarithmic)"
 ], [
-    trn:symbol "band2_gain" ; trn:label "Mid Gain" ;
+    trn:symbol "band2_gain" ; rdfs:label "Mid Gain" ;
     trn:minimum -18.0 ; trn:maximum 18.0 ; trn:default 0.0 ;
     rdfs:comment "Band trim in dB"
 ], [
-    trn:symbol "band3_on" ; trn:label "High On" ;
+    trn:symbol "band3_on" ; rdfs:label "High On" ;
     trn:minimum 0 ; trn:maximum 1 ; trn:default 1 ;
     rdfs:comment "0=off (the band passes through) 1=on"
 ], [
-    trn:symbol "band3_down_thresh" ; trn:label "High Down Threshold" ;
+    trn:symbol "band3_down_thresh" ; rdfs:label "High Down Threshold" ;
     trn:minimum -60.0 ; trn:maximum 0.0 ; trn:default -12.0 ;
     rdfs:comment "Compress above this band level in dB"
 ], [
-    trn:symbol "band3_down_ratio" ; trn:label "High Down Ratio" ;
+    trn:symbol "band3_down_ratio" ; rdfs:label "High Down Ratio" ;
     trn:minimum 1.0 ; trn:maximum 20.0 ; trn:default 2.0 ;
     rdfs:comment "Compression ratio N:1 (logarithmic); 1 = off"
 ], [
-    trn:symbol "band3_up_thresh" ; trn:label "High Up Threshold" ;
+    trn:symbol "band3_up_thresh" ; rdfs:label "High Up Threshold" ;
     trn:minimum -80.0 ; trn:maximum 0.0 ; trn:default -36.0 ;
     rdfs:comment "Lift below this band level in dB; held at or below the down threshold"
 ], [
-    trn:symbol "band3_up_ratio" ; trn:label "High Up Ratio" ;
+    trn:symbol "band3_up_ratio" ; rdfs:label "High Up Ratio" ;
     trn:minimum 0.2 ; trn:maximum 10.0 ; trn:default 1.5 ;
     rdfs:comment "Upward ratio 1:N (logarithmic); 1 = no lift, below 1 expands downward (0.5 = 2:1 expander)"
 ], [
-    trn:symbol "band3_attack" ; trn:label "High Attack" ;
+    trn:symbol "band3_attack" ; rdfs:label "High Attack" ;
     trn:minimum 0.5 ; trn:maximum 200.0 ; trn:default 2.0 ;
     rdfs:comment "Attack time constant in ms (logarithmic)"
 ], [
-    trn:symbol "band3_release" ; trn:label "High Release" ;
+    trn:symbol "band3_release" ; rdfs:label "High Release" ;
     trn:minimum 5.0 ; trn:maximum 2000.0 ; trn:default 50.0 ;
     rdfs:comment "Release time constant in ms (logarithmic)"
 ], [
-    trn:symbol "band3_gain" ; trn:label "High Gain" ;
+    trn:symbol "band3_gain" ; rdfs:label "High Gain" ;
     trn:minimum -18.0 ; trn:maximum 18.0 ; trn:default 0.0 ;
     rdfs:comment "Band trim in dB"
 ], [
-    trn:symbol "status_gain_1" ; trn:label "Low Gain" ;
+    trn:symbol "status_gain_1" ; rdfs:label "Low Gain" ;
     trn:minimum -40.0 ; trn:maximum 24.0 ; trn:default -40.0 ;
     rdfs:comment "Output: dynamic gain the band is applying, in dB (negative is reduction)"
 ], [
-    trn:symbol "status_gain_2" ; trn:label "Mid Gain" ;
+    trn:symbol "status_gain_2" ; rdfs:label "Mid Gain" ;
     trn:minimum -40.0 ; trn:maximum 24.0 ; trn:default -40.0 ;
     rdfs:comment "Output: dynamic gain the band is applying, in dB (negative is reduction)"
 ], [
-    trn:symbol "status_gain_3" ; trn:label "High Gain" ;
+    trn:symbol "status_gain_3" ; rdfs:label "High Gain" ;
     trn:minimum -40.0 ; trn:maximum 24.0 ; trn:default -40.0 ;
     rdfs:comment "Output: dynamic gain the band is applying, in dB (negative is reduction)"
 ], [
-    trn:symbol "status_level_1" ; trn:label "Low Level" ;
+    trn:symbol "status_level_1" ; rdfs:label "Low Level" ;
     trn:minimum -120.0 ; trn:maximum 12.0 ; trn:default -120.0 ;
     rdfs:comment "Output: band peak level in dB"
 ], [
-    trn:symbol "status_level_2" ; trn:label "Mid Level" ;
+    trn:symbol "status_level_2" ; rdfs:label "Mid Level" ;
     trn:minimum -120.0 ; trn:maximum 12.0 ; trn:default -120.0 ;
     rdfs:comment "Output: band peak level in dB"
 ], [
-    trn:symbol "status_level_3" ; trn:label "High Level" ;
+    trn:symbol "status_level_3" ; rdfs:label "High Level" ;
     trn:minimum -120.0 ; trn:maximum 12.0 ; trn:default -120.0 ;
     rdfs:comment "Output: band peak level in dB"
 ], [
-    trn:symbol "cc_channel" ; trn:label "CC Channel" ;
+    trn:symbol "cc_channel" ; rdfs:label "CC Channel" ;
     trn:minimum 0 ; trn:maximum 16 ; trn:default 1 ;
     rdfs:comment "MIDI channel whose CC 1-4 drive Amount, Time, Input and Upward limit (Drift's default lanes); 0 ignores MIDI"
 ], [
-    trn:symbol "knee" ; trn:label "Knee" ;
+    trn:symbol "knee" ; rdfs:label "Knee" ;
     trn:minimum 0.0 ; trn:maximum 24.0 ; trn:default 0.0 ;
     rdfs:comment "Soft knee width in dB on both the compress and lift thresholds; 0 is the hard knee"
 ], [
-    trn:symbol "solo" ; trn:label "Solo" ;
+    trn:symbol "solo" ; rdfs:label "Solo" ;
     trn:minimum 0 ; trn:maximum 3 ; trn:default 0 ;
     rdfs:comment "0 off, 1 low, 2 mid, 3 high: hear only that band's processed signal, with no dry mixed in"
 ], [
-    trn:symbol "sidechain" ; trn:label "Sidechain" ;
+    trn:symbol "sidechain" ; rdfs:label "Sidechain" ;
     trn:minimum 0 ; trn:maximum 1 ; trn:default 0 ;
     rdfs:comment "0 the band detectors listen to the input, 1 to the sidechain input (inputs 3-4, split into the same bands; the Input trim does not scale it)"
 ] .

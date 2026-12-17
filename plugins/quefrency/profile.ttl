@@ -11,7 +11,7 @@ dsp:quefrency a trn:PluginProfile ;
     trn:bundleName "quefrency.vst3" ;
     trn:vendor "danja" ;
     foaf:homepage <https://danja.github.io/downspout/plugins/quefrency/> ;
-    trn:role trn:AudioEffectPlugin ;
+    trn:role trn:AudioEffect ;
     trn:accepts trn:Audio, trn:Midi ;
     trn:produces trn:Audio ;
     trn:caution "Transients smear when pitch or frequency shift is set, as with any phase vocoder. Lifter must sit below the shortest pitch period or harmonics leak into the envelope." ;

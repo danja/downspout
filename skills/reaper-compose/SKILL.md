@@ -24,6 +24,7 @@ description: Compose, arrange, mix, save, and verify original music in a connect
 3. Separate lead, harmony, bass, and percussion so they remain independently editable.
 4. Add expressive variation through velocity, register, density, rests, and motivic development.
 5. When working in Downspout, read `docs/summary.md` and choose plugins from the documented capability map. Put MIDI processors before instruments.
+6. Place and set Downspout plugins from `docs/catalog.json` (explained in `docs/catalog.md`): `reaper.fx_name` for `add_fx`, each parameter's `host_index`, and its range for the normalised value `(value - minimum) / (maximum - minimum)`. Confirm the name with `get_fx_parameter` before writing. Parameters marked `set_via_state` ignore host writes, and `output` ones are read-only.
 
 ## Mix conservatively
 

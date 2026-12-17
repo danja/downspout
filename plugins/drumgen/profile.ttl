@@ -57,7 +57,7 @@ or another drum instrument.""" ;
     trn:ccMapping [
         trn:ccNumber 24 ;
         trn:ccRole "Reset" ;
-        trn:targetParameter "actionNew" ;
+        trn:targetParameter "new" ;
         trn:ccTriggerValue 127 ;
         rdfs:comment "Value 127 generates a fresh drum pattern."
     ] ;

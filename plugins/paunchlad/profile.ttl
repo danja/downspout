@@ -13,7 +13,7 @@ dsp:paunchlad a trn:PluginProfile ;
     foaf:homepage <https://danja.github.io/downspout/plugins/paunchlad/> ;
     trn:role trn:AudioEffect, trn:PerformanceInstrument ;
     trn:accepts trn:Audio, trn:Midi ;
-    trn:produces trn:Audio ;
+    trn:produces trn:Audio, trn:ControlMidi ;
     trn:requires trn:Launchpad ;
     trn:parameter [ rdfs:label "Panic" ; trn:symbol "panic" ; trn:range "0-1048576 (request counter)" ;
                     rdfs:comment "Request counter: each change is one press; the first value seen after loading is only the baseline, so reopening a project fires nothing. Was a trigger parameter, which DPF's VST3 bridge never passes to the plugin (the button did nothing in VST3 hosts)." ] ;

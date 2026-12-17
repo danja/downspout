@@ -14,7 +14,7 @@ dsp:lightverb a trn:PluginProfile ;
     trn:role trn:AudioEffect ;
     trn:busRole trn:BusReceiver ;
     trn:accepts trn:Audio, trn:ControlMidi ;
-    trn:produces trn:Audio ;
+    trn:produces trn:Audio, trn:ControlMidi ;
     trn:recommendedAfter dsp:loopdelay ;
     trn:recommendedBefore dsp:guardian ;
 
@@ -22,7 +22,7 @@ dsp:lightverb a trn:PluginProfile ;
     trn:ccMapping [
         trn:ccNumber 32 ;
         trn:ccRole "Wet" ;
-        trn:targetParameter "wet" ;
+        trn:targetParameter "mix" ;
         rdfs:comment "Temporarily overrides wet mix; Release MIDI restores the saved panel value."
     ] ;
     trn:ccMapping [

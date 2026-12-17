@@ -14,13 +14,13 @@ dsp:t-mix a trn:PluginProfile ;
     trn:role trn:AudioMixer ;
     trn:busRole trn:BusReceiver ;
     trn:accepts trn:Audio, trn:ControlMidi ;
-    trn:produces trn:Audio ;
+    trn:produces trn:Audio, trn:ControlMidi ;
 
     ## Producer Control Bus CC input — strip gains (one CC per MIDI channel)
     trn:ccMapping [
         trn:ccNumber 20 ;
         trn:ccRole "Strip gain" ;
-        trn:targetParameter "level" ;
+        trn:targetParameter "channel_1_level .. channel_8_level" ;
         rdfs:comment "CC 20 on channels 1–8 overrides the gain for strips 1–8 respectively."
     ] ;
     trn:ccMapping [

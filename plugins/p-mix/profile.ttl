@@ -12,7 +12,7 @@ dsp:p-mix a trn:PluginProfile ;
     trn:vendor "danja" ;
     foaf:homepage <https://danja.github.io/downspout/plugins/p_mix/> ;
     trn:role trn:AudioEffect ;
-    trn:accepts trn:Audio ;
+    trn:accepts trn:Audio, trn:AudioSidechain ;
     trn:produces trn:Audio ;
     trn:requires trn:HostTransport ;
     trn:parameter [ rdfs:label "Oppose" ; trn:symbol "oppose" ; trn:range "0–100" ;

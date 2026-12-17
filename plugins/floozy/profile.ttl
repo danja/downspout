@@ -46,7 +46,6 @@ dsp:floozy a trn:PluginProfile ;
     trn:ccMapping [
         trn:ccNumber 24 ;
         trn:ccRole "Reset" ;
-        trn:targetParameter "reset" ;
         trn:ccTriggerValue 64 ;
         rdfs:comment "Value >= 64 resets all voices."
     ] ;

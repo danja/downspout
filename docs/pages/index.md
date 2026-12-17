@@ -12,6 +12,7 @@ description: Screenshots and short notes for the Downspout VST3 plugin set.
 <ul>
 <li><a href="https://github.com/danja/downspout/releases">Releases</a></li>
     <li><a href="{{ '/plugins-summary/' | relative_url }}">Plugin reference</a> - ports, MIDI roles and control maps for every plugin, written for automated agents</li>
+    <li><a href="{{ '/composing/' | relative_url }}">Composing with agents</a> - how an AI agent finds, loads and sets up the plugins in REAPER, through reaper-mcp and Valis</li>
     <li>Demo - <a href="https://youtu.be/Rd-ACU0JUdo">Jack's Dream</a></li>
     </ul>
     <h4>See also :</h4>

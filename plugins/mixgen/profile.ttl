@@ -28,24 +28,28 @@ dsp:mixgen a trn:PluginProfile ;
     trn:ccMapping [
         trn:ccNumber 30 ;
         trn:ccRole "Loopdelay Time" ;
-        trn:targetParameter "time" ;
+        trn:targetPlugin dsp:loopdelay ;
+        trn:targetParameter "free_time_ms, sync_length" ;
         rdfs:comment "Effect macro 1 default: drives Loopdelay time."
     ] ;
     trn:ccMapping [
         trn:ccNumber 31 ;
         trn:ccRole "Loopdelay Feedback" ;
+        trn:targetPlugin dsp:loopdelay ;
         trn:targetParameter "feedback" ;
         rdfs:comment "Effect macro 2 default: drives Loopdelay feedback."
     ] ;
     trn:ccMapping [
         trn:ccNumber 32 ;
         trn:ccRole "Lightverb Wet" ;
-        trn:targetParameter "wet" ;
+        trn:targetPlugin dsp:lightverb ;
+        trn:targetParameter "mix" ;
         rdfs:comment "Effect macro 3 default: drives Lightverb wet mix."
     ] ;
     trn:ccMapping [
         trn:ccNumber 33 ;
         trn:ccRole "Lightverb Space" ;
+        trn:targetPlugin dsp:lightverb ;
         trn:targetParameter "space" ;
         rdfs:comment "Effect macro 4 default: drives Lightverb space/decay."
     ] ;

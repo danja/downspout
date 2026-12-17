@@ -14,7 +14,7 @@ dsp:loopdelay a trn:PluginProfile ;
     trn:role trn:AudioEffect ;
     trn:busRole trn:BusReceiver ;
     trn:accepts trn:Audio, trn:ControlMidi ;
-    trn:produces trn:Audio ;
+    trn:produces trn:Audio, trn:ControlMidi ;
     trn:requires trn:HostTransport ;
     trn:recommendedAfter dsp:t-mix ;
     trn:recommendedBefore dsp:lightverb ;
@@ -23,7 +23,7 @@ dsp:loopdelay a trn:PluginProfile ;
     trn:ccMapping [
         trn:ccNumber 30 ;
         trn:ccRole "Time" ;
-        trn:targetParameter "time" ;
+        trn:targetParameter "free_time_ms, sync_length" ;
         rdfs:comment "Temporarily overrides delay/loop time; Release MIDI restores the saved panel value."
     ] ;
     trn:ccMapping [

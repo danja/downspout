@@ -11,7 +11,7 @@ dsp:zmorph a trn:PluginProfile ;
     trn:vendor "danja" ;
     foaf:homepage <https://danja.github.io/downspout/plugins/zmorph/> ;
     trn:role trn:AudioEffect ;
-    trn:accepts trn:Audio ;
+    trn:accepts trn:Audio, trn:Midi, trn:ControlMidi ;
     trn:produces trn:Audio ;
     trn:parameter [ rdfs:label "Cutoff" ; trn:symbol "cutoff" ; trn:range "20-20000 Hz" ] ;
     trn:parameter [ rdfs:label "Resonance" ; trn:symbol "resonance" ; trn:range "0-0.99" ] ;

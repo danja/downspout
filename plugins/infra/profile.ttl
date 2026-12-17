@@ -15,40 +15,40 @@ dsp:infra a trn:PluginProfile ;
     trn:accepts trn:Audio ;
     trn:produces trn:Audio .
 
-dsp:infra trn:hasParameter [
-    trn:symbol "waveform" ; trn:label "Waveform" ;
+dsp:infra trn:parameter [
+    trn:symbol "waveform" ; rdfs:label "Waveform" ;
     trn:minimum 0 ; trn:maximum 7 ; trn:default 0 ;
     rdfs:comment "0 sine, 1 triangle, 2 ramp up, 3 ramp down, 4 square, 5 soft square, 6 sample and hold, 7 smooth random"
 ], [
-    trn:symbol "multiple" ; trn:label "Multiple" ;
+    trn:symbol "multiple" ; rdfs:label "Multiple" ;
     trn:minimum 0 ; trn:maximum 40 ; trn:default 0 ;
     rdfs:comment "LFO cycles per host beat; 0 = Auto, the whole multiple nearest 10 Hz. Moved into the range that keeps the rate within 1-20 Hz"
 ], [
-    trn:symbol "phase_l" ; trn:label "Phase Left" ;
+    trn:symbol "phase_l" ; rdfs:label "Phase Left" ;
     trn:minimum 0 ; trn:maximum 3 ; trn:default 1 ;
     rdfs:comment "Left channel LFO phase: 0, 90, 180 or 270 degrees"
 ], [
-    trn:symbol "phase_r" ; trn:label "Phase Right" ;
+    trn:symbol "phase_r" ; rdfs:label "Phase Right" ;
     trn:minimum 0 ; trn:maximum 3 ; trn:default 1 ;
     rdfs:comment "Right channel LFO phase: 0, 90, 180 or 270 degrees"
 ], [
-    trn:symbol "range" ; trn:label "Range" ;
+    trn:symbol "range" ; rdfs:label "Range" ;
     trn:minimum 0.0 ; trn:maximum 40.0 ; trn:default 3.0 ;
     rdfs:comment "dB the VCA falls from the LFO peak (0 dB) to its trough; 0 is transparent"
 ], [
-    trn:symbol "status_rate" ; trn:label "LFO Rate" ;
+    trn:symbol "status_rate" ; rdfs:label "LFO Rate" ;
     trn:minimum 0.0 ; trn:maximum 20.0 ; trn:default 0.0 ;
     rdfs:comment "Output: the LFO rate in Hz now in use"
 ], [
-    trn:symbol "status_multiple" ; trn:label "Multiple In Use" ;
+    trn:symbol "status_multiple" ; rdfs:label "Multiple In Use" ;
     trn:minimum 0 ; trn:maximum 40 ; trn:default 0 ;
     rdfs:comment "Output: the multiple in use, with Auto resolved and the 1-20 Hz limit applied"
 ], [
-    trn:symbol "status_lfo_l" ; trn:label "LFO Left" ;
+    trn:symbol "status_lfo_l" ; rdfs:label "LFO Left" ;
     trn:minimum 0.0 ; trn:maximum 1.0 ; trn:default 1.0 ;
     rdfs:comment "Output: the left LFO value, 1 = VCA at 0 dB"
 ], [
-    trn:symbol "status_lfo_r" ; trn:label "LFO Right" ;
+    trn:symbol "status_lfo_r" ; rdfs:label "LFO Right" ;
     trn:minimum 0.0 ; trn:maximum 1.0 ; trn:default 1.0 ;
     rdfs:comment "Output: the right LFO value, 1 = VCA at 0 dB"
 ] .

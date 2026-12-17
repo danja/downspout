@@ -11,7 +11,7 @@ dsp:bubbles a trn:PluginProfile ;
     trn:bundleName "bubbles.vst3" ;
     trn:vendor "danja" ;
     foaf:homepage <https://danja.github.io/downspout/plugins/bubbles/> ;
-    trn:role trn:InstrumentPlugin ;
+    trn:role trn:Instrument ;
     trn:accepts trn:Midi ;
     trn:produces trn:Audio ;
     pu:supportedPlatform pu:Windows, pu:MacOS, pu:Linux .

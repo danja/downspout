@@ -12,7 +12,7 @@ dsp:orchid a trn:PluginProfile ;
     trn:vendor "danja" ;
     foaf:homepage <https://danja.github.io/downspout/plugins/orchid/> ;
     trn:role trn:AudioEffect ;
-    trn:accepts trn:Audio ;
+    trn:accepts trn:Audio, trn:Midi ;
     trn:produces trn:Audio ;
     trn:requires trn:HostTransport ;
     pu:supportedPlatform pu:Windows, pu:MacOS, pu:Linux .

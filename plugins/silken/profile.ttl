@@ -15,132 +15,132 @@ dsp:silken a trn:PluginProfile ;
     trn:accepts trn:Audio ;
     trn:produces trn:Audio .
 
-dsp:silken trn:hasParameter [
-    trn:symbol "hpf_on" ; trn:label "Rumble Filter" ;
+dsp:silken trn:parameter [
+    trn:symbol "hpf_on" ; rdfs:label "Rumble Filter" ;
     trn:minimum 0 ; trn:maximum 1 ; trn:default 1 ;
     rdfs:comment "Rumble filter switch"
 ], [
-    trn:symbol "hpf" ; trn:label "Rumble Freq" ;
+    trn:symbol "hpf" ; rdfs:label "Rumble Freq" ;
     trn:minimum 20 ; trn:maximum 300 ; trn:default 80 ;
     rdfs:comment "Rumble filter: 2nd-order Butterworth high-pass"
 ], [
-    trn:symbol "plosive_on" ; trn:label "Plosive Guard" ;
+    trn:symbol "plosive_on" ; rdfs:label "Plosive Guard" ;
     trn:minimum 0 ; trn:maximum 1 ; trn:default 1 ;
     rdfs:comment "Plosive guard switch"
 ], [
-    trn:symbol "plosive_thr" ; trn:label "Plosive Threshold" ;
+    trn:symbol "plosive_thr" ; rdfs:label "Plosive Threshold" ;
     trn:minimum -40 ; trn:maximum 0 ; trn:default -20 ;
     rdfs:comment "Plosive guard: level of the band below 150 Hz above which it acts (ratio 6:1)"
 ], [
-    trn:symbol "ess_on" ; trn:label "De-esser" ;
+    trn:symbol "ess_on" ; rdfs:label "De-esser" ;
     trn:minimum 0 ; trn:maximum 1 ; trn:default 1 ;
     rdfs:comment "De-esser switch"
 ], [
-    trn:symbol "ess_freq" ; trn:label "Ess Frequency" ;
+    trn:symbol "ess_freq" ; rdfs:label "Ess Frequency" ;
     trn:minimum 2000 ; trn:maximum 12000 ; trn:default 6500 ;
     rdfs:comment "De-esser centre frequency"
 ], [
-    trn:symbol "ess_thr" ; trn:label "Ess Threshold" ;
+    trn:symbol "ess_thr" ; rdfs:label "Ess Threshold" ;
     trn:minimum -60 ; trn:maximum 0 ; trn:default -30 ;
     rdfs:comment "De-esser: detector level above which it acts (ratio 4:1, soft knee)"
 ], [
-    trn:symbol "ess_range" ; trn:label "Ess Range" ;
+    trn:symbol "ess_range" ; rdfs:label "Ess Range" ;
     trn:minimum 0 ; trn:maximum 24 ; trn:default 10 ;
     rdfs:comment "De-esser: most gain reduction it will apply"
 ], [
-    trn:symbol "ess_mode" ; trn:label "Ess Mode" ;
+    trn:symbol "ess_mode" ; rdfs:label "Ess Mode" ;
     trn:minimum 0 ; trn:maximum 1 ; trn:default 0 ;
     rdfs:comment "0 Band (dynamic bell cut at the frequency), 1 Wide (the whole signal)"
 ], [
-    trn:symbol "ess_listen" ; trn:label "Ess Listen" ;
+    trn:symbol "ess_listen" ; rdfs:label "Ess Listen" ;
     trn:minimum 0 ; trn:maximum 1 ; trn:default 0 ;
     rdfs:comment "1 plays the de-esser detector instead of the signal"
 ], [
-    trn:symbol "warmth" ; trn:label "Warmth" ;
+    trn:symbol "warmth" ; rdfs:label "Warmth" ;
     trn:minimum -12 ; trn:maximum 12 ; trn:default 0 ;
     rdfs:comment "Low shelf at 200 Hz"
 ], [
-    trn:symbol "presence" ; trn:label "Presence" ;
+    trn:symbol "presence" ; rdfs:label "Presence" ;
     trn:minimum -12 ; trn:maximum 12 ; trn:default 0 ;
     rdfs:comment "Bell at 3.2 kHz, Q 0.9"
 ], [
-    trn:symbol "air" ; trn:label "Air" ;
+    trn:symbol "air" ; rdfs:label "Air" ;
     trn:minimum -12 ; trn:maximum 12 ; trn:default 0 ;
     rdfs:comment "High shelf at 10 kHz"
 ], [
-    trn:symbol "sparkle" ; trn:label "Sparkle" ;
+    trn:symbol "sparkle" ; rdfs:label "Sparkle" ;
     trn:minimum 0 ; trn:maximum 1 ; trn:default 0 ;
     rdfs:comment "Adds harmonics of the band above 5 kHz (above 8 kHz), 0 off"
 ], [
-    trn:symbol "output" ; trn:label "Output" ;
+    trn:symbol "output" ; rdfs:label "Output" ;
     trn:minimum -24 ; trn:maximum 12 ; trn:default 0 ;
     rdfs:comment "Output level"
 ], [
-    trn:symbol "status_ess" ; trn:label "De-ess Reduction" ;
+    trn:symbol "status_ess" ; rdfs:label "De-ess Reduction" ;
     trn:minimum 0 ; trn:maximum 24 ; trn:default 0 ;
     rdfs:comment "Output: de-esser gain reduction now"
 ], [
-    trn:symbol "status_plosive" ; trn:label "Plosive Reduction" ;
+    trn:symbol "status_plosive" ; rdfs:label "Plosive Reduction" ;
     trn:minimum 0 ; trn:maximum 24 ; trn:default 0 ;
     rdfs:comment "Output: plosive guard gain reduction now"
 ], [
-    trn:symbol "status_detector" ; trn:label "Ess Detector" ;
+    trn:symbol "status_detector" ; rdfs:label "Ess Detector" ;
     trn:minimum -60 ; trn:maximum 0 ; trn:default -60 ;
     rdfs:comment "Output: level at the de-esser detector"
 ], [
-    trn:symbol "gate_on" ; trn:label "Gate" ;
+    trn:symbol "gate_on" ; rdfs:label "Gate" ;
     trn:minimum 0 ; trn:maximum 1 ; trn:default 0 ;
     rdfs:comment "Gate switch (2:1 downward expander on the louder channel)"
 ], [
-    trn:symbol "gate_thr" ; trn:label "Gate Threshold" ;
+    trn:symbol "gate_thr" ; rdfs:label "Gate Threshold" ;
     trn:minimum -80 ; trn:maximum -20 ; trn:default -50 ;
     rdfs:comment "Gate threshold"
 ], [
-    trn:symbol "gate_range" ; trn:label "Gate Range" ;
+    trn:symbol "gate_range" ; rdfs:label "Gate Range" ;
     trn:minimum 0 ; trn:maximum 40 ; trn:default 12 ;
     rdfs:comment "Gate: most it closes by"
 ], [
-    trn:symbol "tame_freq" ; trn:label "Harsh Frequency" ;
+    trn:symbol "tame_freq" ; rdfs:label "Harsh Frequency" ;
     trn:minimum 1500 ; trn:maximum 5000 ; trn:default 3000 ;
     rdfs:comment "Harshness tamer centre frequency (de-esser mechanism, 3:1)"
 ], [
-    trn:symbol "tame_thr" ; trn:label "Harsh Threshold" ;
+    trn:symbol "tame_thr" ; rdfs:label "Harsh Threshold" ;
     trn:minimum -60 ; trn:maximum 0 ; trn:default -30 ;
     rdfs:comment "Harshness tamer threshold"
 ], [
-    trn:symbol "tame_amount" ; trn:label "Harsh Amount" ;
+    trn:symbol "tame_amount" ; rdfs:label "Harsh Amount" ;
     trn:minimum 0 ; trn:maximum 12 ; trn:default 0 ;
     rdfs:comment "Harshness tamer: most it takes off, 0 = off"
 ], [
-    trn:symbol "level_on" ; trn:label "Leveller" ;
+    trn:symbol "level_on" ; rdfs:label "Leveller" ;
     trn:minimum 0 ; trn:maximum 1 ; trn:default 0 ;
     rdfs:comment "Leveller (compressor) switch"
 ], [
-    trn:symbol "level_thr" ; trn:label "Leveller Threshold" ;
+    trn:symbol "level_thr" ; rdfs:label "Leveller Threshold" ;
     trn:minimum -40 ; trn:maximum 0 ; trn:default -20 ;
     rdfs:comment "Leveller threshold (soft knee, automatic half make-up)"
 ], [
-    trn:symbol "level_ratio" ; trn:label "Leveller Ratio" ;
+    trn:symbol "level_ratio" ; rdfs:label "Leveller Ratio" ;
     trn:minimum 1.5 ; trn:maximum 10 ; trn:default 3 ;
     rdfs:comment "Leveller ratio"
 ], [
-    trn:symbol "level_mix" ; trn:label "Leveller Mix" ;
+    trn:symbol "level_mix" ; rdfs:label "Leveller Mix" ;
     trn:minimum 0 ; trn:maximum 1 ; trn:default 1 ;
     rdfs:comment "Leveller parallel mix, 0 dry to 1 compressed"
 ], [
-    trn:symbol "mud" ; trn:label "Mud" ;
+    trn:symbol "mud" ; rdfs:label "Mud" ;
     trn:minimum -12 ; trn:maximum 12 ; trn:default 0 ;
     rdfs:comment "Bell at 300 Hz, Q 1"
 ], [
-    trn:symbol "drive" ; trn:label "Drive" ;
+    trn:symbol "drive" ; rdfs:label "Drive" ;
     trn:minimum 0 ; trn:maximum 1 ; trn:default 0 ;
     rdfs:comment "Soft saturation tanh(a x)/a, a = 1 + 2 drive"
 ], [
-    trn:symbol "status_gate" ; trn:label "Gate Reduction" ;
+    trn:symbol "status_gate" ; rdfs:label "Gate Reduction" ;
     trn:minimum 0 ; trn:maximum 40 ; trn:default 0 ;
     rdfs:comment "Output: gate gain reduction now"
 ], [
-    trn:symbol "status_level" ; trn:label "Leveller Reduction" ;
+    trn:symbol "status_level" ; rdfs:label "Leveller Reduction" ;
     trn:minimum 0 ; trn:maximum 30 ; trn:default 0 ;
     rdfs:comment "Output: leveller gain reduction now"
 ] .

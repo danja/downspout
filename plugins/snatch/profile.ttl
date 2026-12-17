@@ -11,7 +11,7 @@ dsp:snatch a trn:PluginProfile ;
     trn:bundleName "snatch.vst3" ;
     trn:vendor "danja" ;
     foaf:homepage <https://danja.github.io/downspout/plugins/snatch/> ;
-    trn:role trn:InstrumentPlugin ;
+    trn:role trn:Instrument ;
     trn:accepts trn:Midi ;
     trn:produces trn:Audio ;
     trn:caution "Any note triggers one monophonic hit. Velocity sets level; note-off is ignored. Note Map selects General MIDI snare notes 37 side stick, 38 selected engine, 40 electronic (default) or any note (selected engine)." ;

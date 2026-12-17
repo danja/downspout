@@ -11,7 +11,7 @@ dsp:tops a trn:PluginProfile ;
     trn:bundleName "tops.vst3" ;
     trn:vendor "danja" ;
     foaf:homepage <https://danja.github.io/downspout/plugins/tops/> ;
-    trn:role trn:InstrumentPlugin ;
+    trn:role trn:Instrument ;
     trn:accepts trn:Midi ;
     trn:produces trn:Audio ;
     trn:caution "Velocity sets level. Note Map: General MIDI (default) plays only notes 42 closed, 44 pedal, 46 open, 49 crash, 51 ride, 52 china, 54 tambourine, 55 splash, 56 cowbell, 81 triangle (also 53, 57, 59); Selected plays the Instrument parameter from any note. A closed or pedal hat chokes an open hat." ;

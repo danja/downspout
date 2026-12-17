@@ -15,39 +15,39 @@ dsp:spense a trn:PluginProfile ;
     trn:accepts trn:Audio ;
     trn:produces trn:Audio .
 
-dsp:spense trn:hasParameter [
+dsp:spense trn:parameter [
     trn:symbol "stack" ;
-    trn:label "Stack" ;
+    rdfs:label "Stack" ;
     trn:minimum 1 ; trn:maximum 8 ; trn:default 1 ;
     rdfs:comment "Cascades in series, eight all-pass stages each; latency is 7 samples per cascade"
 ], [
     trn:symbol "frequency" ;
-    trn:label "Frequency" ;
+    rdfs:label "Frequency" ;
     trn:minimum 40.0 ; trn:maximum 20000.0 ; trn:default 1000.0 ;
     rdfs:comment "Centre of the dispersion in Hz (logarithmic)"
 ], [
     trn:symbol "resonance" ;
-    trn:label "Resonance" ;
+    rdfs:label "Resonance" ;
     trn:minimum 0.1 ; trn:maximum 10.0 ; trn:default 0.707 ;
     rdfs:comment "Q of every stage (logarithmic); low is a broad gentle smear, high a narrow long one"
 ], [
     trn:symbol "drift" ;
-    trn:label "Drift" ;
+    rdfs:label "Drift" ;
     trn:minimum 0.0 ; trn:maximum 1.0 ; trn:default 0.0 ;
     rdfs:comment "Fans the eight stages apart in frequency, differently on the left and right"
 ], [
     trn:symbol "pre_gain" ;
-    trn:label "Pre Gain" ;
+    rdfs:label "Pre Gain" ;
     trn:minimum -100.0 ; trn:maximum 12.0 ; trn:default 0.0 ;
     rdfs:comment "Gain in dB before the stack; the bottom of the range is silence"
 ], [
     trn:symbol "post_gain" ;
-    trn:label "Post Gain" ;
+    rdfs:label "Post Gain" ;
     trn:minimum -100.0 ; trn:maximum 12.0 ; trn:default 0.0 ;
     rdfs:comment "Gain in dB after the stack; the bottom of the range is silence"
 ], [
     trn:symbol "clip" ;
-    trn:label "Clip at 0 dB" ;
+    rdfs:label "Clip at 0 dB" ;
     trn:minimum 0 ; trn:maximum 1 ; trn:default 0 ;
     rdfs:comment "1 hard-clips the output at 0 dBFS after Post Gain"
 ] .

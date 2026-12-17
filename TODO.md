@@ -24,6 +24,14 @@ Open work only. Completed builds are recorded in plugin docs; resolved lessons g
 
 - [ ] LV2 and AU builds of all plugins via GitHub Actions (promoted from INBOX).
 - [ ] Audit that every plugin has a suitable entry in `docs/pages/_products/` (GitHub Pages source); add or update any missing product pages (promoted from INBOX).
+- [ ] Plugin catalog follow-ups (`docs/catalog.md`, added 2026-12-17):
+  - Register `scripts/catalog/check_profiles.py` as a test or CI step (root build glue: needs approval).
+  - Fill in composition fields that most profiles still lack: `trn:recommendedBefore`/`After` (16 of 110 have them), `trn:genre` (6), `trn:companion` (2), and which kind of MIDI each generator emits (drum, bass, melody, harmony).
+  - Machine-readable recipes: chains such as DrumGen → DrumKit, Mixgen → T-Mix → Loopdelay → Guardian, Drift CC → Skream, with channels, CC numbers and starting values (`docs/transmission-generative-suite.ttl` is a start).
+  - Generate the plugin list at the top of `docs/summary.md` (role, in → out, goes before/after) from the catalog.
+  - reaper-mcp (done 17 December 2026, uncommitted there): `find_downspout_plugins`, `describe_downspout_plugin`, `set_downspout_parameter` (real values, refuses outputs and `set_via_state`), `get_downspout_parameters`. Not yet tried against a running REAPER.
+  - valis (done 17 December 2026, uncommitted there): a song part with `val:plugin "sam"` and `val:pluginSetting`/`val:pluginSettingFile` gets its track written by `valis-song reaper --midi`. The state loads into SAM in Carla; a written project has not yet been opened in REAPER.
+  - The catalog's `reaper.fx_name` now follows REAPER: `VST3i:` when the VST3 category names Instrument, and `(in->outch)` past two outputs. All 110 match REAPER's plugin cache.
 
 ## Plugin work
 

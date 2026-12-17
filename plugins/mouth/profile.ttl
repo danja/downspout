@@ -12,7 +12,7 @@ dsp:mouth a trn:PluginProfile ;
     trn:vendor "danja" ;
     foaf:homepage <https://danja.github.io/downspout/plugins/mouth/> ;
     trn:role trn:AudioEffect ;
-    trn:accepts trn:Audio, trn:MidiCC ;
+    trn:accepts trn:Audio, trn:ControlMidi ;
     trn:produces trn:Audio ;
     trn:caution "No latency and no plugin state. MIDI input is used only for Drift CC 1-4 on the chosen channel (vowel X, vowel Y, shift, resonance); a CC override is released when that control is moved on the panel or by the host. Changing Voice switches the formant table at once (the vowel position is smoothed, the voice is not). Vowel data is the widely circulated Csound formant table; formant levels are normalised so white noise keeps about its level. Not auditioned in a host." ;
     trn:parameter [ rdfs:label "Vowel X" ; trn:symbol "vowel_x" ; trn:range "0-100" ;

@@ -16,19 +16,15 @@ dsp:midiscribe a trn:PluginProfile ;
     trn:produces trn:Midi ;
 
     trn:parameter [
-        trn:paramId 0 ;
         rdfs:label "Armed" ;
         trn:symbol "armed" ;
-        trn:datatype xsd:boolean ;
         trn:default "false" ;
         rdfs:comment "When true, incoming MIDI events are captured into the ring buffer."
     ] ;
 
     trn:parameter [
-        trn:paramId 1 ;
         rdfs:label "Write" ;
         trn:symbol "write" ;
-        trn:datatype xsd:float ;
         trn:minimum "0" ;
         trn:maximum "1048576" ;
         trn:default "0" ;
@@ -36,10 +32,8 @@ dsp:midiscribe a trn:PluginProfile ;
     ] ;
 
     trn:parameter [
-        trn:paramId 2 ;
         rdfs:label "Capture Beats" ;
         trn:symbol "capture_beats" ;
-        trn:datatype xsd:integer ;
         trn:minimum "0" ;
         trn:maximum "3" ;
         trn:default "1" ;
@@ -47,53 +41,45 @@ dsp:midiscribe a trn:PluginProfile ;
     ] ;
 
     trn:parameter [
-        trn:paramId 3 ;
         rdfs:label "Bar" ;
         trn:symbol "bar" ;
-        trn:datatype xsd:integer ;
         trn:minimum "1" ;
         trn:maximum "9999" ;
         trn:default "1" ;
-        trn:direction "output" ;
+        trn:readonly true ;
         rdfs:comment "Current bar number from host transport (output)."
     ] ;
 
     trn:parameter [
-        trn:paramId 4 ;
         rdfs:label "Beat" ;
         trn:symbol "beat" ;
-        trn:datatype xsd:integer ;
         trn:minimum "1" ;
         trn:maximum "16" ;
         trn:default "1" ;
-        trn:direction "output" ;
+        trn:readonly true ;
         rdfs:comment "Current beat within bar from host transport (output)."
     ] ;
 
     trn:parameter [
-        trn:paramId 5 ;
         rdfs:label "BPM" ;
         trn:symbol "bpm" ;
-        trn:datatype xsd:float ;
         trn:minimum "20" ;
         trn:maximum "300" ;
         trn:default "120" ;
-        trn:direction "output" ;
+        trn:readonly true ;
         rdfs:comment "Current tempo in beats per minute from host transport (output)."
     ] ;
 
     trn:parameter [
-        trn:paramId 6 ;
         rdfs:label "Playing" ;
         trn:symbol "playing" ;
-        trn:datatype xsd:boolean ;
         trn:default "false" ;
-        trn:direction "output" ;
+        trn:readonly true ;
         rdfs:comment "Transport playing state from host (output)."
     ] ;
 
     trn:state [
-        trn:stateKey "exportPath" ;
+        trn:key "exportPath" ;
         rdfs:label "Export Path" ;
         trn:default "/tmp/midiscribe.mid" ;
         rdfs:comment "Filesystem path for the output .mid file."

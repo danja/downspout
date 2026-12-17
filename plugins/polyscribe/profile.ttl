@@ -11,7 +11,7 @@ dsp:polyscribe a trn:PluginProfile ;
     trn:bundleName "polyscribe.vst3" ;
     trn:vendor "danja" ;
     foaf:homepage <https://danja.github.io/downspout/plugins/polyscribe/> ;
-    trn:role trn:MidiEffect ;
+    trn:role trn:MidiProcessor ;
     trn:accepts trn:Audio ;
     trn:produces trn:Audio, trn:Midi ;
     trn:caution "Audio output is silent unless Audio Thru is on. There is no MIDI input and no CC mapping. Detection needs a full 4096-sample window before the first pitched result, about 93 ms at 44.1 kHz; audio pass-through is not delayed and the plugin declares no latency because MIDI cannot be backdated. Melody and Bass are monophonic regardless of Max Notes. Drums maps 65/294/4200 Hz onsets to GM notes 36/38/42 and uses channel 10 by convention, though the channel is editable. No plugin state: all settings are parameters. Transport is ignored." ;

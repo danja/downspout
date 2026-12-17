@@ -10,7 +10,7 @@ dsp:bore a trn:PluginProfile ;
     trn:bundleName "bore.vst3" ;
     trn:vendor "danja" ;
     foaf:homepage <https://danja.github.io/downspout/plugins/bore/> ;
-    trn:role trn:InstrumentPlugin ;
+    trn:role trn:Instrument ;
     trn:accepts trn:Midi ;
     trn:produces trn:Audio ;
     trn:caution "A compact waveguide sound-design model, not a measured simulation of a particular brass instrument. Note frequency is bounded to 20 Hz-12 kHz." ;

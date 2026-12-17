@@ -64,7 +64,7 @@ Descending mode walks one line down the scale to the root across the pattern; Co
     trn:ccMapping [
         trn:ccNumber 24 ;
         trn:ccRole "Reset" ;
-        trn:targetParameter "actionNew" ;
+        trn:targetParameter "new" ;
         trn:ccTriggerValue 127 ;
         rdfs:comment "Value 127 generates a fresh pattern."
     ] ;

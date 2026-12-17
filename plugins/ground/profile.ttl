@@ -47,7 +47,7 @@ CC20 is decoded from the shared seven-block Conductor protocol.""" ;
     trn:ccMapping [
         trn:ccNumber 24 ;
         trn:ccRole "Reset" ;
-        trn:targetParameter "actionNewForm" ;
+        trn:targetParameter "new_form" ;
         trn:ccTriggerValue 127 ;
         rdfs:comment "Value 127 regenerates the entire long-form arc."
     ] ;

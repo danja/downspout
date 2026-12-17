@@ -12,7 +12,7 @@ dsp:rift a trn:PluginProfile ;
     trn:vendor "danja" ;
     foaf:homepage <https://danja.github.io/downspout/plugins/rift/> ;
     trn:role trn:AudioEffect ;
-    trn:accepts trn:Audio ;
+    trn:accepts trn:Audio, trn:ControlMidi ;
     trn:produces trn:Audio ;
     trn:requires trn:HostTransport ;
     trn:caution "Use repeats and pitch-slip conservatively in dense arrangements." ;

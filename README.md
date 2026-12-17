@@ -128,6 +128,8 @@ Restart your DAW or force a rescan afterwards. Some hosts cache plugin names, ma
 ## Plugins
 
 The [plugin reference](docs/pages/plugins-summary.md) has the ports, MIDI roles and CC maps for every plugin.
+[Composing with agents](docs/pages/composing.md) shows how an AI agent uses the generated plugin catalog
+(`docs/catalog.json`) to load and set up the plugins in REAPER, through reaper-mcp and Valis.
 
 | Plugin | Bundle | Type | Notes |
 | --- | --- | --- | --- |
@@ -256,6 +258,8 @@ The skills point at `CLAUDE.md` and `docs/` instead of copying them, so when a r
 ## Reference Docs
 
 - [docs/pages/plugins-summary.md](docs/pages/plugins-summary.md): per-plugin ports, MIDI roles, CC maps and wiring, written for automated agents (also on the Pages site as "Reference")
+- [docs/pages/composing.md](docs/pages/composing.md): using the catalog with reaper-mcp and Valis (on the Pages site as "Composing")
+- [docs/catalog.md](docs/catalog.md): the generated plugin catalog, its fields and the profile vocabulary
 - [docs/midi-velocity.md](docs/midi-velocity.md): what incoming note velocity actually controls in each plugin
 - [docs/process.md](docs/process.md): the AI-assisted workflow, skills, testing, builds, publishing and definition of done
 - [docs/architecture.md](docs/architecture.md): build graph, layering, state, transport, UI, install and release conventions

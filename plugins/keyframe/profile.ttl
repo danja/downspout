@@ -11,7 +11,7 @@ dsp:keyframe a trn:PluginProfile ;
     trn:bundleName "keyframe.vst3" ;
     trn:vendor "danja" ;
     foaf:homepage <https://danja.github.io/downspout/plugins/keyframe/> ;
-    trn:role trn:AudioEffectPlugin ;
+    trn:role trn:AudioEffect ;
     trn:accepts trn:Audio, trn:Midi ;
     trn:produces trn:Audio ;
     trn:caution "Time stops at 1.00x because a live input cannot be read faster than it arrives; the pitch ratio is Pitch divided by Time." ;

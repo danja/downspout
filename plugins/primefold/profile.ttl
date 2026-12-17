@@ -11,7 +11,7 @@ dsp:primefold a trn:PluginProfile ;
     trn:bundleName "primefold.vst3" ;
     trn:vendor "danja" ;
     foaf:homepage <https://danja.github.io/downspout/plugins/primefold/> ;
-    trn:role trn:AudioEffectPlugin ;
+    trn:role trn:AudioEffect ;
     trn:accepts trn:Audio, trn:Midi ;
     trn:produces trn:Audio ;
     trn:caution "High Feedback with all voice levels at maximum is loud and bright; Damp darkens each recirculation pass. Composites arrive late by k x (grain + 256) samples." ;

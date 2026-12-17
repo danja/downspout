@@ -62,6 +62,17 @@ extend length, etc.).
 
 ---
 
+## Plugin catalog
+
+### `generate-catalog.sh`
+
+Regenerates `docs/catalog.json` and `docs/catalog.ttl`, the machine-readable description of every plugin that
+agents use to place and set plugins in REAPER, then checks every `plugins/*/profile.ttl`. Builds LV2 copies of each
+plugin's DSP in `build-catalog/` (only for DPF's metadata export, via `catalog/CMakeLists.txt`) and probes the
+built VST3 bundles in `build/bin` through Carla on a private Xvfb (`catalog/probe_vst3.py`). Needs python3 with
+rdflib; without Carla or Xvfb the catalog lacks host indices and state defaults. `catalog/check_profiles.py` runs
+the profile check alone, without building. See `docs/catalog.md`.
+
 ## Build and release scripts
 
 ### `package-release.sh`

@@ -2,6 +2,8 @@
 
 Downspout is a collection of mostly generative and algorithmic VST3 plugins. The common architecture is a portable C++ musical/DSP core, thin DPF host wrapper, persistent text state where needed, deterministic tests, and a custom NanoVG interface. REAPER identifies the plugins below with maker `danja`.
 
+To place and set a plugin once chosen, use the generated [catalog](catalog.md) (`docs/catalog.json`): REAPER name, VST3 class id, every parameter with its host index, range, units and value names, state keys, ports, CC maps, and what goes before and after it.
+
 ## MIDI generators and processors
 
 ### BassGen (`bassgen.vst3`)

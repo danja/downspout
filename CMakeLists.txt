@@ -660,3 +660,21 @@ endif()
 if(DOWNSPOUT_BUILD_ENERGISE)
     add_subdirectory(plugins/energise)
 endif()
+
+# The plugin profiles (plugins/*/profile.ttl) checked against the committed catalog (docs/catalog.json):
+# vocabulary, required fields, symbols that exist, claims that match the ports. Needs Python with rdflib;
+# without it the test is not registered (CI runs the same check in its own job). See docs/catalog.md.
+if(BUILD_TESTING)
+    find_package(Python3 COMPONENTS Interpreter QUIET)
+    if(Python3_Interpreter_FOUND)
+        execute_process(COMMAND "${Python3_EXECUTABLE}" -c "import rdflib"
+                        RESULT_VARIABLE DOWNSPOUT_RDFLIB_MISSING OUTPUT_QUIET ERROR_QUIET)
+    endif()
+    if(Python3_Interpreter_FOUND AND NOT DOWNSPOUT_RDFLIB_MISSING)
+        add_test(NAME catalog_profiles
+                 COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/scripts/catalog/check_profiles.py"
+                         "${CMAKE_CURRENT_SOURCE_DIR}")
+    else()
+        message(STATUS "catalog_profiles test skipped: needs Python 3 with rdflib")
+    endif()
+endif()

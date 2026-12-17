@@ -42,6 +42,19 @@ jobs:
       - name: Check plugin session state
         run: bash scripts/check-plugin-state.sh
 
+      # The plugin profiles are what agents (reaper-mcp, valis) read to choose and set up plugins, and
+      # they drift from the code silently. Blocking: exits 1 on any error. Checks against the committed
+      # docs/catalog.json; regenerating the catalog needs built bundles and Carla, so it is not done here.
+      - name: Set up Python for the profile check
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Check plugin profiles against the catalog
+        run: |
+          python -m pip install --quiet rdflib
+          python scripts/catalog/check_profiles.py
+
   release-package-build:
     name: ${{ matrix.name }}
     runs-on: ${{ matrix.runner }}

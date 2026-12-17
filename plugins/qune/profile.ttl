@@ -13,7 +13,7 @@ dsp:qune a trn:PluginProfile ;
     foaf:homepage <https://danja.github.io/downspout/plugins/qune/> ;
     trn:role trn:AudioEffect ;
     trn:accepts trn:Audio, trn:Midi ;
-    trn:produces trn:Audio ;
+    trn:produces trn:Audio, trn:Midi, trn:MelodyMidi ;
     trn:caution "Monophonic: one pitch is tracked from the L+R sum and applied to both channels. Latency depends on Quality and Pitch range (Fast about 4 ms, Good 16-61 ms, Best about 43 ms) and is reported to the host. MIDI input notes are targets, not voices. MIDI output sends the quantised target as one note at a time (legato note-on before note-off); it is timed at detection, ahead of the delayed audio by the reported latency. Changing Quality or Pitch range ducks the output for about 10 ms." ;
     trn:parameter [ rdfs:label "Root" ; trn:symbol "root" ; trn:range "C-B" ;
                     rdfs:comment "Key of the scale." ] ;
