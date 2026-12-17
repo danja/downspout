@@ -80,8 +80,18 @@ plugin_validate_chain(identifiers=["drumgen.vst3", "drumkit.vst3", "rift.vst3"])
 
 `plugin_validate_chain` checks that each plugin produces something the next accepts, and reports the pairings and
 cautions the profiles give. A plugin Transmission finds in its own scan is matched to its catalog entry by VST3
-class id. Transmission sets parameters by VST3 parameter id (`parameter_set`); for these plugins that id is the
-catalog's `host_index`.
+class id. Transmission's own `parameter_set` takes a VST3 parameter id and a normalised value; for these
+plugins that id is the catalog's `host_index`. Its catalog tools take names and real units instead:
+
+```text
+plugin_parameters_set(expectedRevision=3, nodeId="sam", values={"mode": "Transport", "speed": 90})
+plugin_state_set(expectedRevision=4, nodeId="sam", values={"text": "Ring a ring o roses"})
+plugin_parameters_get(nodeId="sam", parameters=["mode", "speed"])
+```
+
+A value can be a number in the parameter's range, one of its value names, or true/false. Output parameters are
+refused, and so are parameters the plugin keeps in its saved state (`trn:setViaState`, such as Skream's `growl`),
+with a pointer to `plugin_state_set`, which writes state keys into the node's saved state.
 
 ## Written: Valis songs
 
@@ -98,8 +108,18 @@ valis-song reaper song.ttl --midi --output song-midi.rpp
 
 The project opens with SAM on the `voice` track, already speaking the words in `voice.txt` in Transport mode, and
 the vocoder circuit after it as a Valis effect. A setting names a state key or a parameter symbol from the catalog.
-A setting the plugin does not have, or a value out of range, is refused before anything is written. Valis cannot
-render a plugin part itself: render it in REAPER to `wavs/voice.wav`, and `valis-song mix` levels it with the rest.
+A setting the plugin does not have, or a value out of range, is refused before anything is written.
+
+`valis-song render` leaves plugin parts out. To render them without REAPER, use Transmission:
+
+```sh
+valis-song transmission song.ttl
+```
+
+This writes a Transmission project for each plugin part in `transmission/<part>.json`: the plugin with its settings,
+playing the part's MIDI file if it names one, then the circuit as the Valis plugin after it. Transmission renders it to
+`wavs/<part>.wav`, and `valis-song mix` levels it with the rest. It needs a Transmission checkout with its native addon
+built, and the plugins installed in `~/.vst3`. You can also render the voice in REAPER to `wavs/voice.wav`.
 The song format is described in Valis's
 [`docs/songs.md`](https://github.com/danja/valis/blob/main/docs/songs.md).
 
