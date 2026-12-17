@@ -8,7 +8,7 @@ target_link_libraries(downspout_worms_core PUBLIC downspout-project-options)
 target_include_directories(downspout_worms_core PUBLIC
     "${CMAKE_CURRENT_SOURCE_DIR}/include"
     "${CMAKE_CURRENT_SOURCE_DIR}/src"
-    "${CMAKE_SOURCE_DIR}/plugins/generative-common/include"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../generative-common/include"
 )
 
 add_library(downspout_worms_port INTERFACE)
@@ -31,7 +31,7 @@ if(DOWNSPOUT_ENABLE_DPF AND DOWNSPOUT_DPF_DIR)
         "${CMAKE_CURRENT_SOURCE_DIR}/include"
         "${CMAKE_CURRENT_SOURCE_DIR}/src"
         "${CMAKE_CURRENT_SOURCE_DIR}/src/dpf"
-        "${CMAKE_SOURCE_DIR}/plugins/generative-common/include"
+        "${CMAKE_CURRENT_SOURCE_DIR}/../generative-common/include"
         "${PROJECT_SOURCE_DIR}/include"
     )
 

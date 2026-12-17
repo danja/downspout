@@ -64,6 +64,8 @@ struct ParameterTable {
     std::array<ParameterSpec, kParamCount> specs {};
     std::array<std::array<char, 16>, kSpecCount> symbols {};
     std::array<std::array<char, 20>, kSpecCount> names {};
+    std::array<std::array<char, 16>, 2 * kWaveformSize> waveSymbols {};
+    std::array<std::array<char, 16>, 2 * kWaveformSize> waveNames {};
 
     ParameterTable()
     {
@@ -82,15 +84,15 @@ struct ParameterTable {
         specs[kLufsShortR] = {"lufs_s_r", "Short LUFS R", "LUFS", -60.0f, 0.0f, -60.0f, false, true};
         specs[kLufsIntegratedL] = {"lufs_i_l", "Integrated LUFS L", "LUFS", -60.0f, 0.0f, -60.0f, false, true};
         specs[kLufsIntegratedR] = {"lufs_i_r", "Integrated LUFS R", "LUFS", -60.0f, 0.0f, -60.0f, false, true};
+        // Names and symbols must outlive the constructor: hosts read them through these pointers later.
         for (int i = 0; i < kWaveformSize; ++i) {
-            std::array<char, 16> waveSymbol {};
-            std::array<char, 24> waveName {};
-            std::snprintf(waveSymbol.data(), waveSymbol.size(), "wave_l_%03d", i);
-            std::snprintf(waveName.data(), waveName.size(), "Wave L %03d", i);
-            specs[static_cast<std::size_t>(kWaveL0 + i)] = {waveSymbol.data(), waveName.data(), "", -1.0f, 1.0f, 0.0f, false, true};
-            std::snprintf(waveSymbol.data(), waveSymbol.size(), "wave_r_%03d", i);
-            std::snprintf(waveName.data(), waveName.size(), "Wave R %03d", i);
-            specs[static_cast<std::size_t>(kWaveR0 + i)] = {waveSymbol.data(), waveName.data(), "", -1.0f, 1.0f, 0.0f, false, true};
+            const auto l = static_cast<std::size_t>(i), r = static_cast<std::size_t>(kWaveformSize + i);
+            std::snprintf(waveSymbols[l].data(), waveSymbols[l].size(), "wave_l_%03d", i);
+            std::snprintf(waveNames[l].data(), waveNames[l].size(), "Wave L %03d", i);
+            specs[static_cast<std::size_t>(kWaveL0 + i)] = {waveSymbols[l].data(), waveNames[l].data(), "", -1.0f, 1.0f, 0.0f, false, true};
+            std::snprintf(waveSymbols[r].data(), waveSymbols[r].size(), "wave_r_%03d", i);
+            std::snprintf(waveNames[r].data(), waveNames[r].size(), "Wave R %03d", i);
+            specs[static_cast<std::size_t>(kWaveR0 + i)] = {waveSymbols[r].data(), waveNames[r].data(), "", -1.0f, 1.0f, 0.0f, false, true};
         }
         for (int i = 0; i < kSpecCount; ++i) {
             std::snprintf(symbols[static_cast<std::size_t>(i)].data(),

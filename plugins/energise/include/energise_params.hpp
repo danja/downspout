@@ -174,7 +174,8 @@ struct SpecBuilder {
 inline const std::array<ParamSpec, kParameterCount>& makeParameterSpecs()
 {
     static const std::array<ParamSpec, kParameterCount> specs = [] {
-        SpecBuilder builder;
+        // Static: the table keeps pointers into these strings after this lambda returns.
+        static SpecBuilder builder;
         std::array<ParamSpec, kParameterCount> specs {};
     specs[static_cast<std::size_t>(ParamId::captureBars)] = {"capture_bars", "Capture Bars", "bars", 1.0f, 4.0f, 2.0f, true, false};
     specs[static_cast<std::size_t>(ParamId::grid)] = {"grid", "Grid", "", 0.0f, 3.0f, 1.0f, true, false};

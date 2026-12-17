@@ -75,7 +75,7 @@ public:
 
 protected:
     const char* getLabel()       const override { return "Skream"; }
-    const char* getDescription() const override { return "Scream filter: dubstep growl: scream filter, then a tempo-synced talking mouth."; }
+    const char* getDescription() const override { return "Dubstep growl: a scream filter, then a tempo-synced talking mouth."; }
     const char* getMaker()       const override { return "danja"; }
     const char* getHomePage()    const override { return "https://danja.github.io/downspout/"; }
     const char* getLicense()     const override { return "MIT"; }

@@ -9,6 +9,8 @@
 #include "energise_serialization.hpp"
 
 #include <algorithm>
+#include <set>
+#include <string>
 #include <array>
 #include <cmath>
 #include <cstdint>
@@ -779,8 +781,34 @@ void testSerializationRestoresControlsAndIdleProjects()
 
 }  // namespace
 
+
+// Overwrites stack and freed heap, so a symbol or name that points into either reads back as garbage.
+[[gnu::noinline]] static void scribbleMemory()
+{
+    volatile char stack[16384];
+    for (std::size_t i = 0; i < sizeof(stack); ++i) stack[i] = '\x7f';
+    std::vector<std::string> heap;
+    for (int i = 0; i < 4096; ++i) heap.emplace_back(48, '\x7f');
+}
+
+// Hosts read every name and symbol long after the table is built; generated ones used to dangle.
+template <typename Specs>
+static void checkSymbolsAndNames(const Specs& specs)
+{
+    scribbleMemory();
+    std::set<std::string> seen;
+    for (const auto& spec : specs) {
+        const std::string symbol = spec.symbol, name = spec.name;
+        assert(!symbol.empty() && !name.empty());
+        assert(std::all_of(symbol.begin(), symbol.end(), [](char c) { return (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '_'; }));
+        assert(std::all_of(name.begin(), name.end(), [](char c) { return c >= ' ' && c < 0x7f; }));
+        assert(seen.insert(symbol).second);
+    }
+}
+
 int main()
 {
+    checkSymbolsAndNames(downspout::energise::kParameterSpecs);
     testDefaultsAndParameterClamping();
     testStateMachineAndRequestCounters();
     testCaptureClampsToEightSeconds();
