@@ -60,4 +60,7 @@ dsp:sam a trn:PluginProfile ;
         trn:default "Hello world. This is Sam, speaking in time." ;
         rdfs:comment "The text to speak, saved with the project: up to 2000 printable ASCII characters. Words are separated by whitespace (at most 512); a lone _ is a rest."
     ] ;
-    pu:supportedPlatform pu:Windows, pu:MacOS, pu:Linux .
+    pu:supportedPlatform pu:Windows, pu:MacOS, pu:Linux ;
+
+    ## Musical aspects (docs/catalog.md): what turning each parameter up does to the part.
+    trn:parameter [ trn:symbol "pitch" ; trn:lowers trn:Register ] .

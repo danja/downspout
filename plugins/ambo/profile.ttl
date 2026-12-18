@@ -15,4 +15,7 @@ dsp:ambo a trn:PluginProfile ;
     trn:accepts trn:Audio ;
     trn:produces trn:Audio ;
     trn:caution "High feedback and stacked delay or shimmer settings can become dense quickly." ;
-    pu:supportedPlatform pu:Windows, pu:MacOS, pu:Linux .
+    pu:supportedPlatform pu:Windows, pu:MacOS, pu:Linux ;
+
+    ## Musical aspects (docs/catalog.md): what turning each parameter up does to the part.
+    trn:parameter [ trn:symbol "mix" ; trn:raises trn:Space ] .

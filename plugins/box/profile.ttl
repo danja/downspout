@@ -29,4 +29,7 @@ dsp:box a trn:PluginProfile ;
                     rdfs:comment "Where the structure is driven." ] ;
     trn:parameter [ rdfs:label "Mic X/Y" ; trn:symbol "mic_x, mic_y" ; trn:range "0–100%" ;
                     rdfs:comment "Where the structure is heard." ] ;
-    pu:supportedPlatform pu:Windows, pu:MacOS, pu:Linux .
+    pu:supportedPlatform pu:Windows, pu:MacOS, pu:Linux ;
+
+    ## Musical aspects (docs/catalog.md): what turning each parameter up does to the part.
+    trn:parameter [ trn:symbol "drive" ; trn:raises trn:Energy ] .

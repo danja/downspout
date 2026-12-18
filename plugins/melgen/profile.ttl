@@ -52,4 +52,12 @@ dsp:melgen a trn:PluginProfile ;
     trn:parameter [ rdfs:label "Progression" ; trn:symbol "progression" ; trn:range "I IV V I, I vi IV V, I V vi IV, ii V I I, I IV I V, vi IV I V" ; rdfs:comment "v0.3: the four chords Harmony spreads evenly across each phrase." ] ;
     trn:parameter [ rdfs:label "Play Step" ; trn:symbol "play_step" ; trn:range "-1-383" ; rdfs:comment "Read-only (v0.2): the step playing, -1 when stopped. Drives the panel's playhead." ] ;
     trn:parameter [ rdfs:label "Strip Layout / Strip 0-63" ; trn:symbol "strip_layout, strip_0 ... strip_63" ; rdfs:comment "Read-only (v0.2): the melody for the panel's piano-roll strip (loop length, grid and cell stride, then three one-byte cells per value), because DPF's VST3 bridge has no DSP-to-UI state path." ] ;
-    pu:supportedPlatform pu:Windows, pu:MacOS, pu:Linux .
+    pu:supportedPlatform pu:Windows, pu:MacOS, pu:Linux ;
+
+    ## Musical aspects (docs/catalog.md): what turning each parameter up does to the part.
+    trn:parameter [ trn:symbol "density" ; trn:raises trn:Density ] ;
+    trn:parameter [ trn:symbol "rest" ; trn:lowers trn:Density ] ;
+    trn:parameter [ trn:symbol "register" ; trn:raises trn:Register ] ;
+    trn:parameter [ trn:symbol "accent" ; trn:raises trn:Energy ] ;
+    trn:parameter [ trn:symbol "leap" ; trn:raises trn:Complexity ] ;
+    trn:parameter [ trn:symbol "vary" ; trn:raises trn:Movement ] .

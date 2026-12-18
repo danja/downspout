@@ -17,4 +17,7 @@ dsp:arpgen a trn:PluginProfile ;
     trn:produces trn:Midi, trn:MelodyMidi ;
     trn:requires trn:HostTransport ;
     trn:recommendedBefore dsp:canticle ;
-    pu:supportedPlatform pu:Windows, pu:MacOS, pu:Linux .
+    pu:supportedPlatform pu:Windows, pu:MacOS, pu:Linux ;
+
+    ## Musical aspects (docs/catalog.md): what turning each parameter up does to the part.
+    trn:parameter [ trn:symbol "rate" ; trn:raises trn:Density ] .

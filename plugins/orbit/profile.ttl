@@ -17,4 +17,7 @@ dsp:orbit a trn:PluginProfile ;
     trn:requires trn:HostTransport ;
     trn:recommendedBefore dsp:guardian ;
     trn:caution "Orbit is a stereo spatial effect and does not claim binaural or HRTF processing." ;
-    pu:supportedPlatform pu:Windows, pu:MacOS, pu:Linux .
+    pu:supportedPlatform pu:Windows, pu:MacOS, pu:Linux ;
+
+    ## Musical aspects (docs/catalog.md): what turning each parameter up does to the part.
+    trn:parameter [ trn:symbol "depth" ; trn:raises trn:Movement ] .

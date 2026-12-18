@@ -19,4 +19,10 @@ dsp:plank a trn:PluginProfile ;
                     rdfs:comment "Request counter: each change is one press; the first value seen after loading is only the baseline, so reopening a project fires nothing. Was a trigger parameter, which DPF's VST3 bridge never passes to the plugin (the button did nothing in VST3 hosts)." ] ;
     pu:supportedPlatform pu:Windows, pu:MacOS, pu:Linux ;
     trn:parameter [ rdfs:label "Scale" ; trn:symbol "scale" ; trn:range "0-31" ;
-                    rdfs:comment "32 append-only scale ordinals: 0-23 are the original set, 24-31 are the added Plinky scales Hirajoshi, Insen, Iwato, Minyo, Triad Maj, Triad Min, Fifths and Romanian." ] .
+                    rdfs:comment "32 append-only scale ordinals: 0-23 are the original set, 24-31 are the added Plinky scales Hirajoshi, Insen, Iwato, Minyo, Triad Maj, Triad Min, Fifths and Romanian." ] ;
+
+    ## Musical aspects (docs/catalog.md): what turning each parameter up does to the part.
+    trn:parameter [ trn:symbol "cutoff" ; trn:raises trn:Brightness ] ;
+    trn:parameter [ trn:symbol "drive" ; trn:raises trn:Energy ] ;
+    trn:parameter [ trn:symbol "delay_send" ; trn:raises trn:Space ] ;
+    trn:parameter [ trn:symbol "octave" ; trn:raises trn:Register ] .

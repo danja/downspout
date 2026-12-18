@@ -211,4 +211,8 @@ dsp:heavyverb trn:parameter [
     rdfs:label "Mod Rate" ;
     lv2:minimum 0.02 ; lv2:maximum 5.0 ; trn:default 0.06 ;
     rdfs:comment "Base rate in Hz of the delay-length modulation; line j runs at (1 + 0.28 j) times it; logarithmic"
-] .
+] ;
+
+    ## Musical aspects (docs/catalog.md): what turning each parameter up does to the part.
+    trn:parameter [ trn:symbol "decay" ; trn:raises trn:Space ] ;
+    trn:parameter [ trn:symbol "mix" ; trn:raises trn:Space ] .

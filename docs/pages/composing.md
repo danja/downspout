@@ -93,6 +93,17 @@ A value can be a number in the parameter's range, one of its value names, or tru
 refused, and so are parameters the plugin keeps in its saved state (`trn:setViaState`, such as Skream's `growl`),
 with a pointer to `plugin_state_set`, which writes state keys into the node's saved state.
 
+To change how a part sounds without knowing its parameters, ask for more or less of a musical aspect:
+
+```text
+plugin_adjust(expectedRevision=5, nodeId="melgen", aspect="Density", direction="less")
+```
+
+This moves every parameter the profile marks with `trn:raises` or `trn:lowers` for that aspect (here Melgen's
+Density down and Rest up) by 15 % of its range, and reports each change. The aspects are Density, Energy,
+Brightness, Complexity, Register, Space and Movement: "less busy" is less Density, "darker" is less Brightness,
+"simpler" is less Complexity. A parameter's `raises` and `lowers` are in the catalog too.
+
 ## Written: Valis songs
 
 A Valis song file (`song.ttl`) can give a part to a Downspout plugin, with its settings:

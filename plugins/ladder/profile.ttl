@@ -50,4 +50,8 @@ dsp:ladder trn:parameter [
     trn:symbol "cc_channel" ; rdfs:label "CC Channel" ;
     lv2:minimum 0 ; lv2:maximum 16 ; trn:default 1 ;
     rdfs:comment "MIDI channel whose CC 1-4 drive Cutoff, Resonance, Drive and Mix (Drift's default lanes); 0 ignores MIDI"
-] .
+] ;
+
+    ## Musical aspects (docs/catalog.md): what turning each parameter up does to the part.
+    trn:parameter [ trn:symbol "cutoff" ; trn:raises trn:Brightness ] ;
+    trn:parameter [ trn:symbol "drive" ; trn:raises trn:Energy ] .

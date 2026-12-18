@@ -47,4 +47,9 @@ dsp:pratt a trn:PluginProfile ;
                     rdfs:comment "Read-only: the effective filter index A x B." ] ;
     trn:parameter [ rdfs:label "Voices" ; trn:symbol "out_voices" ; trn:range "0-64" ;
                     rdfs:comment "Read-only: sounding voices, shown by the panel's voice lamp." ] ;
-    pu:supportedPlatform pu:Windows, pu:MacOS, pu:Linux .
+    pu:supportedPlatform pu:Windows, pu:MacOS, pu:Linux ;
+
+    ## Musical aspects (docs/catalog.md): what turning each parameter up does to the part.
+    trn:parameter [ trn:symbol "brightness" ; trn:raises trn:Brightness ] ;
+    trn:parameter [ trn:symbol "darkness" ; trn:lowers trn:Brightness ] ;
+    trn:parameter [ trn:symbol "room" ; trn:raises trn:Space ] .

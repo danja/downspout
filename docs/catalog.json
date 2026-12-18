@@ -187,7 +187,10 @@
      "trigger": false,
      "automatable": true,
      "host_index": 10,
-     "default_normalized": 0.55
+     "default_normalized": 0.55,
+     "raises": [
+      "Space"
+     ]
     },
     {
      "index": 9,
@@ -397,7 +400,10 @@
       }
      ],
      "host_index": 2084,
-     "default_normalized": 0.6
+     "default_normalized": 0.6,
+     "raises": [
+      "Density"
+     ]
     },
     {
      "index": 3,
@@ -983,7 +989,10 @@
      "trigger": false,
      "automatable": true,
      "host_index": 2090,
-     "default_normalized": 0.48
+     "default_normalized": 0.48,
+     "raises": [
+      "Brightness"
+     ]
     },
     {
      "index": 9,
@@ -1161,7 +1170,10 @@
      "trigger": false,
      "automatable": true,
      "host_index": 2100,
-     "default_normalized": 0.25
+     "default_normalized": 0.25,
+     "raises": [
+      "Energy"
+     ]
     },
     {
      "index": 19,
@@ -1209,7 +1221,10 @@
      "trigger": false,
      "automatable": true,
      "host_index": 2103,
-     "default_normalized": 0.0
+     "default_normalized": 0.0,
+     "raises": [
+      "Movement"
+     ]
     },
     {
      "index": 22,
@@ -1734,7 +1749,10 @@
      "trigger": false,
      "automatable": true,
      "host_index": 2089,
-     "default_normalized": 0.45
+     "default_normalized": 0.45,
+     "raises": [
+      "Density"
+     ]
     },
     {
      "index": 8,
@@ -1750,7 +1768,10 @@
      "trigger": false,
      "automatable": true,
      "host_index": 2090,
-     "default_normalized": 0.333333
+     "default_normalized": 0.333333,
+     "raises": [
+      "Register"
+     ]
     },
     {
      "index": 9,
@@ -1782,7 +1803,10 @@
      "trigger": false,
      "automatable": true,
      "host_index": 2092,
-     "default_normalized": 0.45
+     "default_normalized": 0.45,
+     "raises": [
+      "Energy"
+     ]
     },
     {
      "index": 11,
@@ -1814,7 +1838,10 @@
      "trigger": false,
      "automatable": true,
      "host_index": 2094,
-     "default_normalized": 0.0
+     "default_normalized": 0.0,
+     "raises": [
+      "Movement"
+     ]
     },
     {
      "index": 13,
@@ -4652,7 +4679,10 @@
      "automatable": true,
      "host_index": 2091,
      "default_normalized": 0.166667,
-     "note": "CC 4. Soft-clips the excitation; high values are an effect. Values: 0–36 dB."
+     "note": "CC 4. Soft-clips the excitation; high values are an effect. Values: 0–36 dB.",
+     "raises": [
+      "Energy"
+     ]
     },
     {
      "index": 10,
@@ -6239,7 +6269,10 @@
      "trigger": false,
      "automatable": true,
      "host_index": 2083,
-     "default_normalized": 0.52
+     "default_normalized": 0.52,
+     "raises": [
+      "Brightness"
+     ]
     },
     {
      "index": 2,
@@ -6383,7 +6416,10 @@
      "trigger": false,
      "automatable": true,
      "host_index": 2092,
-     "default_normalized": 0.1
+     "default_normalized": 0.1,
+     "raises": [
+      "Energy"
+     ]
     },
     {
      "index": 11,
@@ -6892,7 +6928,10 @@
      "automatable": true,
      "host_index": 2086,
      "default_normalized": 0.3,
-     "note": "Custom, Flanger, Phaser: sweep either side of Delay, held below Delay. CC 2"
+     "note": "Custom, Flanger, Phaser: sweep either side of Delay, held below Delay. CC 2",
+     "raises": [
+      "Movement"
+     ]
     },
     {
      "index": 5,
@@ -10066,7 +10105,10 @@
      "trigger": false,
      "automatable": true,
      "host_index": 2088,
-     "default_normalized": 0.58
+     "default_normalized": 0.58,
+     "raises": [
+      "Density"
+     ]
     },
     {
      "index": 7,
@@ -10082,7 +10124,10 @@
      "trigger": false,
      "automatable": true,
      "host_index": 2089,
-     "default_normalized": 0.35
+     "default_normalized": 0.35,
+     "raises": [
+      "Complexity"
+     ]
     },
     {
      "index": 8,
@@ -10098,7 +10143,10 @@
      "trigger": false,
      "automatable": true,
      "host_index": 2090,
-     "default_normalized": 0.3
+     "default_normalized": 0.3,
+     "raises": [
+      "Energy"
+     ]
     },
     {
      "index": 9,
@@ -10274,7 +10322,10 @@
      "trigger": false,
      "automatable": true,
      "host_index": 2101,
-     "default_normalized": 0.0
+     "default_normalized": 0.0,
+     "raises": [
+      "Movement"
+     ]
     },
     {
      "index": 20,
@@ -11793,7 +11844,10 @@
      "trigger": false,
      "automatable": true,
      "host_index": 2099,
-     "default_normalized": 0.6
+     "default_normalized": 0.6,
+     "raises": [
+      "Brightness"
+     ]
     },
     {
      "index": 18,
@@ -11841,7 +11895,10 @@
      "trigger": false,
      "automatable": true,
      "host_index": 2102,
-     "default_normalized": 0.7
+     "default_normalized": 0.7,
+     "raises": [
+      "Brightness"
+     ]
     },
     {
      "index": 21,
@@ -11889,7 +11946,10 @@
      "trigger": false,
      "automatable": true,
      "host_index": 2105,
-     "default_normalized": 0.65
+     "default_normalized": 0.65,
+     "raises": [
+      "Brightness"
+     ]
     },
     {
      "index": 24,
@@ -24696,7 +24756,10 @@
      "trigger": false,
      "automatable": true,
      "host_index": 2088,
-     "default_normalized": 0.45
+     "default_normalized": 0.45,
+     "raises": [
+      "Density"
+     ]
     },
     {
      "index": 7,
@@ -24728,7 +24791,10 @@
      "trigger": false,
      "automatable": true,
      "host_index": 2090,
-     "default_normalized": 0.45
+     "default_normalized": 0.45,
+     "raises": [
+      "Complexity"
+     ]
     },
     {
      "index": 9,
@@ -24778,7 +24844,10 @@
       }
      ],
      "host_index": 2092,
-     "default_normalized": 0.333333
+     "default_normalized": 0.333333,
+     "raises": [
+      "Register"
+     ]
     },
     {
      "index": 11,
@@ -24842,7 +24911,10 @@
      "trigger": false,
      "automatable": true,
      "host_index": 2096,
-     "default_normalized": 0.0
+     "default_normalized": 0.0,
+     "raises": [
+      "Movement"
+     ]
     },
     {
      "index": 15,
@@ -27102,7 +27174,10 @@
      "trigger": false,
      "automatable": true,
      "host_index": 2084,
-     "default_normalized": 0.35
+     "default_normalized": 0.35,
+     "raises": [
+      "Complexity"
+     ]
     },
     {
      "index": 3,
@@ -27719,7 +27794,10 @@
      "automatable": true,
      "host_index": 21,
      "default_normalized": 0.040067,
-     "note": "Reverb time (RT60) at mid frequencies, shared by every dimension; logarithmic"
+     "note": "Reverb time (RT60) at mid frequencies, shared by every dimension; logarithmic",
+     "raises": [
+      "Space"
+     ]
     },
     {
      "index": 20,
@@ -27755,7 +27833,10 @@
      "automatable": true,
      "host_index": 23,
      "default_normalized": 0.25,
-     "note": "Equal-power dry/wet blend percentage; 0 returns the input bit for bit"
+     "note": "Equal-power dry/wet blend percentage; 0 returns the input bit for bit",
+     "raises": [
+      "Space"
+     ]
     },
     {
      "index": 22,
@@ -29334,7 +29415,10 @@
      "automatable": true,
      "host_index": 2082,
      "default_normalized": 0.054505,
-     "note": "Cutoff frequency in Hz (logarithmic); -12 dB at the cutoff with no resonance"
+     "note": "Cutoff frequency in Hz (logarithmic); -12 dB at the cutoff with no resonance",
+     "raises": [
+      "Brightness"
+     ]
     },
     {
      "index": 1,
@@ -29370,7 +29454,10 @@
      "automatable": true,
      "host_index": 2084,
      "default_normalized": 0.0,
-     "note": "Gain in dB into the first saturator"
+     "note": "Gain in dB into the first saturator",
+     "raises": [
+      "Energy"
+     ]
     },
     {
      "index": 3,
@@ -30647,7 +30734,10 @@
      "trigger": false,
      "automatable": true,
      "host_index": 2149,
-     "default_normalized": 0.72
+     "default_normalized": 0.72,
+     "raises": [
+      "Energy"
+     ]
     },
     {
      "index": 68,
@@ -30663,7 +30753,10 @@
      "trigger": false,
      "automatable": true,
      "host_index": 2150,
-     "default_normalized": 0.0
+     "default_normalized": 0.0,
+     "raises": [
+      "Movement"
+     ]
     },
     {
      "index": 69,
@@ -30679,7 +30772,10 @@
      "trigger": false,
      "automatable": true,
      "host_index": 2151,
-     "default_normalized": 0.34
+     "default_normalized": 0.34,
+     "raises": [
+      "Density"
+     ]
     },
     {
      "index": 70,
@@ -31940,7 +32036,10 @@
      "trigger": false,
      "automatable": true,
      "host_index": 2082,
-     "default_normalized": 0.48
+     "default_normalized": 0.48,
+     "raises": [
+      "Space"
+     ]
     },
     {
      "index": 1,
@@ -31957,7 +32056,10 @@
      "trigger": false,
      "automatable": true,
      "host_index": 2083,
-     "default_normalized": 0.210191
+     "default_normalized": 0.210191,
+     "raises": [
+      "Space"
+     ]
     },
     {
      "index": 2,
@@ -32022,7 +32124,10 @@
      "trigger": false,
      "automatable": true,
      "host_index": 2087,
-     "default_normalized": 0.2
+     "default_normalized": 0.2,
+     "raises": [
+      "Space"
+     ]
     },
     {
      "index": 6,
@@ -32370,7 +32475,10 @@
      "trigger": false,
      "automatable": true,
      "host_index": 2086,
-     "default_normalized": 0.55
+     "default_normalized": 0.55,
+     "raises": [
+      "Space"
+     ]
     },
     {
      "index": 5,
@@ -32386,7 +32494,10 @@
      "trigger": false,
      "automatable": true,
      "host_index": 2087,
-     "default_normalized": 0.35
+     "default_normalized": 0.35,
+     "raises": [
+      "Space"
+     ]
     },
     {
      "index": 6,
@@ -32402,7 +32513,10 @@
      "trigger": false,
      "automatable": true,
      "host_index": 2088,
-     "default_normalized": 0.72
+     "default_normalized": 0.72,
+     "raises": [
+      "Brightness"
+     ]
     },
     {
      "index": 7,
@@ -33846,7 +33960,10 @@
      "trigger": false,
      "automatable": true,
      "host_index": 2148,
-     "default_normalized": 0.42
+     "default_normalized": 0.42,
+     "raises": [
+      "Density"
+     ]
     },
     {
      "index": 67,
@@ -33862,7 +33979,10 @@
      "trigger": false,
      "automatable": true,
      "host_index": 2149,
-     "default_normalized": 0.48
+     "default_normalized": 0.48,
+     "raises": [
+      "Energy"
+     ]
     },
     {
      "index": 68,
@@ -36029,7 +36149,10 @@
      "automatable": true,
      "host_index": 2084,
      "default_normalized": 0.428571,
-     "note": "Bottom of the register."
+     "note": "Bottom of the register.",
+     "raises": [
+      "Register"
+     ]
     },
     {
      "index": 3,
@@ -36080,7 +36203,10 @@
      "automatable": true,
      "host_index": 2087,
      "default_normalized": 0.5,
-     "note": "Exponent 2^(1-2c) on the weights: below 50% sharpens favourites, above flattens toward uniform, 50% leaves the matrix as drawn."
+     "note": "Exponent 2^(1-2c) on the weights: below 50% sharpens favourites, above flattens toward uniform, 50% leaves the matrix as drawn.",
+     "raises": [
+      "Complexity"
+     ]
     },
     {
      "index": 6,
@@ -36131,7 +36257,10 @@
      "automatable": true,
      "host_index": 2090,
      "default_normalized": 0.85,
-     "note": "Chance a step sounds; seeded and repeatable. Conductor CC 21."
+     "note": "Chance a step sounds; seeded and repeatable. Conductor CC 21.",
+     "raises": [
+      "Density"
+     ]
     },
     {
      "index": 9,
@@ -36148,7 +36277,10 @@
      "automatable": true,
      "host_index": 2091,
      "default_normalized": 0.706349,
-     "note": "Base velocity; the first note of a phrase is 12 louder and notes on the beat 6 louder. Conductor CC 22."
+     "note": "Base velocity; the first note of a phrase is 12 louder and notes on the beat 6 louder. Conductor CC 22.",
+     "raises": [
+      "Energy"
+     ]
     },
     {
      "index": 10,
@@ -36348,7 +36480,10 @@
      "automatable": true,
      "host_index": 2103,
      "default_normalized": 0.0,
-     "note": "Chance a step jumps to a random scale note, bypassing the transition matrix. Default off."
+     "note": "Chance a step jumps to a random scale note, bypassing the transition matrix. Default off.",
+     "raises": [
+      "Complexity"
+     ]
     }
    ]
   },
@@ -37015,7 +37150,10 @@
      "trigger": false,
      "automatable": true,
      "host_index": 2091,
-     "default_normalized": 0.48
+     "default_normalized": 0.48,
+     "raises": [
+      "Density"
+     ]
     },
     {
      "index": 10,
@@ -37031,7 +37169,10 @@
      "trigger": false,
      "automatable": true,
      "host_index": 2092,
-     "default_normalized": 0.25
+     "default_normalized": 0.25,
+     "raises": [
+      "Register"
+     ]
     },
     {
      "index": 11,
@@ -37063,7 +37204,10 @@
      "trigger": false,
      "automatable": true,
      "host_index": 2094,
-     "default_normalized": 0.45
+     "default_normalized": 0.45,
+     "raises": [
+      "Energy"
+     ]
     },
     {
      "index": 13,
@@ -37111,7 +37255,10 @@
      "trigger": false,
      "automatable": true,
      "host_index": 2097,
-     "default_normalized": 0.28
+     "default_normalized": 0.28,
+     "raises": [
+      "Complexity"
+     ]
     },
     {
      "index": 16,
@@ -37127,7 +37274,10 @@
      "trigger": false,
      "automatable": true,
      "host_index": 2098,
-     "default_normalized": 0.24
+     "default_normalized": 0.24,
+     "lowers": [
+      "Density"
+     ]
     },
     {
      "index": 17,
@@ -37175,7 +37325,10 @@
      "trigger": false,
      "automatable": true,
      "host_index": 2101,
-     "default_normalized": 0.0
+     "default_normalized": 0.0,
+     "raises": [
+      "Movement"
+     ]
     },
     {
      "index": 20,
@@ -38642,7 +38795,10 @@
      "trigger": false,
      "automatable": true,
      "host_index": 5,
-     "default_normalized": 0.5
+     "default_normalized": 0.5,
+     "raises": [
+      "Density"
+     ]
     },
     {
      "index": 4,
@@ -38674,7 +38830,10 @@
      "trigger": false,
      "automatable": true,
      "host_index": 7,
-     "default_normalized": 0.22
+     "default_normalized": 0.22,
+     "raises": [
+      "Movement"
+     ]
     },
     {
      "index": 6,
@@ -43333,7 +43492,10 @@
      "trigger": false,
      "automatable": true,
      "host_index": 4,
-     "default_normalized": 0.8
+     "default_normalized": 0.8,
+     "raises": [
+      "Movement"
+     ]
     },
     {
      "index": 3,
@@ -52289,7 +52451,10 @@
      "trigger": false,
      "automatable": true,
      "host_index": 2085,
-     "default_normalized": 0.4
+     "default_normalized": 0.4,
+     "raises": [
+      "Register"
+     ]
     },
     {
      "index": 4,
@@ -52321,7 +52486,10 @@
      "trigger": false,
      "automatable": true,
      "host_index": 2087,
-     "default_normalized": 0.32
+     "default_normalized": 0.32,
+     "raises": [
+      "Energy"
+     ]
     },
     {
      "index": 6,
@@ -52353,7 +52521,10 @@
      "trigger": false,
      "automatable": true,
      "host_index": 2089,
-     "default_normalized": 0.612245
+     "default_normalized": 0.612245,
+     "raises": [
+      "Brightness"
+     ]
     },
     {
      "index": 8,
@@ -53050,7 +53221,10 @@
      "trigger": false,
      "automatable": true,
      "host_index": 2114,
-     "default_normalized": 0.18
+     "default_normalized": 0.18,
+     "raises": [
+      "Space"
+     ]
     },
     {
      "index": 33,
@@ -55373,7 +55547,10 @@
      "trigger": false,
      "automatable": true,
      "host_index": 2127,
-     "default_normalized": 1.0
+     "default_normalized": 1.0,
+     "raises": [
+      "Density"
+     ]
     },
     {
      "index": 46,
@@ -55389,7 +55566,10 @@
      "trigger": false,
      "automatable": true,
      "host_index": 2128,
-     "default_normalized": 1.0
+     "default_normalized": 1.0,
+     "raises": [
+      "Energy"
+     ]
     }
    ]
   },
@@ -55943,7 +56123,10 @@
      "automatable": true,
      "host_index": 2085,
      "default_normalized": 0.272727,
-     "note": "Scales the filter frequency coordinate so more partials pass. Logarithmic."
+     "note": "Scales the filter frequency coordinate so more partials pass. Logarithmic.",
+     "raises": [
+      "Brightness"
+     ]
     },
     {
      "index": 4,
@@ -55960,7 +56143,10 @@
      "automatable": true,
      "host_index": 2086,
      "default_normalized": 0.25,
-     "note": "Added to the voice's excitation rolloff exponent; positive is darker. Values: -0.5 to 1.5."
+     "note": "Added to the voice's excitation rolloff exponent; positive is darker. Values: -0.5 to 1.5.",
+     "lowers": [
+      "Brightness"
+     ]
     },
     {
      "index": 5,
@@ -56022,7 +56208,10 @@
      "automatable": true,
      "host_index": 2089,
      "default_normalized": 1.0,
-     "note": "Level of the fixed 14-tap diffuse room send."
+     "note": "Level of the fixed 14-tap diffuse room send.",
+     "raises": [
+      "Space"
+     ]
     },
     {
      "index": 8,
@@ -61360,7 +61549,10 @@
      "automatable": true,
      "host_index": 2084,
      "default_normalized": 0.200837,
-     "note": "SAM pitch byte, used in Transport mode only (Keys mode takes pitch from the key). Lower is higher in pitch: with Monotone on, f0 is 6805.56 / Pitch Hz. Default 64, about 106 Hz."
+     "note": "SAM pitch byte, used in Transport mode only (Keys mode takes pitch from the key). Lower is higher in pitch: with Monotone on, f0 is 6805.56 / Pitch Hz. Default 64, about 106 Hz.",
+     "lowers": [
+      "Register"
+     ]
     },
     {
      "index": 3,
@@ -66724,7 +66916,10 @@
      "trigger": false,
      "automatable": true,
      "host_index": 2087,
-     "default_normalized": 0.5
+     "default_normalized": 0.5,
+     "raises": [
+      "Density"
+     ]
     },
     {
      "index": 6,
@@ -66740,7 +66935,10 @@
      "trigger": false,
      "automatable": true,
      "host_index": 2088,
-     "default_normalized": 0.35
+     "default_normalized": 0.35,
+     "raises": [
+      "Complexity"
+     ]
     },
     {
      "index": 7,
@@ -68924,7 +69122,10 @@
      "automatable": true,
      "host_index": 2096,
      "default_normalized": 0.666667,
-     "note": "1 bar, 1/2, 1/4 dotted, 1/4, 1/8 dotted, 1/4 triplet, 1/8 (default), 1/8 triplet, 1/16, 1/32."
+     "note": "1 bar, 1/2, 1/4 dotted, 1/4, 1/8 dotted, 1/4 triplet, 1/8 (default), 1/8 triplet, 1/16, 1/32.",
+     "raises": [
+      "Movement"
+     ]
     },
     {
      "index": 15,
@@ -71828,7 +72029,10 @@
      "automatable": true,
      "host_index": 2091,
      "default_normalized": 1.0,
-     "note": "Chance that a note step sounds; seeded and repeatable."
+     "note": "Chance that a note step sounds; seeded and repeatable.",
+     "raises": [
+      "Density"
+     ]
     },
     {
      "index": 10,
@@ -71845,7 +72049,10 @@
      "automatable": true,
      "host_index": 2092,
      "default_normalized": 0.706349,
-     "note": "Base velocity; branches are 10 per level softer, the first step 10 louder."
+     "note": "Base velocity; branches are 10 per level softer, the first step 10 louder.",
+     "raises": [
+      "Energy"
+     ]
     },
     {
      "index": 11,
@@ -72390,7 +72597,10 @@
      "automatable": true,
      "host_index": 2102,
      "default_normalized": 0.199199,
-     "note": "Cutoff in Hz (logarithmic)"
+     "note": "Cutoff in Hz (logarithmic)",
+     "raises": [
+      "Brightness"
+     ]
     },
     {
      "index": 21,
@@ -79434,7 +79644,10 @@
      "automatable": true,
      "host_index": 2087,
      "default_normalized": 0.6,
-     "note": "High-frequency tilt; neutral at 0.6."
+     "note": "High-frequency tilt; neutral at 0.6.",
+     "raises": [
+      "Brightness"
+     ]
     },
     {
      "index": 6,
@@ -79468,7 +79681,10 @@
      "automatable": true,
      "host_index": 2089,
      "default_normalized": 0.7,
-     "note": "Brightness."
+     "note": "Brightness.",
+     "raises": [
+      "Brightness"
+     ]
     },
     {
      "index": 8,
@@ -84103,7 +84319,10 @@
      "trigger": false,
      "automatable": true,
      "host_index": 2083,
-     "default_normalized": 0.5
+     "default_normalized": 0.5,
+     "raises": [
+      "Register"
+     ]
     },
     {
      "index": 2,
@@ -84151,7 +84370,10 @@
      "trigger": false,
      "automatable": true,
      "host_index": 2086,
-     "default_normalized": 0.8
+     "default_normalized": 0.8,
+     "raises": [
+      "Density"
+     ]
     },
     {
      "index": 5,
@@ -84167,7 +84389,10 @@
      "trigger": false,
      "automatable": true,
      "host_index": 2087,
-     "default_normalized": 0.75
+     "default_normalized": 0.75,
+     "raises": [
+      "Energy"
+     ]
     },
     {
      "index": 6,
@@ -84183,7 +84408,10 @@
      "trigger": false,
      "automatable": true,
      "host_index": 2088,
-     "default_normalized": 0.2
+     "default_normalized": 0.2,
+     "raises": [
+      "Movement"
+     ]
     },
     {
      "index": 7,
@@ -84632,7 +84860,10 @@
      "trigger": false,
      "automatable": true,
      "host_index": 2093,
-     "default_normalized": 1.0
+     "default_normalized": 1.0,
+     "raises": [
+      "Density"
+     ]
     },
     {
      "index": 12,
@@ -84648,7 +84879,10 @@
      "trigger": false,
      "automatable": true,
      "host_index": 2094,
-     "default_normalized": 1.0
+     "default_normalized": 1.0,
+     "raises": [
+      "Energy"
+     ]
     }
    ]
   },

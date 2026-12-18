@@ -68,4 +68,10 @@ or another drum instrument.""" ;
     trn:parameter [ rdfs:label "Play Step" ; trn:symbol "play_step" ; trn:range "-1-127" ; rdfs:comment "Read-only: the step playing, -1 when stopped. Drives the panel's playhead." ] ;
     trn:parameter [ rdfs:label "Grid Layout / Grid 0-58" ; trn:symbol "grid_layout, grid_0 ... grid_58" ; rdfs:comment "Read-only: the live pattern for the panel's grid (pattern length and grid, then one bit per lane step, 24 bits per value), because DPF's VST3 bridge has no DSP-to-UI state path." ] ;
     trn:parameter [ rdfs:label "Grid Edit 1-8" ; trn:symbol "grid_edit_1 ... grid_edit_8" ; trn:range "0-4194303" ; rdfs:comment "Appended in v0.3: hand edits from the panel's grid, not meant to be set directly. A changed value switches a run of steps in one lane on or off (lane bits 0-3, start 4-10, length-1 11-17, on 18, sequence 19-21; 0 = none)." ] ;
-    pu:supportedPlatform pu:Windows, pu:MacOS, pu:Linux .
+    pu:supportedPlatform pu:Windows, pu:MacOS, pu:Linux ;
+
+    ## Musical aspects (docs/catalog.md): what turning each parameter up does to the part.
+    trn:parameter [ trn:symbol "density" ; trn:raises trn:Density ] ;
+    trn:parameter [ trn:symbol "variation" ; trn:raises trn:Complexity ] ;
+    trn:parameter [ trn:symbol "fill_amount" ; trn:raises trn:Energy ] ;
+    trn:parameter [ trn:symbol "vary" ; trn:raises trn:Movement ] .

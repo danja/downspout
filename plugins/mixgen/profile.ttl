@@ -59,4 +59,8 @@ dsp:mixgen a trn:PluginProfile ;
         rdfs:comment "Acquires producer ownership of the control bus; stopping or disabling Mixgen releases it."
     ] ;
     rdfs:comment "Routing profiles select T-Mix only, effects only, or the full bus. Each effect macro source lane, destination CC, output range, and inversion are configurable. See docs/producer-control-bus.md." ;
-    pu:supportedPlatform pu:Windows, pu:MacOS, pu:Linux .
+    pu:supportedPlatform pu:Windows, pu:MacOS, pu:Linux ;
+
+    ## Musical aspects (docs/catalog.md): what turning each parameter up does to the part.
+    trn:parameter [ trn:symbol "density" ; trn:raises trn:Density ] ;
+    trn:parameter [ trn:symbol "variation" ; trn:raises trn:Movement ] .

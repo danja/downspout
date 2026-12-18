@@ -58,7 +58,8 @@ when a profile's number disagrees.
     "integer": false, "toggle": false, "logarithmic": false, "trigger": false,
     "automatable": false, "output": false, "set_via_state": true,
     "values": [ { "value": 0, "label": "Off" } ],
-    "note": "..."
+    "note": "...",
+    "raises": ["Brightness"], "lowers": []  // musical aspects, from the profile
   } ]
 }
 ```
@@ -125,9 +126,17 @@ term used here must be declared there. The checker rejects any other `trn:` term
 | `trn:conductorChannelParam`, `trn:conductorSceneParam` | a parameter symbol |
 
 **`trn:parameter [ ... ]`:** `trn:symbol` (required), `rdfs:label`, `rdfs:comment`, `trn:range` (text, e.g. value
-names), `lv2:minimum`, `lv2:maximum`, `trn:default`, `trn:unit`, `trn:readonly`. The comment becomes the catalog
-parameter's `note`. A symbol may be a comma list or a range `a .. b` (every parameter from `a` to `b` in index order),
+names), `lv2:minimum`, `lv2:maximum`, `trn:default`, `trn:unit`, `trn:readonly`, `trn:raises`, `trn:lowers`. The comment becomes the
+catalog parameter's `note`. A symbol may be a comma list or a range `a .. b` (every parameter from `a` to `b` in index order),
 so one note can cover a bank of similar controls.
+
+**Musical aspects:** `trn:raises` and `trn:lowers` on a parameter say what turning it up does to the part, so an
+agent can act on "less busy" or "darker" without knowing the plugin. The aspects are `trn:Density` (how many notes
+or hits), `trn:Energy` (accents, velocity, drive, fills), `trn:Brightness`, `trn:Complexity` (syncopation, leaps,
+surprise), `trn:Register` (how high), `trn:Space` (reverb and echo) and `trn:Movement` (change over time on its own).
+For example `trn:parameter [ trn:symbol "rest" ; trn:lowers trn:Density ]` in Melgen. Mark only parameters whose
+effect on the aspect goes one way across their whole range; a read-only parameter cannot be marked. Transmission's
+`plugin_adjust` tool moves every marked parameter of a node at once.
 
 **`trn:ccMapping [ ... ]`:** `trn:ccNumber`, `trn:ccRole`, `trn:targetParameter` (symbols as above), `trn:targetPlugin`
 (when the CC is sent to another plugin), `trn:ccGate`, `trn:ccTriggerValue`, `rdfs:comment`.
@@ -139,8 +148,8 @@ The generated `docs/catalog.ttl` adds, per plugin: `trn:version`, `trn:reaperNam
 `trn:default` on each `trn:state [ trn:stateKey ]` (a node of its own for keys the profile does not describe). Per
 parameter it gives `lv2:index`, `trn:paramId` (the VST3 parameter id, which for DPF is the host index),
 `lv2:minimum`, `lv2:maximum`, `trn:default`, `trn:unit`, `trn:readonly` for outputs, `trn:setViaState`,
-`lv2:portProperty` (`lv2:integer`, `lv2:toggled`, `pprops:logarithmic`, `pprops:notAutomatic`) and
-`lv2:scalePoint [ rdf:value ; rdfs:label ]`. Profile parameter entries are replaced by the generated ones. The
+`lv2:portProperty` (`lv2:integer`, `lv2:toggled`, `pprops:logarithmic`, `pprops:notAutomatic`),
+`lv2:scalePoint [ rdf:value ; rdfs:label ]` and the profile's `trn:raises`/`trn:lowers`. Profile parameter entries are replaced by the generated ones. The
 parameter offset and whether the plugin reads the host transport are only in the JSON.
 
 Transmission loads `docs/catalog.ttl` as its Downspout plugin profiles, from this checkout when it finds one.

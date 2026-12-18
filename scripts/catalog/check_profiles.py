@@ -30,7 +30,7 @@ PLUGIN_TERMS = {
     "conductorChannelParam", "conductorSceneParam", "ccMapping", "parameter", "state",
 }
 NODE_TERMS = {
-    "symbol", "default", "unit", "range", "readonly",            # parameter (ranges are lv2:minimum, lv2:maximum)
+    "symbol", "default", "unit", "range", "readonly", "raises", "lowers",  # parameter (ranges are lv2:minimum, lv2:maximum)
     "ccNumber", "ccRole", "targetParameter", "targetPlugin", "ccGate", "ccTriggerValue",  # ccMapping
     "stateKey",                                                                         # state
 }
@@ -40,7 +40,8 @@ SIGNALS = {"Audio", "AudioSidechain", "Midi", "ControlMidi", "DrumMidi", "BassMi
            "MultiPartMidi"}
 REQUIREMENTS = {"HostTransport", "Launchpad"}
 BUS_ROLES = {"BusReceiver", "BusProducer"}
-CLASSES = {"PluginProfile"} | ROLES | SIGNALS | REQUIREMENTS | BUS_ROLES
+ASPECTS = {"Density", "Energy", "Brightness", "Complexity", "Register", "Space", "Movement"}
+CLASSES = {"PluginProfile"} | ROLES | SIGNALS | REQUIREMENTS | BUS_ROLES | ASPECTS
 ALLOWED = PLUGIN_TERMS | NODE_TERMS | CLASSES
 
 
@@ -141,6 +142,14 @@ def main():
                 errors.append(f"{rel}: a trn:parameter has no trn:symbol")
                 continue
             symbols = known(str(symbol), "trn:parameter symbol")
+            for pred in (TRN.raises, TRN.lowers):
+                for o in g.objects(p, pred):
+                    if local(o) not in ASPECTS:
+                        errors.append(f"{rel}: {symbol} {g.namespace_manager.normalizeUri(pred)} {o} is not one of "
+                                      f"{sorted(ASPECTS)}")
+                    for sym in symbols:
+                        if params[sym].get("output"):
+                            errors.append(f"{rel}: {sym} is read-only, so it cannot raise or lower an aspect")
             if len(symbols) != 1:
                 continue  # ranges and lists carry notes, not numbers
             code = params[symbols[0]]

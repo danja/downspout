@@ -37,4 +37,9 @@ dsp:lightverb a trn:PluginProfile ;
         rdfs:comment "Optional ownership gate: acquires/releases control of CC 32 and CC 33."
     ] ;
     rdfs:comment "MIDI-through is transparent so downstream processors remain reachable from the same producer send. See docs/producer-control-bus.md." ;
-    pu:supportedPlatform pu:Windows, pu:MacOS, pu:Linux .
+    pu:supportedPlatform pu:Windows, pu:MacOS, pu:Linux ;
+
+    ## Musical aspects (docs/catalog.md): what turning each parameter up does to the part.
+    trn:parameter [ trn:symbol "space" ; trn:raises trn:Space ] ;
+    trn:parameter [ trn:symbol "decay_seconds" ; trn:raises trn:Space ] ;
+    trn:parameter [ trn:symbol "mix" ; trn:raises trn:Space ] .

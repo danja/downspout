@@ -109,6 +109,7 @@ dsp:ambo a trn:PluginProfile ;
             lv2:minimum 0 ;
             trn:default 5.5e-01 ;
             trn:paramId 10 ;
+            trn:raises trn:Space ;
             trn:symbol "mix" ],
         [ rdfs:label "Output" ;
             lv2:index 9 ;
@@ -256,6 +257,7 @@ dsp:arpgen a trn:PluginProfile ;
                     rdf:value 5 ] ;
             trn:default 3 ;
             trn:paramId 2084 ;
+            trn:raises trn:Density ;
             trn:symbol "rate" ],
         [ rdfs:label "Capture Slice" ;
             lv2:index 3 ;
@@ -1348,6 +1350,7 @@ dsp:box a trn:PluginProfile ;
             lv2:minimum 0 ;
             trn:default 6 ;
             trn:paramId 2091 ;
+            trn:raises trn:Energy ;
             trn:symbol "drive" ;
             trn:unit "dB" ;
             rdfs:comment "CC 4. Soft-clips the excitation; high values are an effect. Values: 0–36 dB." ] ;
@@ -2293,6 +2296,7 @@ dsp:chorale a trn:PluginProfile ;
             lv2:minimum 0 ;
             trn:default 3 ;
             trn:paramId 2086 ;
+            trn:raises trn:Movement ;
             trn:symbol "depth" ;
             trn:unit "ms" ;
             rdfs:comment "Custom, Flanger, Phaser: sweep either side of Delay, held below Delay. CC 2" ],
@@ -7478,6 +7482,7 @@ dsp:heavyverb a trn:PluginProfile ;
             lv2:portProperty pprops:logarithmic ;
             trn:default 2.5e+00 ;
             trn:paramId 21 ;
+            trn:raises trn:Space ;
             trn:symbol "decay" ;
             trn:unit "s" ;
             rdfs:comment "Reverb time (RT60) at mid frequencies, shared by every dimension; logarithmic" ],
@@ -7506,6 +7511,7 @@ dsp:heavyverb a trn:PluginProfile ;
             lv2:minimum 0 ;
             trn:default 25 ;
             trn:paramId 23 ;
+            trn:raises trn:Space ;
             trn:symbol "mix" ;
             trn:unit "%" ;
             rdfs:comment "Equal-power dry/wet blend percentage; 0 returns the input bit for bit" ],
@@ -8421,6 +8427,7 @@ dsp:ladder a trn:PluginProfile ;
             lv2:portProperty pprops:logarithmic ;
             trn:default 1000 ;
             trn:paramId 2082 ;
+            trn:raises trn:Brightness ;
             trn:symbol "cutoff" ;
             trn:unit "Hz" ;
             rdfs:comment "Cutoff frequency in Hz (logarithmic); -12 dB at the cutoff with no resonance" ],
@@ -8439,6 +8446,7 @@ dsp:ladder a trn:PluginProfile ;
             lv2:minimum 0 ;
             trn:default 0 ;
             trn:paramId 2084 ;
+            trn:raises trn:Energy ;
             trn:symbol "drive" ;
             trn:unit "dB" ;
             rdfs:comment "Gain in dB into the first saturator" ],
@@ -9551,6 +9559,7 @@ dsp:lifeform a trn:PluginProfile ;
             lv2:minimum 0 ;
             trn:default 7.2e-01 ;
             trn:paramId 2149 ;
+            trn:raises trn:Energy ;
             trn:symbol "velocity" ],
         [ rdfs:label "Mutation" ;
             lv2:index 68 ;
@@ -9558,6 +9567,7 @@ dsp:lifeform a trn:PluginProfile ;
             lv2:minimum 0 ;
             trn:default 0 ;
             trn:paramId 2150 ;
+            trn:raises trn:Movement ;
             trn:symbol "mutation" ],
         [ rdfs:label "Density" ;
             lv2:index 69 ;
@@ -9565,6 +9575,7 @@ dsp:lifeform a trn:PluginProfile ;
             lv2:minimum 0 ;
             trn:default 3.4e-01 ;
             trn:paramId 2151 ;
+            trn:raises trn:Density ;
             trn:symbol "density" ],
         [ rdfs:label "Cell 8" ;
             lv2:index 7 ;
@@ -10908,6 +10919,7 @@ dsp:luma a trn:PluginProfile ;
             lv2:minimum 0 ;
             trn:default 4.2e-01 ;
             trn:paramId 2148 ;
+            trn:raises trn:Density ;
             trn:symbol "density" ],
         [ rdfs:label "Energy" ;
             lv2:index 67 ;
@@ -10915,6 +10927,7 @@ dsp:luma a trn:PluginProfile ;
             lv2:minimum 0 ;
             trn:default 4.8e-01 ;
             trn:paramId 2149 ;
+            trn:raises trn:Energy ;
             trn:symbol "energy" ],
         [ rdfs:label "Gate" ;
             lv2:index 68 ;
@@ -11865,6 +11878,7 @@ dsp:markov a trn:PluginProfile ;
             lv2:portProperty lv2:integer ;
             trn:default 48 ;
             trn:paramId 2084 ;
+            trn:raises trn:Register ;
             trn:symbol "low" ;
             rdfs:comment "Bottom of the register." ],
         [ rdfs:label "Stay probability" ;
@@ -11881,6 +11895,7 @@ dsp:markov a trn:PluginProfile ;
             lv2:minimum 0 ;
             trn:default 0 ;
             trn:paramId 2103 ;
+            trn:raises trn:Complexity ;
             trn:symbol "leap_prob" ;
             rdfs:comment "Chance a step jumps to a random scale note, bypassing the transition matrix. Default off." ],
         [ rdfs:label "Octaves" ;
@@ -11907,6 +11922,7 @@ dsp:markov a trn:PluginProfile ;
             lv2:minimum 0 ;
             trn:default 5e-01 ;
             trn:paramId 2087 ;
+            trn:raises trn:Complexity ;
             trn:symbol "chaos" ;
             rdfs:comment "Exponent 2^(1-2c) on the weights: below 50% sharpens favourites, above flattens toward uniform, 50% leaves the matrix as drawn." ],
         [ rdfs:label "Step grid" ;
@@ -11932,6 +11948,7 @@ dsp:markov a trn:PluginProfile ;
             lv2:minimum 0 ;
             trn:default 8.5e-01 ;
             trn:paramId 2090 ;
+            trn:raises trn:Density ;
             trn:symbol "density" ;
             rdfs:comment "Chance a step sounds; seeded and repeatable. Conductor CC 21." ],
         [ rdfs:label "Velocity" ;
@@ -11941,6 +11958,7 @@ dsp:markov a trn:PluginProfile ;
             lv2:portProperty lv2:integer ;
             trn:default 90 ;
             trn:paramId 2091 ;
+            trn:raises trn:Energy ;
             trn:symbol "velocity" ;
             rdfs:comment "Base velocity; the first note of a phrase is 12 louder and notes on the beat 6 louder. Conductor CC 22." ] ;
     trn:produces trn:MelodyMidi,
@@ -12521,6 +12539,7 @@ dsp:mixgen a trn:PluginProfile ;
             lv2:minimum 0 ;
             trn:default 5e-01 ;
             trn:paramId 5 ;
+            trn:raises trn:Density ;
             trn:symbol "density" ],
         [ rdfs:label "Delay feedback minimum" ;
             lv2:index 30 ;
@@ -12664,6 +12683,7 @@ dsp:mixgen a trn:PluginProfile ;
             lv2:minimum 0 ;
             trn:default 2.2e-01 ;
             trn:paramId 7 ;
+            trn:raises trn:Movement ;
             trn:symbol "variation" ],
         [ rdfs:label "Lane spread" ;
             lv2:index 6 ;
@@ -19412,6 +19432,7 @@ dsp:plank a trn:PluginProfile ;
             lv2:portProperty lv2:integer ;
             trn:default 0 ;
             trn:paramId 2085 ;
+            trn:raises trn:Register ;
             trn:symbol "octave" ],
         [ rdfs:label "LFO B Shape" ;
             lv2:index 30 ;
@@ -19469,6 +19490,7 @@ dsp:plank a trn:PluginProfile ;
             lv2:minimum 0 ;
             trn:default 1.8e-01 ;
             trn:paramId 2114 ;
+            trn:raises trn:Space ;
             trn:symbol "delay_send" ],
         [ rdfs:label "Delay Time" ;
             lv2:index 33 ;
@@ -19626,6 +19648,7 @@ dsp:plank a trn:PluginProfile ;
             lv2:minimum 0 ;
             trn:default 3.2e-01 ;
             trn:paramId 2087 ;
+            trn:raises trn:Energy ;
             trn:symbol "drive" ],
         [ rdfs:label "Pass" ;
             lv2:index 50 ;
@@ -19820,6 +19843,7 @@ dsp:plank a trn:PluginProfile ;
             lv2:minimum 2e-02 ;
             trn:default 6.2e-01 ;
             trn:paramId 2089 ;
+            trn:raises trn:Brightness ;
             trn:symbol "cutoff" ],
         [ rdfs:label "String 1 Row 3" ;
             lv2:index 70 ;
@@ -20464,6 +20488,7 @@ dsp:polymeter a trn:PluginProfile ;
             lv2:minimum 0 ;
             trn:default 1 ;
             trn:paramId 2127 ;
+            trn:raises trn:Density ;
             trn:symbol "density" ],
         [ rdfs:label "Energy" ;
             lv2:index 46 ;
@@ -20471,6 +20496,7 @@ dsp:polymeter a trn:PluginProfile ;
             lv2:minimum 0 ;
             trn:default 1 ;
             trn:paramId 2128 ;
+            trn:raises trn:Energy ;
             trn:symbol "energy" ],
         [ rdfs:label "Lane 1 accent" ;
             lv2:index 5 ;
@@ -20855,6 +20881,7 @@ dsp:pratt a trn:PluginProfile ;
             lv2:portProperty pprops:logarithmic ;
             trn:default 1 ;
             trn:paramId 2085 ;
+            trn:raises trn:Brightness ;
             trn:symbol "brightness" ;
             rdfs:comment "Scales the filter frequency coordinate so more partials pass. Logarithmic." ],
         [ rdfs:label "Rolloff" ;
@@ -20862,6 +20889,7 @@ dsp:pratt a trn:PluginProfile ;
             lv2:maximum 1.5e+00 ;
             lv2:minimum -5e-01 ;
             trn:default 0 ;
+            trn:lowers trn:Brightness ;
             trn:paramId 2086 ;
             trn:symbol "darkness" ;
             rdfs:comment "Added to the voice's excitation rolloff exponent; positive is darker. Values: -0.5 to 1.5." ],
@@ -20894,6 +20922,7 @@ dsp:pratt a trn:PluginProfile ;
             lv2:minimum 0 ;
             trn:default 1 ;
             trn:paramId 2089 ;
+            trn:raises trn:Space ;
             trn:symbol "room" ;
             rdfs:comment "Level of the fixed 14-tap diffuse room send." ],
         [ rdfs:label "Level" ;
@@ -23585,6 +23614,7 @@ dsp:sam a trn:PluginProfile ;
             lv2:minimum 16 ;
             lv2:portProperty lv2:integer ;
             trn:default 64 ;
+            trn:lowers trn:Register ;
             trn:paramId 2084 ;
             trn:symbol "pitch" ;
             rdfs:comment "SAM pitch byte, used in Transport mode only (Keys mode takes pitch from the key). Lower is higher in pitch: with Monotone on, f0 is 6805.56 / Pitch Hz. Default 64, about 106 Hz." ],
@@ -26286,6 +26316,7 @@ dsp:sidecar a trn:PluginProfile ;
             lv2:minimum 0 ;
             trn:default 5e-01 ;
             trn:paramId 2087 ;
+            trn:raises trn:Density ;
             trn:symbol "density" ],
         [ rdfs:label "Risk" ;
             lv2:index 6 ;
@@ -26293,6 +26324,7 @@ dsp:sidecar a trn:PluginProfile ;
             lv2:minimum 0 ;
             trn:default 3.5e-01 ;
             trn:paramId 2088 ;
+            trn:raises trn:Complexity ;
             trn:symbol "risk" ],
         [ rdfs:label "Humanize" ;
             lv2:index 7 ;
@@ -27265,6 +27297,7 @@ dsp:skream a trn:PluginProfile ;
             lv2:portProperty lv2:integer ;
             trn:default 6 ;
             trn:paramId 2096 ;
+            trn:raises trn:Movement ;
             trn:symbol "talk_rate" ;
             rdfs:comment "1 bar, 1/2, 1/4 dotted, 1/4, 1/8 dotted, 1/4 triplet, 1/8 (default), 1/8 triplet, 1/16, 1/32." ],
         [ rdfs:label "Talk Shape" ;
@@ -28790,6 +28823,7 @@ dsp:sprout a trn:PluginProfile ;
             lv2:portProperty lv2:integer ;
             trn:default 90 ;
             trn:paramId 2092 ;
+            trn:raises trn:Energy ;
             trn:symbol "velocity" ;
             rdfs:comment "Base velocity; branches are 10 per level softer, the first step 10 louder." ],
         [ rdfs:label "Channel" ;
@@ -28941,6 +28975,7 @@ dsp:sprout a trn:PluginProfile ;
             lv2:minimum 0 ;
             trn:default 1 ;
             trn:paramId 2091 ;
+            trn:raises trn:Density ;
             trn:symbol "probability" ;
             rdfs:comment "Chance that a note step sounds; seeded and repeatable." ] ;
     trn:produces trn:Midi ;
@@ -29087,6 +29122,7 @@ dsp:strata a trn:PluginProfile ;
             lv2:portProperty pprops:logarithmic ;
             trn:default 4000 ;
             trn:paramId 2102 ;
+            trn:raises trn:Brightness ;
             trn:symbol "cutoff" ;
             trn:unit "Hz" ;
             rdfs:comment "Cutoff in Hz (logarithmic)" ],
@@ -32155,6 +32191,7 @@ dsp:tops a trn:PluginProfile ;
             lv2:minimum 0 ;
             trn:default 6e-01 ;
             trn:paramId 2087 ;
+            trn:raises trn:Brightness ;
             trn:symbol "tone" ;
             rdfs:comment "High-frequency tilt; neutral at 0.6." ],
         [ rdfs:label "Noise" ;
@@ -32171,6 +32208,7 @@ dsp:tops a trn:PluginProfile ;
             lv2:minimum 0 ;
             trn:default 7e-01 ;
             trn:paramId 2089 ;
+            trn:raises trn:Brightness ;
             trn:symbol "brightness" ;
             rdfs:comment "Brightness." ],
         [ rdfs:label "Volume" ;
@@ -34425,6 +34463,7 @@ dsp:worms a trn:PluginProfile ;
             lv2:portProperty lv2:integer ;
             trn:default 2 ;
             trn:paramId 2083 ;
+            trn:raises trn:Register ;
             trn:symbol "reg" ],
         [ rdfs:label "Rule 1" ;
             lv2:index 10 ;
@@ -34528,6 +34567,7 @@ dsp:worms a trn:PluginProfile ;
             lv2:minimum 0 ;
             trn:default 8e-01 ;
             trn:paramId 2086 ;
+            trn:raises trn:Density ;
             trn:symbol "density" ],
         [ rdfs:label "Velocity" ;
             lv2:index 5 ;
@@ -34535,6 +34575,7 @@ dsp:worms a trn:PluginProfile ;
             lv2:minimum 0 ;
             trn:default 7.5e-01 ;
             trn:paramId 2087 ;
+            trn:raises trn:Energy ;
             trn:symbol "velocity" ],
         [ rdfs:label "Vary" ;
             lv2:index 6 ;
@@ -34542,6 +34583,7 @@ dsp:worms a trn:PluginProfile ;
             lv2:minimum 0 ;
             trn:default 2e-01 ;
             trn:paramId 2088 ;
+            trn:raises trn:Movement ;
             trn:symbol "vary" ],
         [ rdfs:label "Seed" ;
             lv2:index 7 ;
@@ -34657,6 +34699,7 @@ dsp:xoxolo a trn:PluginProfile ;
             lv2:minimum 0 ;
             trn:default 1 ;
             trn:paramId 2093 ;
+            trn:raises trn:Density ;
             trn:symbol "density" ],
         [ rdfs:label "Energy" ;
             lv2:index 12 ;
@@ -34664,6 +34707,7 @@ dsp:xoxolo a trn:PluginProfile ;
             lv2:minimum 0 ;
             trn:default 1 ;
             trn:paramId 2094 ;
+            trn:raises trn:Energy ;
             trn:symbol "energy" ],
         [ rdfs:label "Channel" ;
             lv2:index 2 ;
@@ -34893,6 +34937,7 @@ dsp:bassgen a trn:PluginProfile ;
             lv2:minimum 0 ;
             trn:default 4.5e-01 ;
             trn:paramId 2092 ;
+            trn:raises trn:Energy ;
             trn:symbol "accent" ],
         [ rdfs:label "Seed" ;
             lv2:index 11 ;
@@ -34908,6 +34953,7 @@ dsp:bassgen a trn:PluginProfile ;
             lv2:minimum 0 ;
             trn:default 0 ;
             trn:paramId 2094 ;
+            trn:raises trn:Movement ;
             trn:symbol "vary" ],
         [ rdfs:label "New" ;
             lv2:index 13 ;
@@ -35425,6 +35471,7 @@ dsp:bassgen a trn:PluginProfile ;
             lv2:minimum 0 ;
             trn:default 4.5e-01 ;
             trn:paramId 2089 ;
+            trn:raises trn:Density ;
             trn:symbol "density" ],
         [ rdfs:label "Strip 38" ;
             lv2:index 70 ;
@@ -35513,6 +35560,7 @@ dsp:bassgen a trn:PluginProfile ;
             lv2:portProperty lv2:integer ;
             trn:default 1 ;
             trn:paramId 2090 ;
+            trn:raises trn:Register ;
             trn:symbol "register" ],
         [ rdfs:label "Strip 48" ;
             lv2:index 80 ;
@@ -36694,6 +36742,7 @@ with the arrangement's energy peak automatically.""" ],
                     rdf:value 3 ] ;
             trn:default 1 ;
             trn:paramId 2092 ;
+            trn:raises trn:Register ;
             trn:symbol "register" ],
         [ rdfs:label "Register Arc" ;
             lv2:index 11 ;
@@ -36723,6 +36772,7 @@ with the arrangement's energy peak automatically.""" ],
             lv2:minimum 0 ;
             trn:default 0 ;
             trn:paramId 2096 ;
+            trn:raises trn:Movement ;
             trn:symbol "vary" ],
         [ rdfs:label "New Form" ;
             lv2:index 15 ;
@@ -37701,6 +37751,7 @@ with the arrangement's energy peak automatically.""" ],
             lv2:minimum 0 ;
             trn:default 4.5e-01 ;
             trn:paramId 2088 ;
+            trn:raises trn:Density ;
             trn:symbol "density" ],
         [ rdfs:label "Motion" ;
             lv2:index 7 ;
@@ -37715,6 +37766,7 @@ with the arrangement's energy peak automatically.""" ],
             lv2:minimum 0 ;
             trn:default 4.5e-01 ;
             trn:paramId 2090 ;
+            trn:raises trn:Complexity ;
             trn:symbol "tension" ],
         [ rdfs:label "Cadence" ;
             lv2:index 9 ;
@@ -37901,6 +37953,7 @@ dsp:harmonic-atlas a trn:PluginProfile ;
             lv2:minimum 0 ;
             trn:default 3.5e-01 ;
             trn:paramId 2084 ;
+            trn:raises trn:Complexity ;
             trn:symbol "tension" ],
         [ rdfs:label "Cadence frequency" ;
             lv2:index 3 ;
@@ -38175,6 +38228,7 @@ dsp:orbit a trn:PluginProfile ;
             lv2:minimum 0 ;
             trn:default 8e-01 ;
             trn:paramId 4 ;
+            trn:raises trn:Movement ;
             trn:symbol "depth" ],
         [ rdfs:label "Mid/side width" ;
             lv2:index 3 ;
@@ -38477,6 +38531,7 @@ dsp:basilico a trn:PluginProfile ;
             lv2:minimum 0 ;
             trn:default 2.5e-01 ;
             trn:paramId 2100 ;
+            trn:raises trn:Energy ;
             trn:symbol "drive" ],
         [ rdfs:label "Output" ;
             lv2:index 19 ;
@@ -38505,6 +38560,7 @@ dsp:basilico a trn:PluginProfile ;
             lv2:minimum 0 ;
             trn:default 0 ;
             trn:paramId 2103 ;
+            trn:raises trn:Movement ;
             trn:symbol "lfo_depth" ],
         [ rdfs:label "Wobble Sync" ;
             lv2:index 22 ;
@@ -38684,6 +38740,7 @@ dsp:basilico a trn:PluginProfile ;
             lv2:minimum 0 ;
             trn:default 4.8e-01 ;
             trn:paramId 2090 ;
+            trn:raises trn:Brightness ;
             trn:symbol "cutoff" ],
         [ rdfs:label "Resonance" ;
             lv2:index 9 ;
@@ -38840,6 +38897,7 @@ dsp:drumgen a trn:PluginProfile ;
             lv2:portProperty lv2:integer ;
             trn:default 0 ;
             trn:paramId 2101 ;
+            trn:raises trn:Movement ;
             trn:symbol "vary" ],
         [ rdfs:label "Channel" ;
             lv2:index 2 ;
@@ -39234,6 +39292,7 @@ dsp:drumgen a trn:PluginProfile ;
             lv2:minimum 0 ;
             trn:default 5.8e-01 ;
             trn:paramId 2088 ;
+            trn:raises trn:Density ;
             trn:symbol "density" ],
         [ rdfs:label "Grid 29" ;
             lv2:index 60 ;
@@ -39331,6 +39390,7 @@ dsp:drumgen a trn:PluginProfile ;
             lv2:minimum 0 ;
             trn:default 3.5e-01 ;
             trn:paramId 2089 ;
+            trn:raises trn:Complexity ;
             trn:symbol "variation" ],
         [ rdfs:label "Grid 39" ;
             lv2:index 70 ;
@@ -39428,6 +39488,7 @@ dsp:drumgen a trn:PluginProfile ;
             lv2:minimum 0 ;
             trn:default 3e-01 ;
             trn:paramId 2090 ;
+            trn:raises trn:Energy ;
             trn:symbol "fill_amount" ],
         [ rdfs:label "Grid 49" ;
             lv2:index 80 ;
@@ -40463,6 +40524,7 @@ dsp:melgen a trn:PluginProfile ;
             lv2:portProperty lv2:integer ;
             trn:default 1 ;
             trn:paramId 2092 ;
+            trn:raises trn:Register ;
             trn:symbol "register" ],
         [ rdfs:label "Hold" ;
             lv2:index 11 ;
@@ -40477,6 +40539,7 @@ dsp:melgen a trn:PluginProfile ;
             lv2:minimum 0 ;
             trn:default 4.5e-01 ;
             trn:paramId 2094 ;
+            trn:raises trn:Energy ;
             trn:symbol "accent" ],
         [ rdfs:label "Structure" ;
             lv2:index 13 ;
@@ -40498,12 +40561,14 @@ dsp:melgen a trn:PluginProfile ;
             lv2:minimum 0 ;
             trn:default 2.8e-01 ;
             trn:paramId 2097 ;
+            trn:raises trn:Complexity ;
             trn:symbol "leap" ],
         [ rdfs:label "Rest" ;
             lv2:index 16 ;
             lv2:maximum 1 ;
             lv2:minimum 0 ;
             trn:default 2.4e-01 ;
+            trn:lowers trn:Density ;
             trn:paramId 2098 ;
             trn:symbol "rest" ],
         [ rdfs:label "Cadence" ;
@@ -40527,6 +40592,7 @@ dsp:melgen a trn:PluginProfile ;
             lv2:minimum 0 ;
             trn:default 0 ;
             trn:paramId 2101 ;
+            trn:raises trn:Movement ;
             trn:symbol "vary" ],
         [ rdfs:label "Channel" ;
             lv2:index 2 ;
@@ -41212,6 +41278,7 @@ dsp:melgen a trn:PluginProfile ;
             lv2:minimum 0 ;
             trn:default 4.8e-01 ;
             trn:paramId 2091 ;
+            trn:raises trn:Density ;
             trn:symbol "density" ],
         [ rdfs:label "Strip 59" ;
             lv2:index 90 ;
@@ -42211,6 +42278,7 @@ dsp:drumkit a trn:PluginProfile ;
             lv2:minimum 0 ;
             trn:default 6e-01 ;
             trn:paramId 2099 ;
+            trn:raises trn:Brightness ;
             trn:symbol "hh_closed_brightness" ],
         [ rdfs:label "Closed HH Decay" ;
             lv2:index 18 ;
@@ -42239,6 +42307,7 @@ dsp:drumkit a trn:PluginProfile ;
             lv2:minimum 0 ;
             trn:default 7e-01 ;
             trn:paramId 2102 ;
+            trn:raises trn:Brightness ;
             trn:symbol "hh_open_brightness" ],
         [ rdfs:label "Open HH Decay" ;
             lv2:index 21 ;
@@ -42260,6 +42329,7 @@ dsp:drumkit a trn:PluginProfile ;
             lv2:minimum 0 ;
             trn:default 6.5e-01 ;
             trn:paramId 2105 ;
+            trn:raises trn:Brightness ;
             trn:symbol "crash_brightness" ],
         [ rdfs:label "Crash Decay" ;
             lv2:index 24 ;
@@ -42905,6 +42975,7 @@ dsp:lightverb a trn:PluginProfile ;
             lv2:minimum 0 ;
             trn:default 4.8e-01 ;
             trn:paramId 2082 ;
+            trn:raises trn:Space ;
             trn:symbol "space" ],
         [ rdfs:label "Decay" ;
             lv2:index 1 ;
@@ -42912,6 +42983,7 @@ dsp:lightverb a trn:PluginProfile ;
             lv2:minimum 1.5e-01 ;
             trn:default 1.8e+00 ;
             trn:paramId 2083 ;
+            trn:raises trn:Space ;
             trn:symbol "decay_seconds" ;
             trn:unit "s" ],
         [ rdfs:label "Effective wet mix" ;
@@ -43014,6 +43086,7 @@ dsp:lightverb a trn:PluginProfile ;
             lv2:minimum 0 ;
             trn:default 2e-01 ;
             trn:paramId 2087 ;
+            trn:raises trn:Space ;
             trn:symbol "mix" ],
         [ rdfs:label "Output trim" ;
             lv2:index 6 ;
@@ -43251,6 +43324,7 @@ dsp:loopdelay a trn:PluginProfile ;
             lv2:minimum 0 ;
             trn:default 5.5e-01 ;
             trn:paramId 2086 ;
+            trn:raises trn:Space ;
             trn:symbol "feedback" ],
         [ rdfs:label "Wet mix" ;
             lv2:index 5 ;
@@ -43258,6 +43332,7 @@ dsp:loopdelay a trn:PluginProfile ;
             lv2:minimum 0 ;
             trn:default 3.5e-01 ;
             trn:paramId 2087 ;
+            trn:raises trn:Space ;
             trn:symbol "mix" ],
         [ rdfs:label "Repeat tone" ;
             lv2:index 6 ;
@@ -43265,6 +43340,7 @@ dsp:loopdelay a trn:PluginProfile ;
             lv2:minimum 0 ;
             trn:default 7.2e-01 ;
             trn:paramId 2088 ;
+            trn:raises trn:Brightness ;
             trn:symbol "tone" ],
         [ rdfs:label "Ping-pong" ;
             lv2:index 7 ;
@@ -43353,6 +43429,7 @@ dsp:canticle a trn:PluginProfile ;
             lv2:minimum 0 ;
             trn:default 5.2e-01 ;
             trn:paramId 2083 ;
+            trn:raises trn:Brightness ;
             trn:symbol "tone" ],
         [ rdfs:label "Drive" ;
             lv2:index 10 ;
@@ -43360,6 +43437,7 @@ dsp:canticle a trn:PluginProfile ;
             lv2:minimum 0 ;
             trn:default 1e-01 ;
             trn:paramId 2092 ;
+            trn:raises trn:Energy ;
             trn:symbol "drive" ],
         [ rdfs:label "Output" ;
             lv2:index 11 ;

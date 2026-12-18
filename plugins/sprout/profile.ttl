@@ -56,4 +56,8 @@ dsp:sprout a trn:PluginProfile ;
                     rdfs:comment "Off at 0. Otherwise on that channel (Drift convention): CC 1 Probability, CC 2 Gate, CC 3 Range, CC 4 Generations, each scaled 0-127 across the parameter's range and written through to the parameter." ] ;
     trn:parameter [ rdfs:label "Conductor ch" ; trn:symbol "conductor_ch" ; trn:range "0-16" ;
                     rdfs:comment "Off at 0. Otherwise on that channel (Conductor protocol): CC 21 Density to Probability, CC 22 Energy to Velocity, CC 23 Mutation to Seed, CC 24 = 127 restarts the pattern at the next bar line. CC 20 is not used." ] ;
-    pu:supportedPlatform pu:Windows, pu:MacOS, pu:Linux .
+    pu:supportedPlatform pu:Windows, pu:MacOS, pu:Linux ;
+
+    ## Musical aspects (docs/catalog.md): what turning each parameter up does to the part.
+    trn:parameter [ trn:symbol "probability" ; trn:raises trn:Density ] ;
+    trn:parameter [ trn:symbol "velocity" ; trn:raises trn:Energy ] .

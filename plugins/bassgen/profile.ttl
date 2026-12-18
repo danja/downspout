@@ -71,4 +71,10 @@ Descending mode walks one line down the scale to the root across the pattern; Co
 
     ## Follow/Dodge MIDI input — separate from Conductor; driven by Note On messages
     rdfs:comment "Follow Ch and Follow Mode (Note On channel/note matching) coexist with Conductor Ch (CC channel) because they respond to different MIDI message types." ;
-    pu:supportedPlatform pu:Windows, pu:MacOS, pu:Linux .
+    pu:supportedPlatform pu:Windows, pu:MacOS, pu:Linux ;
+
+    ## Musical aspects (docs/catalog.md): what turning each parameter up does to the part.
+    trn:parameter [ trn:symbol "density" ; trn:raises trn:Density ] ;
+    trn:parameter [ trn:symbol "register" ; trn:raises trn:Register ] ;
+    trn:parameter [ trn:symbol "accent" ; trn:raises trn:Energy ] ;
+    trn:parameter [ trn:symbol "vary" ; trn:raises trn:Movement ] .

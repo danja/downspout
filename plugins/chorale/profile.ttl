@@ -100,4 +100,7 @@ dsp:chorale trn:parameter [
     trn:symbol "status_mix" ; rdfs:label "Mix Now" ;
     lv2:minimum 0.0 ; lv2:maximum 1.0 ; trn:default 0.5 ;
     rdfs:comment "Output: Mix in force"
-] .
+] ;
+
+    ## Musical aspects (docs/catalog.md): what turning each parameter up does to the part.
+    trn:parameter [ trn:symbol "depth" ; trn:raises trn:Movement ] .

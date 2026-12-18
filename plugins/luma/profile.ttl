@@ -20,4 +20,8 @@ dsp:luma a trn:PluginProfile ;
                     rdfs:comment "Request counter: each change is one press; the first value seen after loading is only the baseline, so reopening a project fires nothing. Was a trigger parameter, which DPF's VST3 bridge never passes to the plugin (the button did nothing in VST3 hosts)." ] ;
     trn:parameter [ rdfs:label "Clear" ; trn:symbol "clear" ; trn:range "0-1048576 (request counter)" ;
                     rdfs:comment "Request counter: each change is one press; the first value seen after loading is only the baseline, so reopening a project fires nothing. Was a trigger parameter, which DPF's VST3 bridge never passes to the plugin (the button did nothing in VST3 hosts)." ] ;
-    pu:supportedPlatform pu:Windows, pu:MacOS, pu:Linux .
+    pu:supportedPlatform pu:Windows, pu:MacOS, pu:Linux ;
+
+    ## Musical aspects (docs/catalog.md): what turning each parameter up does to the part.
+    trn:parameter [ trn:symbol "density" ; trn:raises trn:Density ] ;
+    trn:parameter [ trn:symbol "energy" ; trn:raises trn:Energy ] .

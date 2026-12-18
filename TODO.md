@@ -32,6 +32,11 @@ Open work only. Completed builds are recorded in plugin docs; resolved lessons g
   - reaper-mcp (done 17 December 2026, uncommitted there): `find_downspout_plugins`, `describe_downspout_plugin`, `set_downspout_parameter` (real values, refuses outputs and `set_via_state`), `get_downspout_parameters`. Not yet tried against a running REAPER.
   - valis (done 17 December 2026, uncommitted there): a song part with `val:plugin "sam"` and `val:pluginSetting`/`val:pluginSettingFile` gets its track written by `valis-song reaper --midi`. The state loads into SAM in Carla; a written project has not yet been opened in REAPER.
   - The catalog's `reaper.fx_name` now follows REAPER: `VST3i:` when the VST3 category names Instrument, and `(in->outch)` past two outputs. All 110 match REAPER's plugin cache.
+- [ ] Ideas from Bovo's Music Agent stem types (https://bovo.ai/music-agent/stems, read 18 December 2026), in order:
+  - Musical aspects: done for 78 parameters in 32 plugins (generators, and the clearest instruments and effects): `trn:raises`/`trn:lowers` in the profiles, carried into the catalog, used by Transmission's `plugin_adjust`. Still to mark: the other instruments and effects, once someone has checked that each parameter moves its aspect one way over its whole range.
+  - Stem types: tag each plugin with the parts of an arrangement it can fill (drums, bass, keys, guitar, chord stabs, pads, arp, melody, hook/lead, FX), so the composing guide can list what a song still lacks.
+  - Expressive MIDI from the generators: velocity is there, but CC 1/11 swells, pitch bend and note lengths that vary are mostly not. Start with Bassgen and Melgen.
+  - SAM: speak one syllable per note from timed lyric events (SMF meta 0x05) instead of stepping through `text` at a fixed rate.
 
 ## Plugin work
 

@@ -25,4 +25,7 @@ dsp:skream a trn:PluginProfile ;
     trn:parameter [ rdfs:label "Sub" ; trn:symbol "sub" ; trn:range "0-100%" ; rdfs:comment "Clean low end (below 110 Hz) of the dry input under the growl." ] ;
     trn:parameter [ rdfs:label "Mouth" ; trn:symbol "mouth" ; trn:range "0-100" ; rdfs:comment "Read-only: the live mouth position." ] ;
     trn:caution "High resonance and scream settings can produce self-oscillation; place Guardian downstream in autonomous patches." ;
-    pu:supportedPlatform pu:Windows, pu:MacOS, pu:Linux .
+    pu:supportedPlatform pu:Windows, pu:MacOS, pu:Linux ;
+
+    ## Musical aspects (docs/catalog.md): what turning each parameter up does to the part.
+    trn:parameter [ trn:symbol "talk_rate" ; trn:raises trn:Movement ] .

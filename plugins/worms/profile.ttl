@@ -22,4 +22,10 @@ dsp:worms a trn:PluginProfile ;
     trn:ccMapping [ trn:ccNumber 24 ; trn:ccRole "Mutate" ; trn:targetParameter "mutate" ; trn:ccTriggerValue 127 ;
                     rdfs:comment "Value 127 mutates the rules once." ] ;
     trn:caution "Silent until the host transport plays. Route its MIDI output to an instrument, or to MelGen." ;
-    pu:supportedPlatform pu:Windows, pu:MacOS, pu:Linux .
+    pu:supportedPlatform pu:Windows, pu:MacOS, pu:Linux ;
+
+    ## Musical aspects (docs/catalog.md): what turning each parameter up does to the part.
+    trn:parameter [ trn:symbol "density" ; trn:raises trn:Density ] ;
+    trn:parameter [ trn:symbol "velocity" ; trn:raises trn:Energy ] ;
+    trn:parameter [ trn:symbol "vary" ; trn:raises trn:Movement ] ;
+    trn:parameter [ trn:symbol "reg" ; trn:raises trn:Register ] .

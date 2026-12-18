@@ -60,4 +60,7 @@ dsp:harmonic-atlas a trn:PluginProfile ;
         rdfs:comment "0-1, default 0. Pulls the progression towards functional harmony: V resolves to the tonic, IV leads to V, other chords drift to I, IV or V. Cadence positions always land on the tonic."
     ] ;
     rdfs:comment "Conductor channel is configurable in the UI. CC 21 (density) has no direct mapping — Harmonic Atlas generates block chords, not individual-note density. See docs/producer-control-bus.md." ;
-    pu:supportedPlatform pu:Windows, pu:MacOS, pu:Linux .
+    pu:supportedPlatform pu:Windows, pu:MacOS, pu:Linux ;
+
+    ## Musical aspects (docs/catalog.md): what turning each parameter up does to the part.
+    trn:parameter [ trn:symbol "tension" ; trn:raises trn:Complexity ] .

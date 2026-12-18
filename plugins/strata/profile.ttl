@@ -189,4 +189,7 @@ dsp:strata trn:parameter [
     trn:symbol "glide" ; rdfs:label "Glide" ;
     lv2:minimum 0.0 ; lv2:maximum 2000.0 ; trn:default 0.0 ;
     rdfs:comment "Portamento in ms from the previous note (about 95 percent of the way); 0 is off"
-] .
+] ;
+
+    ## Musical aspects (docs/catalog.md): what turning each parameter up does to the part.
+    trn:parameter [ trn:symbol "cutoff" ; trn:raises trn:Brightness ] .

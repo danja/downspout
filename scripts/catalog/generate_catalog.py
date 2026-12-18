@@ -234,10 +234,17 @@ def curated(g, subject, order, plugin_ids):
         if key is not None:
             state_notes[str(key)] = " ".join(str(g.value(s, RDFS.comment) or g.value(s, RDFS.label) or "").split())
     # Parameter notes by symbol; notes on symbols the plugin does not have are kept at plugin level.
-    notes, loose = {}, []
+    # Musical aspects by symbol: {"raises": [...], "lowers": [...]}.
+    notes, loose, aspects = {}, [], {}
     for p in g.objects(subject, TRN.parameter):
         symbol = str(g.value(p, TRN.symbol) or "")
         targets = expand_symbols(symbol, order) or []
+        for key, pred in (("raises", TRN.raises), ("lowers", TRN.lowers)):
+            for o in g.objects(p, pred):
+                for t in targets:
+                    names = aspects.setdefault(t, {}).setdefault(key, [])
+                    if local(o) not in names:
+                        names.append(local(o))
         text = " ".join(str(g.value(p, RDFS.comment) or "").split())
         rng = g.value(p, TRN.range)
         if rng is not None and not text:
@@ -253,7 +260,10 @@ def curated(g, subject, order, plugin_ids):
             loose.append(f"{label}: {text}")
     if loose:
         c["parameter_notes"] = loose
-    return c, notes, state_notes
+    for entry in aspects.values():
+        for names in entry.values():
+            names.sort()
+    return c, notes, state_notes, aspects
 
 
 def build(lv2_dir, probe_dir, root):
@@ -345,7 +355,7 @@ def build(lv2_dir, probe_dir, root):
             state_notes = {}
         else:
             path, pg, psubject = prof
-            c, notes, state_notes = curated(pg, psubject, [p["symbol"] for p in params], None)
+            c, notes, state_notes, aspects = curated(pg, psubject, [p["symbol"] for p in params], None)
             entry["profile"] = str(path.relative_to(root))
             entry["id"] = c.pop("id")
             if c["description"]:
@@ -359,6 +369,7 @@ def build(lv2_dir, probe_dir, root):
             for p in params:
                 if p["symbol"] in notes:
                     p["note"] = notes[p["symbol"]]
+                p.update(aspects.get(p["symbol"], {}))
         if probe and probe["state"]:
             state = {}
             for key, default in sorted(probe["state"].items()):
@@ -462,6 +473,9 @@ def to_turtle(plugins, root):
                 g.add((point, RDFS.label, Literal(v["label"])))
             if "note" in p:
                 g.add((node, RDFS.comment, Literal(p["note"])))
+            for key, pred in (("raises", TRN.raises), ("lowers", TRN.lowers)):
+                for name in p.get(key, []):
+                    g.add((node, pred, TRN[name]))
         for key, s in entry.get("state", {}).items():
             node = profile_state.get(key)
             if node is None:

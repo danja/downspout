@@ -25,4 +25,8 @@ dsp:polymeter a trn:PluginProfile ;
                     rdfs:comment "0 keeps the lane Euclidean. 1-255 plays a 1-D cellular automaton (Wolfram rule) seeded from Pulses/Length, one generation per lane cycle, 64-generation loop." ] ;
     trn:parameter [ rdfs:label "Lane 4 CA rule" ; trn:symbol "l4_rule" ; trn:range "0-255" ;
                     rdfs:comment "0 keeps the lane Euclidean. 1-255 plays a 1-D cellular automaton (Wolfram rule) seeded from Pulses/Length, one generation per lane cycle, 64-generation loop." ] ;
-    pu:supportedPlatform pu:Windows, pu:MacOS, pu:Linux .
+    pu:supportedPlatform pu:Windows, pu:MacOS, pu:Linux ;
+
+    ## Musical aspects (docs/catalog.md): what turning each parameter up does to the part.
+    trn:parameter [ trn:symbol "density" ; trn:raises trn:Density ] ;
+    trn:parameter [ trn:symbol "energy" ; trn:raises trn:Energy ] .
