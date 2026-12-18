@@ -12,6 +12,7 @@ dsp:gremlin a trn:PluginProfile ;
     trn:vendor "danja" ;
     foaf:homepage <https://danja.github.io/downspout/plugins/gremlin/> ;
     trn:role trn:Instrument ;
+    trn:fillsPart trn:FxPart ;
     trn:accepts trn:Midi ;
     trn:produces trn:Audio, trn:ControlMidi ;
     trn:companion dsp:gremlin-driver ;

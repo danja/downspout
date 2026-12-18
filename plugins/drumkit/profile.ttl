@@ -12,6 +12,7 @@ dsp:drumkit a trn:PluginProfile ;
     trn:vendor "danja" ;
     foaf:homepage <https://danja.github.io/downspout/plugins/drumkit/> ;
     trn:role trn:Instrument, trn:DrumInstrument ;
+    trn:fillsPart trn:DrumPart ;
     trn:accepts trn:Midi, trn:DrumMidi ;
     trn:produces trn:Audio ;
     trn:parameter [ rdfs:label "Solo (per instrument)" ; trn:symbol "kick_solo, clap_solo, snare_solo, crash_solo, hh_closed_solo, tom1_solo, hh_open_solo, tom2_solo, bash_solo, cowbell_solo, clave_solo" ; trn:range "0-1" ; rdfs:comment "Appended in v0.3, default Off. While any is On only soloed instruments sound; mute wins over solo." ] ;

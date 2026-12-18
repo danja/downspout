@@ -12,6 +12,7 @@ dsp:luma a trn:PluginProfile ;
     trn:vendor "danja" ;
     foaf:homepage <https://danja.github.io/downspout/plugins/luma/> ;
     trn:role trn:MidiGenerator, trn:Controller ;
+    trn:fillsPart trn:DrumPart, trn:BassPart, trn:StabsPart, trn:MelodyPart ;
     trn:accepts trn:Midi ;
     trn:produces trn:Midi, trn:MultiPartMidi ;
     trn:requires trn:HostTransport, trn:Launchpad ;

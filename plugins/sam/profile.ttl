@@ -12,6 +12,7 @@ dsp:sam a trn:PluginProfile ;
     trn:vendor "danja" ;
     foaf:homepage <https://danja.github.io/downspout/plugins/sam/> ;
     trn:role trn:Instrument ;
+    trn:fillsPart trn:VocalPart ;
     trn:accepts trn:Midi ;
     trn:produces trn:Audio ;
     trn:requires trn:HostTransport ;

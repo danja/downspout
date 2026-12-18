@@ -12,6 +12,7 @@ dsp:xoxolo a trn:PluginProfile ;
     trn:vendor "danja" ;
     foaf:homepage <https://danja.github.io/downspout/plugins/xoxolo/> ;
     trn:role trn:MidiGenerator ;
+    trn:fillsPart trn:DrumPart ;
     trn:accepts trn:ControlMidi ;
     trn:conductorChannelParam "conductor_ch" ;
     trn:produces trn:Midi, trn:DrumMidi ;

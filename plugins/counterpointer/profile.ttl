@@ -12,6 +12,7 @@ dsp:counterpointer a trn:PluginProfile ;
     trn:vendor "danja" ;
     foaf:homepage <https://danja.github.io/downspout/plugins/counterpointer/> ;
     trn:role trn:MidiProcessor ;
+    trn:fillsPart trn:MelodyPart ;
     trn:accepts trn:Midi, trn:ControlMidi ;
     trn:conductorChannelParam "conductor_ch" ;
     trn:produces trn:Midi, trn:MelodyMidi ;

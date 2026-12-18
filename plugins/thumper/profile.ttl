@@ -12,6 +12,7 @@ dsp:thumper a trn:PluginProfile ;
     trn:vendor "danja" ;
     foaf:homepage <https://danja.github.io/downspout/plugins/thumper/> ;
     trn:role trn:Instrument ;
+    trn:fillsPart trn:DrumPart ;
     trn:accepts trn:Midi ;
     trn:produces trn:Audio ;
     trn:caution "Note Map selects General MIDI kick notes 35 and 36 only (default; always at the Pitch parameter) or any note. With any note, on channel 10 the pitch is the Pitch parameter; on other channels the note sets the pitch. Velocity sets level; note-off is ignored. The Pitch parameter is not changed by notes." ;

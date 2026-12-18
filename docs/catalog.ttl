@@ -153,6 +153,7 @@ dsp:arpgen a trn:PluginProfile ;
     trn:audioOutputs 2 ;
     trn:bundleName "arpgen.vst3" ;
     trn:conductorChannelParam "conductor_ch" ;
+    trn:fillsPart trn:ArpPart ;
     trn:midiInputs 1 ;
     trn:midiOutputs 1 ;
     trn:parameter [ rdfs:label "Mode" ;
@@ -968,6 +969,8 @@ dsp:bore a trn:PluginProfile ;
     trn:audioOutputs 2 ;
     trn:bundleName "bore.vst3" ;
     trn:caution "A compact waveguide sound-design model, not a measured simulation of a particular brass instrument. Note frequency is bounded to 20 Hz-12 kHz." ;
+    trn:fillsPart trn:LeadPart,
+        trn:MelodyPart ;
     trn:midiInputs 1 ;
     trn:midiOutputs 0 ;
     trn:parameter [ rdfs:label "Pressure" ;
@@ -1373,6 +1376,7 @@ dsp:bubbles a trn:PluginProfile ;
     trn:audioInputs 0 ;
     trn:audioOutputs 2 ;
     trn:bundleName "bubbles.vst3" ;
+    trn:fillsPart trn:FxPart ;
     trn:midiInputs 1 ;
     trn:midiOutputs 0 ;
     trn:parameter [ rdfs:label "Mode" ;
@@ -1612,6 +1616,8 @@ dsp:cadence a trn:PluginProfile ;
     trn:audioOutputs 2 ;
     trn:bundleName "cadence.vst3" ;
     trn:conductorChannelParam "conductor_ch" ;
+    trn:fillsPart trn:KeysPart,
+        trn:StabsPart ;
     trn:midiInputs 1 ;
     trn:midiOutputs 1 ;
     trn:parameter [ rdfs:label "Key" ;
@@ -2364,6 +2370,7 @@ dsp:clatter a trn:PluginProfile ;
     trn:audioOutputs 2 ;
     trn:bundleName "clatter.vst3" ;
     trn:caution "General MIDI mode plays only notes 39, 41, 43, 45, 47, 48, 50, 58, 60-70, 73-77, 80, 82-87; other notes are ignored. Whistles (71, 72) and cuicas (78, 79) are not provided. Velocity sets level; note-off is ignored." ;
+    trn:fillsPart trn:DrumPart ;
     trn:midiInputs 1 ;
     trn:midiOutputs 0 ;
     trn:parameter [ rdfs:label "Sound" ;
@@ -2607,6 +2614,7 @@ dsp:counterpointer a trn:PluginProfile ;
     trn:audioOutputs 2 ;
     trn:bundleName "counterpointer.vst3" ;
     trn:conductorChannelParam "conductor_ch" ;
+    trn:fillsPart trn:MelodyPart ;
     trn:midiInputs 1 ;
     trn:midiOutputs 1 ;
     trn:parameter [ rdfs:label "Key" ;
@@ -5064,6 +5072,8 @@ dsp:fathom a trn:PluginProfile ;
     trn:audioOutputs 2 ;
     trn:bundleName "fathom.vst3" ;
     trn:caution "Changing Algorithm or Processor while sounding clicks. Feed near 100% with a Shift makes long, spiralling tails; Level and Mix are the safeguards. The wavetable algorithm is band-limited in coarse steps, so very high notes are plainer." ;
+    trn:fillsPart trn:FxPart,
+        trn:PadPart ;
     trn:midiInputs 1 ;
     trn:midiOutputs 0 ;
     trn:parameter [ rdfs:label "Algorithm" ;
@@ -5350,6 +5360,7 @@ dsp:floozy a trn:PluginProfile ;
             trn:targetParameter "interface_intensity" ;
             rdfs:comment "0–127 → 0.0–1.0 interface excitation intensity." ] ;
     trn:conductorChannelParam "conductor_ch" ;
+    trn:fillsPart trn:LeadPart ;
     trn:midiInputs 1 ;
     trn:midiOutputs 0 ;
     trn:parameter [ rdfs:label "Source Algorithm" ;
@@ -6037,6 +6048,9 @@ dsp:fontana a trn:PluginProfile ;
     trn:audioInputs 0 ;
     trn:audioOutputs 2 ;
     trn:bundleName "fontana.vst3" ;
+    trn:fillsPart trn:KeysPart,
+        trn:MelodyPart,
+        trn:PadPart ;
     trn:midiInputs 1 ;
     trn:midiOutputs 0 ;
     trn:parameter [ rdfs:label "Master Volume" ;
@@ -6563,6 +6577,8 @@ dsp:genie a trn:PluginProfile ;
     trn:audioInputs 2 ;
     trn:audioOutputs 2 ;
     trn:bundleName "genie.vst3" ;
+    trn:fillsPart trn:LeadPart,
+        trn:MelodyPart ;
     trn:midiInputs 1 ;
     trn:midiOutputs 0 ;
     trn:parameter [ rdfs:label "Output" ;
@@ -8507,6 +8523,8 @@ dsp:lifeform a trn:PluginProfile ;
     trn:audioOutputs 2 ;
     trn:bundleName "lifeform.vst3" ;
     trn:conductorChannelParam "conductor_ch" ;
+    trn:fillsPart trn:DrumPart,
+        trn:MelodyPart ;
     trn:midiInputs 1 ;
     trn:midiOutputs 1 ;
     trn:parameter [ rdfs:label "Cell 1" ;
@@ -9919,6 +9937,10 @@ dsp:luma a trn:PluginProfile ;
     trn:audioOutputs 2 ;
     trn:bundleName "luma.vst3" ;
     trn:caution "The UI remains usable without hardware, but intended LED feedback requires a Launchpad MIDI connection." ;
+    trn:fillsPart trn:BassPart,
+        trn:DrumPart,
+        trn:MelodyPart,
+        trn:StabsPart ;
     trn:midiInputs 1 ;
     trn:midiOutputs 1 ;
     trn:parameter [ rdfs:label "Pad 1" ;
@@ -11412,6 +11434,7 @@ dsp:magneto a trn:PluginProfile ;
     trn:audioOutputs 2 ;
     trn:bundleName "magneto.vst3" ;
     trn:caution "Notes set engine speed rather than gating voices, and note-off is ignored. Low Silencing with high Throttle is loud and bass-heavy." ;
+    trn:fillsPart trn:FxPart ;
     trn:midiInputs 1 ;
     trn:midiOutputs 0 ;
     trn:parameter [ rdfs:label "Cylinders" ;
@@ -11762,6 +11785,7 @@ dsp:markov a trn:PluginProfile ;
     trn:bundleName "markov.vst3" ;
     trn:caution "Silent while the transport is stopped. Learning expects one melodic line; chords blur the counts. The model (matrix and learned counts) is saved as plugin state." ;
     trn:conductorChannelParam "conductor_ch" ;
+    trn:fillsPart trn:MelodyPart ;
     trn:midiInputs 1 ;
     trn:midiOutputs 1 ;
     trn:parameter [ rdfs:label "Root note" ;
@@ -11991,6 +12015,7 @@ dsp:melevolve a trn:PluginProfile ;
     trn:audioOutputs 2 ;
     trn:bundleName "melevolve.vst3" ;
     trn:caution "Silent audio output. Route MIDI to an instrument on another track. The Favourite row defaults to row 1 and each row's Fave button chooses which row the host transport starts; clicking Fave while a clock is running switches the audible row immediately (MIDI clock applies it on the next Start/Continue). Clock source MIDI consumes Start/Continue/Stop and 24 PPQ ticks and ignores notes; Start resets, Continue resumes the Favourite row, Stop panics with CC 123. Host BBT starts the Favourite row on a transport start and restarts after stop or BBT jump. Session, ratings, archive and RNG are saved as text state; action keys (play, fave, vote, more, evolve, new, reset, stop) are editor-to-DSP only. There is no SMF export and no CC parameter map." ;
+    trn:fillsPart trn:MelodyPart ;
     trn:midiInputs 1 ;
     trn:midiOutputs 1 ;
     trn:parameter [ rdfs:label "Line" ;
@@ -12742,6 +12767,7 @@ dsp:mnemosyne a trn:PluginProfile ;
     trn:audioInputs 0 ;
     trn:audioOutputs 2 ;
     trn:bundleName "mnemosyne.vst3" ;
+    trn:fillsPart trn:MelodyPart ;
     trn:midiInputs 1 ;
     trn:midiOutputs 1 ;
     trn:parameter [ rdfs:label "Mode" ;
@@ -12865,6 +12891,8 @@ dsp:moka a trn:PluginProfile ;
     trn:audioInputs 0 ;
     trn:audioOutputs 2 ;
     trn:bundleName "moka.vst3" ;
+    trn:fillsPart trn:KeysPart,
+        trn:MelodyPart ;
     trn:midiInputs 1 ;
     trn:midiOutputs 0 ;
     trn:parameter [ rdfs:label "Instrument" ;
@@ -12970,6 +12998,8 @@ dsp:monochord a trn:PluginProfile ;
     trn:audioInputs 0 ;
     trn:audioOutputs 2 ;
     trn:bundleName "monochord.vst3" ;
+    trn:fillsPart trn:GuitarPart,
+        trn:MelodyPart ;
     trn:midiInputs 1 ;
     trn:midiOutputs 0 ;
     trn:parameter [ rdfs:label "Exciter" ;
@@ -13112,6 +13142,8 @@ dsp:mosaic a trn:PluginProfile ;
     trn:audioOutputs 2 ;
     trn:bundleName "mosaic.vst3" ;
     trn:caution "Load at least one WAV sample through the native editor before expecting audio; sample paths persist in plugin state." ;
+    trn:fillsPart trn:DrumPart,
+        trn:FxPart ;
     trn:midiInputs 1 ;
     trn:midiOutputs 0 ;
     trn:parameter [ rdfs:label "Trigger mode" ;
@@ -15026,6 +15058,8 @@ dsp:padseq a trn:PluginProfile ;
         [ trn:ccNumber 93 ;
             trn:ccRole "Previous page" ;
             trn:targetParameter "page" ] ;
+    trn:fillsPart trn:DrumPart,
+        trn:MelodyPart ;
     trn:midiInputs 1 ;
     trn:midiOutputs 1 ;
     trn:parameter [ rdfs:label "Steps" ;
@@ -18913,6 +18947,8 @@ dsp:plank a trn:PluginProfile ;
     trn:audioInputs 0 ;
     trn:audioOutputs 2 ;
     trn:bundleName "plank.vst3" ;
+    trn:fillsPart trn:KeysPart,
+        trn:LeadPart ;
     trn:midiInputs 1 ;
     trn:midiOutputs 1 ;
     trn:parameter [ rdfs:label "Morph" ;
@@ -20167,6 +20203,7 @@ dsp:polymeter a trn:PluginProfile ;
     trn:audioOutputs 2 ;
     trn:bundleName "polymeter.vst3" ;
     trn:conductorChannelParam "conductor_ch" ;
+    trn:fillsPart trn:DrumPart ;
     trn:midiInputs 1 ;
     trn:midiOutputs 1 ;
     trn:parameter [ rdfs:label "Lane 1 length" ;
@@ -20760,6 +20797,8 @@ dsp:pratt a trn:PluginProfile ;
     trn:audioOutputs 2 ;
     trn:bundleName "pratt.vst3" ;
     trn:caution "Synth mode ignores the audio input; Filter mode ignores MIDI. Drum levels on MIDI channel 10 have not been tuned by ear. Parameter changes in Filter modes crossfade over 20 ms." ;
+    trn:fillsPart trn:LeadPart,
+        trn:PadPart ;
     trn:midiInputs 1 ;
     trn:midiOutputs 0 ;
     trn:parameter [ rdfs:label "Mode" ;
@@ -22118,6 +22157,9 @@ dsp:quartet a trn:PluginProfile ;
     trn:audioInputs 0 ;
     trn:audioOutputs 2 ;
     trn:bundleName "quartet.vst3" ;
+    trn:fillsPart trn:BassPart,
+        trn:KeysPart,
+        trn:LeadPart ;
     trn:midiInputs 1 ;
     trn:midiOutputs 0 ;
     trn:parameter [ rdfs:label "Op A Waveform" ;
@@ -23487,6 +23529,7 @@ dsp:sam a trn:PluginProfile ;
     trn:audioOutputs 2 ;
     trn:bundleName "sam.vst3" ;
     trn:caution "Embeds an unauthenticated MCP server on 127.0.0.1:7230-7239 (tools: say, set_text, get_text, check_text, set_parameter, set_parameters, get_parameters, set_voice, get_status, get_port); started at first activation, disabled by DOWNSPOUT_SAM_MCP=0. Transport mode is silent while the host is stopped (use Speak to audition) and when the host gives no bar and beat position. Keys mode ignores the transport. SAM is vendored with no licence (abandonware); see plugins/sam/third_party/sam/SAM-LICENSE.md." ;
+    trn:fillsPart trn:VocalPart ;
     trn:midiInputs 1 ;
     trn:midiOutputs 0 ;
     trn:parameter [ rdfs:label "Mode" ;
@@ -26197,6 +26240,7 @@ dsp:sidecar a trn:PluginProfile ;
     trn:audioOutputs 2 ;
     trn:bundleName "sidecar.vst3" ;
     trn:caution "Coordinator mode depends on a separate localhost service." ;
+    trn:fillsPart trn:MelodyPart ;
     trn:midiInputs 1 ;
     trn:midiOutputs 1 ;
     trn:parameter [ rdfs:label "Channel" ;
@@ -27477,6 +27521,7 @@ dsp:snatch a trn:PluginProfile ;
     trn:audioOutputs 2 ;
     trn:bundleName "snatch.vst3" ;
     trn:caution "Any note triggers one monophonic hit. Velocity sets level; note-off is ignored. Note Map selects General MIDI snare notes 37 side stick, 38 selected engine, 40 electronic (default) or any note (selected engine)." ;
+    trn:fillsPart trn:DrumPart ;
     trn:midiInputs 1 ;
     trn:midiOutputs 0 ;
     trn:parameter [ rdfs:label "Engine" ;
@@ -28796,6 +28841,7 @@ dsp:sprout a trn:PluginProfile ;
     trn:audioOutputs 2 ;
     trn:bundleName "sprout.vst3" ;
     trn:caution "Silent while the transport is stopped. Expansions beyond 131072 symbols are not used; the deepest generation that fits plays instead." ;
+    trn:fillsPart trn:MelodyPart ;
     trn:midiInputs 1 ;
     trn:midiOutputs 1 ;
     trn:parameter [ rdfs:label "Grammar" ;
@@ -29000,6 +29046,9 @@ dsp:strata a trn:PluginProfile ;
     trn:audioInputs 0 ;
     trn:audioOutputs 2 ;
     trn:bundleName "strata.vst3" ;
+    trn:fillsPart trn:BassPart,
+        trn:LeadPart,
+        trn:PadPart ;
     trn:midiInputs 1 ;
     trn:midiOutputs 0 ;
     trn:parameter [ rdfs:label "Osc 1 Table" ;
@@ -29402,6 +29451,8 @@ dsp:syrinx a trn:PluginProfile ;
     trn:audioOutputs 2 ;
     trn:bundleName "syrinx.vst3" ;
     trn:caution "Source selects the player: MIDI, Audio in (the keyboard is ignored) or Both. Audio mode needs the plugin on a track that carries audio into it; Voice Range should sit near the middle of the speaker's pitch. Eleven presets share one MIDI channel; select a preset via the Selected Preset master parameter before connecting multiple Syrinx instances." ;
+    trn:fillsPart trn:FxPart,
+        trn:MelodyPart ;
     trn:genre "Ambient",
         "Dance",
         "Electronic",
@@ -31199,6 +31250,7 @@ dsp:thumper a trn:PluginProfile ;
     trn:audioOutputs 2 ;
     trn:bundleName "thumper.vst3" ;
     trn:caution "Note Map selects General MIDI kick notes 35 and 36 only (default; always at the Pitch parameter) or any note. With any note, on channel 10 the pitch is the Pitch parameter; on other channels the note sets the pitch. Velocity sets level; note-off is ignored. The Pitch parameter is not changed by notes." ;
+    trn:fillsPart trn:DrumPart ;
     trn:midiInputs 1 ;
     trn:midiOutputs 0 ;
     trn:parameter [ rdfs:label "Engine" ;
@@ -32036,6 +32088,7 @@ dsp:tops a trn:PluginProfile ;
     trn:audioOutputs 2 ;
     trn:bundleName "tops.vst3" ;
     trn:caution "Velocity sets level. Note Map: General MIDI (default) plays only notes 42 closed, 44 pedal, 46 open, 49 crash, 51 ride, 52 china, 54 tambourine, 55 splash, 56 cowbell, 81 triangle (also 53, 57, 59); Selected plays the Instrument parameter from any note. A closed or pedal hat chokes an open hat." ;
+    trn:fillsPart trn:DrumPart ;
     trn:midiInputs 1 ;
     trn:midiOutputs 0 ;
     trn:parameter [ rdfs:label "Instrument" ;
@@ -32247,6 +32300,8 @@ dsp:trajectory a trn:PluginProfile ;
     trn:audioOutputs 2 ;
     trn:bundleName "trajectory.vst3" ;
     trn:caution "Pitch follows the note proportionally, but the absolute pitch depends on the polygon (a square launched at 45 degrees is in tune, a dodecagon is about a fourth flat). The oscillator is not band-limited, so high notes alias. X Level and Y Level both at zero is silent." ;
+    trn:fillsPart trn:FxPart,
+        trn:LeadPart ;
     trn:midiInputs 1 ;
     trn:midiOutputs 0 ;
     trn:parameter [ rdfs:label "Sides" ;
@@ -33156,6 +33211,7 @@ dsp:tuney-vst a trn:PluginProfile ;
     trn:audioInputs 0 ;
     trn:audioOutputs 2 ;
     trn:bundleName "tuney_vst.vst3" ;
+    trn:fillsPart trn:MelodyPart ;
     trn:midiInputs 1 ;
     trn:midiOutputs 1 ;
     trn:parameter [ rdfs:label "Play" ;
@@ -33817,6 +33873,8 @@ dsp:wheelhouse a trn:PluginProfile ;
     trn:audioInputs 0 ;
     trn:audioOutputs 2 ;
     trn:bundleName "wheelhouse.vst3" ;
+    trn:fillsPart trn:KeysPart,
+        trn:PadPart ;
     trn:midiInputs 1 ;
     trn:midiOutputs 0 ;
     trn:parameter [ rdfs:label "Upper 16'" ;
@@ -34446,6 +34504,8 @@ dsp:worms a trn:PluginProfile ;
             trn:ccRole "Vary" ;
             trn:targetParameter "vary" ] ;
     trn:conductorChannelParam "cond_ch" ;
+    trn:fillsPart trn:ArpPart,
+        trn:MelodyPart ;
     trn:midiInputs 1 ;
     trn:midiOutputs 1 ;
     trn:parameter [ rdfs:label "Root" ;
@@ -34667,6 +34727,7 @@ dsp:xoxolo a trn:PluginProfile ;
     trn:audioOutputs 2 ;
     trn:bundleName "xoxolo.vst3" ;
     trn:conductorChannelParam "conductor_ch" ;
+    trn:fillsPart trn:DrumPart ;
     trn:midiInputs 1 ;
     trn:midiOutputs 1 ;
     trn:parameter [ rdfs:label "Steps" ;
@@ -34903,6 +34964,7 @@ dsp:bassgen a trn:PluginProfile ;
   Break=64 → 1.0, Reprise=96 → 0.65, Coda=127 → 0.30. Other values snap to the nearest block.""" ] ;
     trn:conductorChannelParam "conductor_ch" ;
     trn:conductorSceneParam "conductor_scene" ;
+    trn:fillsPart trn:BassPart ;
     trn:genre "Descend/bar",
         "Descending",
         "Fugue",
@@ -36664,6 +36726,7 @@ with the arrangement's energy peak automatically.""" ],
             trn:targetParameter "vary" ;
             rdfs:comment "0–127 → 0.0–1.0 auto-mutation rate." ] ;
     trn:conductorChannelParam "conductor_ch" ;
+    trn:fillsPart trn:BassPart ;
     trn:genre "Blues",
         "Classical",
         "Dub",
@@ -37872,6 +37935,8 @@ dsp:harmonic-atlas a trn:PluginProfile ;
             rdfs:comment """CC20 is decoded with the shared Conductor seven-block scene table (other values snap to the nearest block):
   Null=1 and Intro=0 → Tonal, Theme=16 and Develop=32 → Modal, Break=64 → Chromatic,
   Reprise=96 and Coda=127 → Neo-Riemannian.""" ] ;
+    trn:fillsPart trn:KeysPart,
+        trn:PadPart ;
     trn:midiInputs 1 ;
     trn:midiOutputs 1 ;
     trn:parameter [ rdfs:label "Movement" ;
@@ -38416,6 +38481,7 @@ dsp:basilico a trn:PluginProfile ;
     trn:audioInputs 0 ;
     trn:audioOutputs 2 ;
     trn:bundleName "basilico.vst3" ;
+    trn:fillsPart trn:BassPart ;
     trn:genre "Acid",
         "Dub" ;
     trn:midiInputs 1 ;
@@ -38795,6 +38861,7 @@ dsp:drumgen a trn:PluginProfile ;
             rdfs:comment "Value 127 generates a fresh drum pattern." ] ;
     trn:conductorChannelParam "conductor_ch" ;
     trn:conductorSceneParam "conductor_scene" ;
+    trn:fillsPart trn:DrumPart ;
     trn:genre "Amen",
         "Breakbeat",
         "Dub",
@@ -39727,6 +39794,7 @@ dsp:gremlin a trn:PluginProfile ;
     trn:bundleName "gremlin.vst3" ;
     trn:caution "Randomisation and delay-oriented behaviours can produce large level or density changes." ;
     trn:companion dsp:gremlin-driver ;
+    trn:fillsPart trn:FxPart ;
     trn:midiInputs 1 ;
     trn:midiOutputs 1 ;
     trn:parameter [ rdfs:label "Mode" ;
@@ -40499,6 +40567,8 @@ dsp:melgen a trn:PluginProfile ;
             rdfs:comment """CC20 is decoded with the shared Conductor seven-block scene table (other values snap to the nearest block):
   Null=1 and Intro=0 → Wandering (0), Theme=16 → Flat (1), Develop=32 → Rising (2),
   Break=64 → Falling (3), Reprise=96 → Arch (4), Coda=127 → Inverted Arch (5).""" ] ;
+    trn:fillsPart trn:LeadPart,
+        trn:MelodyPart ;
     trn:midiInputs 1 ;
     trn:midiOutputs 1 ;
     trn:parameter [ rdfs:label "Root Note" ;
@@ -41845,6 +41915,7 @@ dsp:drumkit a trn:PluginProfile ;
     trn:audioInputs 0 ;
     trn:audioOutputs 2 ;
     trn:bundleName "drumkit.vst3" ;
+    trn:fillsPart trn:DrumPart ;
     trn:midiInputs 1 ;
     trn:midiOutputs 0 ;
     trn:parameter [ rdfs:label "Kick Pitch" ;
@@ -43403,6 +43474,9 @@ dsp:canticle a trn:PluginProfile ;
     trn:audioInputs 0 ;
     trn:audioOutputs 2 ;
     trn:bundleName "canticle.vst3" ;
+    trn:fillsPart trn:KeysPart,
+        trn:MelodyPart,
+        trn:PadPart ;
     trn:midiInputs 1 ;
     trn:midiOutputs 0 ;
     trn:parameter [ rdfs:label "Model" ;

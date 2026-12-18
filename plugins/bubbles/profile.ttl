@@ -12,6 +12,7 @@ dsp:bubbles a trn:PluginProfile ;
     trn:vendor "danja" ;
     foaf:homepage <https://danja.github.io/downspout/plugins/bubbles/> ;
     trn:role trn:Instrument ;
+    trn:fillsPart trn:FxPart ;
     trn:accepts trn:Midi ;
     trn:produces trn:Audio ;
     pu:supportedPlatform pu:Windows, pu:MacOS, pu:Linux .

@@ -12,6 +12,7 @@ dsp:pratt a trn:PluginProfile ;
     trn:vendor "danja" ;
     foaf:homepage <https://danja.github.io/downspout/plugins/pratt/> ;
     trn:role trn:Instrument ;
+    trn:fillsPart trn:LeadPart, trn:PadPart ;
     trn:accepts trn:Midi, trn:Audio ;
     trn:produces trn:Audio ;
     trn:caution "Synth mode ignores the audio input; Filter mode ignores MIDI. Drum levels on MIDI channel 10 have not been tuned by ear. Parameter changes in Filter modes crossfade over 20 ms." ;

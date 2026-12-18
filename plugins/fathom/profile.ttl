@@ -12,6 +12,7 @@ dsp:fathom a trn:PluginProfile ;
     trn:vendor "danja" ;
     foaf:homepage <https://danja.github.io/downspout/plugins/fathom/> ;
     trn:role trn:Instrument ;
+    trn:fillsPart trn:PadPart, trn:FxPart ;
     trn:accepts trn:Midi ;
     trn:produces trn:Audio ;
     trn:caution "Changing Algorithm or Processor while sounding clicks. Feed near 100% with a Shift makes long, spiralling tails; Level and Mix are the safeguards. The wavetable algorithm is band-limited in coarse steps, so very high notes are plainer." ;

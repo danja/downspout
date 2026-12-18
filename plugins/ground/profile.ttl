@@ -18,6 +18,7 @@ CC20 is decoded from the shared seven-block Conductor protocol.""" ;
     trn:vendor "danja" ;
     foaf:homepage <https://danja.github.io/downspout/plugins/ground/> ;
     trn:role trn:MidiGenerator ;
+    trn:fillsPart trn:BassPart ;
     trn:produces trn:Midi, trn:BassMidi ;
     trn:accepts trn:ControlMidi ;
     trn:requires trn:HostTransport ;

@@ -12,6 +12,7 @@ dsp:basilico a trn:PluginProfile ;
     trn:vendor "danja" ;
     foaf:homepage <https://danja.github.io/downspout/plugins/basilico/> ;
     trn:role trn:Instrument, trn:BassInstrument ;
+    trn:fillsPart trn:BassPart ;
     trn:accepts trn:Midi, trn:BassMidi ;
     trn:produces trn:Audio ;
     trn:genre "Dub", "Acid" ;

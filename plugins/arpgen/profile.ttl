@@ -12,6 +12,7 @@ dsp:arpgen a trn:PluginProfile ;
     trn:vendor "danja" ;
     foaf:homepage <https://danja.github.io/downspout/plugins/arpgen/> ;
     trn:role trn:MidiProcessor ;
+    trn:fillsPart trn:ArpPart ;
     trn:accepts trn:Midi, trn:ControlMidi ;
     trn:conductorChannelParam "conductor_ch" ;
     trn:produces trn:Midi, trn:MelodyMidi ;

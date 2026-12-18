@@ -47,7 +47,7 @@ when a profile's number disagrees.
   "ports": { "audio_in": 2, "sidechain_in": 0, "audio_out": 2, "midi_in": true, "midi_out": false,
              "host_transport": true, "reports_latency": false },
   "roles": ["AudioEffect"], "accepts": ["Audio", "ControlMidi"], "produces": ["Audio"],
-  "requires": [], "genres": [], "recommended_before": [], "recommended_after": [], "companions": [],
+  "requires": [], "genres": [], "fills": ["FxPart"], "recommended_before": [], "recommended_after": [], "companions": [],
   "conductor": { "channel_parameter": "conductor_ch", "scene_parameter": "conductor_scene" },
   "cc_map": [ { "cc": 21, "role": "Density", "parameter": "density", "plugin": "loopdelay", "note": "..." } ],
   "cautions": ["..."],
@@ -120,6 +120,7 @@ term used here must be declared there. The checker rejects any other `trn:` term
 | `trn:role` | `MidiGenerator`, `MidiProcessor`, `Instrument`, `AudioEffect`, `Controller`, `Utility`, `AudioMixer`; refinements `DrumInstrument`, `BassInstrument`, `PerformanceInstrument` |
 | `trn:accepts`, `trn:produces` | `Audio`, `AudioSidechain`, `Midi`, `ControlMidi`, `DrumMidi`, `BassMidi`, `MelodyMidi`, `HarmonyMidi`, `MultiPartMidi` |
 | `trn:requires` | `HostTransport`, `Launchpad` |
+| `trn:fillsPart` | `DrumPart`, `BassPart`, `KeysPart`, `GuitarPart`, `StabsPart` (chord stabs), `PadPart`, `ArpPart`, `MelodyPart`, `LeadPart` (hook or lead), `FxPart`, `VocalPart`: the parts of an arrangement the plugin can fill, as the catalog JSON's `fills` |
 | `trn:busRole` | `BusReceiver`, `BusProducer` |
 | `trn:recommendedBefore`, `trn:recommendedAfter`, `trn:companion`, `trn:feeds`, `trn:feedsControls` | another `dsp:` plugin |
 | `trn:genre`, `trn:caution` | text |

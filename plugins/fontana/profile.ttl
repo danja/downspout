@@ -13,6 +13,7 @@ dsp:fontana a trn:PluginProfile ;
     trn:vendor "danja" ;
     foaf:homepage <https://danja.github.io/downspout/plugins/fontana/> ;
     trn:role trn:Instrument ;
+    trn:fillsPart trn:KeysPart, trn:PadPart, trn:MelodyPart ;
     trn:accepts trn:Midi ;
     trn:produces trn:Audio ;
     trn:parameter [

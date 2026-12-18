@@ -12,6 +12,7 @@ dsp:markov a trn:PluginProfile ;
     trn:vendor "danja" ;
     foaf:homepage <https://danja.github.io/downspout/plugins/markov/> ;
     trn:role trn:MidiGenerator ;
+    trn:fillsPart trn:MelodyPart ;
     trn:accepts trn:Midi, trn:ControlMidi ;
     trn:produces trn:Midi, trn:MelodyMidi ;
     trn:requires trn:HostTransport ;

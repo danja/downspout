@@ -206,6 +206,7 @@ def curated(g, subject, order, plugin_ids):
         "feeds": ids(TRN.feeds),
         "feeds_controls": ids(TRN.feedsControls),
         "bus_roles": ids(TRN.busRole),
+        "fills": ids(TRN.fillsPart),
         "cautions": [" ".join(t.split()) for t in texts(TRN.caution)],
     }
     conductor = {k: str(g.value(subject, p)) for k, p in (("channel_parameter", TRN.conductorChannelParam),

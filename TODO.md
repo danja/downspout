@@ -34,7 +34,7 @@ Open work only. Completed builds are recorded in plugin docs; resolved lessons g
   - The catalog's `reaper.fx_name` now follows REAPER: `VST3i:` when the VST3 category names Instrument, and `(in->outch)` past two outputs. All 110 match REAPER's plugin cache.
 - [ ] Ideas from Bovo's Music Agent stem types (https://bovo.ai/music-agent/stems, read 18 December 2026), in order:
   - Musical aspects: done for 78 parameters in 32 plugins (generators, and the clearest instruments and effects): `trn:raises`/`trn:lowers` in the profiles, carried into the catalog, used by Transmission's `plugin_adjust`. Still to mark: the other instruments and effects, once someone has checked that each parameter moves its aspect one way over its whole range.
-  - Stem types: tag each plugin with the parts of an arrangement it can fill (drums, bass, keys, guitar, chord stabs, pads, arp, melody, hook/lead, FX), so the composing guide can list what a song still lacks.
+  - Stem types: done for 46 plugins (`trn:fillsPart`, the catalog's `fills`; Transmission's `plugins_search` takes `parts`). Only Monochord fills Guitar and only Cadence and Luma fill Stabs: candidates for new work. Campione, the effects and the controllers have no part.
   - Expressive MIDI from the generators: velocity is there, but CC 1/11 swells, pitch bend and note lengths that vary are mostly not. Start with Bassgen and Melgen.
   - SAM: speak one syllable per note from timed lyric events (SMF meta 0x05) instead of stepping through `text` at a fixed rate.
 

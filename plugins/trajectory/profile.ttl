@@ -12,6 +12,7 @@ dsp:trajectory a trn:PluginProfile ;
     trn:vendor "danja" ;
     foaf:homepage <https://danja.github.io/downspout/plugins/trajectory/> ;
     trn:role trn:Instrument ;
+    trn:fillsPart trn:LeadPart, trn:FxPart ;
     trn:accepts trn:Midi ;
     trn:produces trn:Audio ;
     trn:caution "Pitch follows the note proportionally, but the absolute pitch depends on the polygon (a square launched at 45 degrees is in tune, a dodecagon is about a fourth flat). The oscillator is not band-limited, so high notes alias. X Level and Y Level both at zero is silent." ;

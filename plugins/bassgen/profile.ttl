@@ -26,6 +26,7 @@ Descending mode walks one line down the scale to the root across the pattern; Co
     trn:vendor "danja" ;
     foaf:homepage <https://danja.github.io/downspout/plugins/bassgen/> ;
     trn:role trn:MidiGenerator ;
+    trn:fillsPart trn:BassPart ;
     trn:produces trn:Midi, trn:BassMidi ;
     trn:accepts trn:Midi, trn:ControlMidi ;
     trn:requires trn:HostTransport ;

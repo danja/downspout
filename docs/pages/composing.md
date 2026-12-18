@@ -93,6 +93,14 @@ A value can be a number in the parameter's range, one of its value names, or tru
 refused, and so are parameters the plugin keeps in its saved state (`trn:setViaState`, such as Skream's `growl`),
 with a pointer to `plugin_state_set`, which writes state keys into the node's saved state.
 
+To find plugins for a part the arrangement still lacks, search by the part (the catalog's `fills`, from each profile's
+`trn:fillsPart`): Drum, Bass, Keys, Guitar, Stabs, Pad, Arp, Melody, Lead, Fx or Vocal.
+
+```text
+plugins_search(parts=["Pad"])                          # canticle, fathom, fontana, harmonic-atlas, pratt, strata, wheelhouse
+plugins_search(parts=["Bass"], roles=["MidiGenerator"])  # bassgen, ground, luma
+```
+
 To change how a part sounds without knowing its parameters, ask for more or less of a musical aspect:
 
 ```text

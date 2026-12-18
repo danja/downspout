@@ -12,6 +12,7 @@ dsp:plank a trn:PluginProfile ;
     trn:vendor "danja" ;
     foaf:homepage <https://danja.github.io/downspout/plugins/plank/> ;
     trn:role trn:Instrument, trn:Controller ;
+    trn:fillsPart trn:LeadPart, trn:KeysPart ;
     trn:accepts trn:Midi ;
     trn:produces trn:Audio, trn:Midi, trn:MelodyMidi ;
     trn:requires trn:Launchpad ;

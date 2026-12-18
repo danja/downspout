@@ -12,6 +12,7 @@ dsp:harmonic-atlas a trn:PluginProfile ;
     trn:vendor "danja" ;
     foaf:homepage <https://danja.github.io/downspout/plugins/harmonic_atlas/> ;
     trn:role trn:MidiGenerator ;
+    trn:fillsPart trn:PadPart, trn:KeysPart ;
     trn:busRole trn:BusReceiver ;
     trn:accepts trn:Midi, trn:ControlMidi ;
     trn:produces trn:Midi, trn:HarmonyMidi ;

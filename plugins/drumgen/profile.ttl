@@ -18,6 +18,7 @@ or another drum instrument.""" ;
     trn:vendor "danja" ;
     foaf:homepage <https://danja.github.io/downspout/plugins/drumgen/> ;
     trn:role trn:MidiGenerator ;
+    trn:fillsPart trn:DrumPart ;
     trn:produces trn:Midi, trn:DrumMidi ;
     trn:accepts trn:ControlMidi ;
     trn:requires trn:HostTransport ;

@@ -12,6 +12,7 @@ dsp:tuney-vst a trn:PluginProfile ;
     trn:vendor "danja" ;
     foaf:homepage <https://danja.github.io/downspout/plugins/tuney_vst/> ;
     trn:role trn:Instrument, trn:MidiGenerator ;
+    trn:fillsPart trn:MelodyPart ;
     trn:accepts trn:Midi ;
     trn:produces trn:Audio, trn:Midi, trn:MelodyMidi ;
     pu:supportedPlatform pu:Windows, pu:MacOS, pu:Linux .

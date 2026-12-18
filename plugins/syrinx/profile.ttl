@@ -12,6 +12,7 @@ dsp:syrinx a trn:PluginProfile ;
     trn:vendor "danja" ;
     foaf:homepage <https://danja.github.io/downspout/plugins/syrinx/> ;
     trn:role trn:Instrument ;
+    trn:fillsPart trn:FxPart, trn:MelodyPart ;
     trn:accepts trn:Midi, trn:Audio ;
     trn:produces trn:Audio ;
     trn:genre "Ambient", "Electronic", "Nature", "Dance" ;

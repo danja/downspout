@@ -12,6 +12,7 @@ dsp:cadence a trn:PluginProfile ;
     trn:vendor "danja" ;
     foaf:homepage <https://danja.github.io/downspout/plugins/cadence/> ;
     trn:role trn:MidiProcessor ;
+    trn:fillsPart trn:KeysPart, trn:StabsPart ;
     trn:accepts trn:Midi, trn:ControlMidi ;
     trn:conductorChannelParam "conductor_ch" ;
     trn:produces trn:Midi, trn:HarmonyMidi ;

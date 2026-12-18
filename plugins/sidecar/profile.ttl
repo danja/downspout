@@ -12,6 +12,7 @@ dsp:sidecar a trn:PluginProfile ;
     trn:vendor "danja" ;
     foaf:homepage <https://danja.github.io/downspout/plugins/sidecar/> ;
     trn:role trn:MidiGenerator ;
+    trn:fillsPart trn:MelodyPart ;
     trn:accepts trn:Midi ;
     trn:produces trn:Midi, trn:MelodyMidi ;
     trn:requires trn:HostTransport ;

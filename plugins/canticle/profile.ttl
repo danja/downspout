@@ -12,6 +12,7 @@ dsp:canticle a trn:PluginProfile ;
     trn:vendor "danja" ;
     foaf:homepage <https://danja.github.io/downspout/plugins/canticle/> ;
     trn:role trn:Instrument ;
+    trn:fillsPart trn:KeysPart, trn:PadPart, trn:MelodyPart ;
     trn:accepts trn:Midi, trn:MelodyMidi, trn:HarmonyMidi ;
     trn:produces trn:Audio ;
     pu:supportedPlatform pu:Windows, pu:MacOS, pu:Linux ;

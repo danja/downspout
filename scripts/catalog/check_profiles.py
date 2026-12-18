@@ -27,7 +27,7 @@ DSP = "http://purl.org/stuff/transmissions/plugins/downspout/"
 PLUGIN_TERMS = {
     "PluginProfile", "bundleName", "vendor", "role", "accepts", "produces", "requires", "genre", "caution",
     "recommendedBefore", "recommendedAfter", "companion", "feeds", "feedsControls", "busRole",
-    "conductorChannelParam", "conductorSceneParam", "ccMapping", "parameter", "state",
+    "conductorChannelParam", "conductorSceneParam", "ccMapping", "parameter", "state", "fillsPart",
 }
 NODE_TERMS = {
     "symbol", "default", "unit", "range", "readonly", "raises", "lowers",  # parameter (ranges are lv2:minimum, lv2:maximum)
@@ -41,7 +41,9 @@ SIGNALS = {"Audio", "AudioSidechain", "Midi", "ControlMidi", "DrumMidi", "BassMi
 REQUIREMENTS = {"HostTransport", "Launchpad"}
 BUS_ROLES = {"BusReceiver", "BusProducer"}
 ASPECTS = {"Density", "Energy", "Brightness", "Complexity", "Register", "Space", "Movement"}
-CLASSES = {"PluginProfile"} | ROLES | SIGNALS | REQUIREMENTS | BUS_ROLES | ASPECTS
+PARTS = {"DrumPart", "BassPart", "KeysPart", "GuitarPart", "StabsPart", "PadPart", "ArpPart", "MelodyPart", "LeadPart",
+         "FxPart", "VocalPart"}
+CLASSES = {"PluginProfile"} | ROLES | SIGNALS | REQUIREMENTS | BUS_ROLES | ASPECTS | PARTS
 ALLOWED = PLUGIN_TERMS | NODE_TERMS | CLASSES
 
 
@@ -89,7 +91,7 @@ def main():
             continue
         seen_bundles.add(bundle)
         for pred, allowed in ((TRN.role, ROLES), (TRN.accepts, SIGNALS), (TRN.produces, SIGNALS),
-                              (TRN.requires, REQUIREMENTS), (TRN.busRole, BUS_ROLES)):
+                              (TRN.requires, REQUIREMENTS), (TRN.busRole, BUS_ROLES), (TRN.fillsPart, PARTS)):
             for o in g.objects(s, pred):
                 if local(o) not in allowed:
                     errors.append(f"{rel}: {g.namespace_manager.normalizeUri(pred)} {o} is not one of {sorted(allowed)}")

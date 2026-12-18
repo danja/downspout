@@ -13,6 +13,7 @@ dsp:genie a trn:PluginProfile ;
     trn:vendor "danja" ;
     foaf:homepage <https://danja.github.io/downspout/plugins/genie/> ;
     trn:role trn:Instrument ;
+    trn:fillsPart trn:LeadPart, trn:MelodyPart ;
     trn:accepts trn:Midi ;
     trn:produces trn:Audio ;
     pu:supportedPlatform pu:Windows, pu:MacOS, pu:Linux .

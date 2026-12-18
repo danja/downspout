@@ -11,6 +11,7 @@ dsp:worms a trn:PluginProfile ;
     trn:vendor "danja" ;
     foaf:homepage <https://danja.github.io/downspout/plugins/worms/> ;
     trn:role trn:MidiGenerator ;
+    trn:fillsPart trn:MelodyPart, trn:ArpPart ;
     trn:accepts trn:ControlMidi ;
     trn:produces trn:Midi, trn:MelodyMidi ;
     trn:requires trn:HostTransport ;

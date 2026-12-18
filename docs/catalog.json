@@ -296,6 +296,9 @@
    "recommended_before": [
     "canticle"
    ],
+   "fills": [
+    "ArpPart"
+   ],
    "conductor": {
     "channel_parameter": "conductor_ch"
    },
@@ -793,6 +796,9 @@
    "genres": [
     "Acid",
     "Dub"
+   ],
+   "fills": [
+    "BassPart"
    ],
    "parameters": [
     {
@@ -1573,6 +1579,9 @@
    ],
    "recommended_before": [
     "basilico"
+   ],
+   "fills": [
+    "BassPart"
    ],
    "conductor": {
     "channel_parameter": "conductor_ch",
@@ -4184,6 +4193,10 @@
    "produces": [
     "Audio"
    ],
+   "fills": [
+    "LeadPart",
+    "MelodyPart"
+   ],
    "cautions": [
     "A compact waveguide sound-design model, not a measured simulation of a particular brass instrument. Note frequency is bounded to 20 Hz-12 kHz."
    ],
@@ -4980,6 +4993,9 @@
    "produces": [
     "Audio"
    ],
+   "fills": [
+    "FxPart"
+   ],
    "state": {
     "parameters": {
      "default": "version=2\nmode=6.000000\nflow=0.500000\nturbulence=0.400000\nsize=0.450000\ndensity=0.500000\nheat=0.300000\ndepth=0.200000\nbrightness=0.550000\nresonance=0.550000\nrandomness=0.400000\nspace=0.350000\ndrive=0...."
@@ -5465,6 +5481,10 @@
    ],
    "recommended_before": [
     "canticle"
+   ],
+   "fills": [
+    "KeysPart",
+    "StabsPart"
    ],
    "conductor": {
     "channel_parameter": "conductor_ch"
@@ -6215,6 +6235,11 @@
    ],
    "produces": [
     "Audio"
+   ],
+   "fills": [
+    "KeysPart",
+    "MelodyPart",
+    "PadPart"
    ],
    "parameters": [
     {
@@ -7229,6 +7254,9 @@
    ],
    "recommended_after": [
     "drumgen"
+   ],
+   "fills": [
+    "DrumPart"
    ],
    "cautions": [
     "General MIDI mode plays only notes 39, 41, 43, 45, 47, 48, 50, 58, 60-70, 73-77, 80, 82-87; other notes are ignored. Whistles (71, 72) and cuicas (78, 79) are not provided. Velocity sets level; note-off is ignored."
@@ -8404,6 +8432,9 @@
    ],
    "recommended_before": [
     "canticle"
+   ],
+   "fills": [
+    "MelodyPart"
    ],
    "conductor": {
     "channel_parameter": "conductor_ch"
@@ -9938,6 +9969,9 @@
    ],
    "recommended_before": [
     "drumkit"
+   ],
+   "fills": [
+    "DrumPart"
    ],
    "cautions": [
     "The stereo audio output is intentionally silent; connect MIDI output to an instrument. Pattern Mix sliders change generated hits, not levels."
@@ -11556,6 +11590,9 @@
    ],
    "produces": [
     "Audio"
+   ],
+   "fills": [
+    "DrumPart"
    ],
    "parameters": [
     {
@@ -17550,6 +17587,10 @@
    "recommended_after": [
     "drift"
    ],
+   "fills": [
+    "FxPart",
+    "PadPart"
+   ],
    "cautions": [
     "Changing Algorithm or Processor while sounding clicks. Feed near 100% with a Shift makes long, spiralling tails; Level and Mix are the safeguards. The wavetable algorithm is band-limited in coarse steps, so very high notes are plainer."
    ],
@@ -18081,6 +18122,9 @@
    ],
    "produces": [
     "Audio"
+   ],
+   "fills": [
+    "LeadPart"
    ],
    "conductor": {
     "channel_parameter": "conductor_ch"
@@ -19564,6 +19608,11 @@
    "produces": [
     "Audio"
    ],
+   "fills": [
+    "KeysPart",
+    "MelodyPart",
+    "PadPart"
+   ],
    "state": {
     "browser_dir": {
      "default": "",
@@ -20539,6 +20588,10 @@
    ],
    "produces": [
     "Audio"
+   ],
+   "fills": [
+    "LeadPart",
+    "MelodyPart"
    ],
    "state": {
     "preview": {
@@ -21594,6 +21647,9 @@
    ],
    "companions": [
     "gremlin-driver"
+   ],
+   "fills": [
+    "FxPart"
    ],
    "cautions": [
     "Randomisation and delay-oriented behaviours can produce large level or density changes."
@@ -24418,6 +24474,9 @@
    "recommended_before": [
     "basilico"
    ],
+   "fills": [
+    "BassPart"
+   ],
    "conductor": {
     "channel_parameter": "conductor_ch"
    },
@@ -27097,6 +27156,10 @@
    "bus_roles": [
     "BusReceiver"
    ],
+   "fills": [
+    "KeysPart",
+    "PadPart"
+   ],
    "cc_map": [
     {
      "cc": 19,
@@ -29572,6 +29635,10 @@
    "requires": [
     "HostTransport",
     "Launchpad"
+   ],
+   "fills": [
+    "DrumPart",
+    "MelodyPart"
    ],
    "conductor": {
     "channel_parameter": "conductor_ch"
@@ -32815,6 +32882,12 @@
     "HostTransport",
     "Launchpad"
    ],
+   "fills": [
+    "BassPart",
+    "DrumPart",
+    "MelodyPart",
+    "StabsPart"
+   ],
    "cautions": [
     "The UI remains usable without hardware, but intended LED feedback requires a Launchpad MIDI connection."
    ],
@@ -35402,6 +35475,9 @@
    "recommended_after": [
     "drift"
    ],
+   "fills": [
+    "FxPart"
+   ],
    "cautions": [
     "Notes set engine speed rather than gating voices, and note-off is ignored. Low Silencing with high Throttle is loud and bass-heavy."
    ],
@@ -36085,6 +36161,9 @@
    "requires": [
     "HostTransport"
    ],
+   "fills": [
+    "MelodyPart"
+   ],
    "cautions": [
     "Silent while the transport is stopped. Learning expects one melodic line; chords blur the counts. The model (matrix and learned counts) is saved as plugin state."
    ],
@@ -36521,6 +36600,9 @@
     "MelodyMidi",
     "Midi"
    ],
+   "fills": [
+    "MelodyPart"
+   ],
    "cautions": [
     "Silent audio output. Route MIDI to an instrument on another track. The Favourite row defaults to row 1 and each row's Fave button chooses which row the host transport starts; clicking Fave while a clock is running switches the audible row immediately (MIDI clock applies it on the next Start/Continue). Clock source MIDI consumes Start/Continue/Stop and 24 PPQ ticks and ignores notes; Start resets, Continue resumes the Favourite row, Stop panics with CC 123. Host BBT starts the Favourite row on a transport start and restarts after stop or BBT jump. Session, ratings, archive and RNG are saved as text state; action keys (play, fave, vote, more, evolve, new, reset, stop) are editor-to-DSP only. There is no SMF export and no CC parameter map."
    ],
@@ -36948,6 +37030,10 @@
    ],
    "bus_roles": [
     "BusReceiver"
+   ],
+   "fills": [
+    "LeadPart",
+    "MelodyPart"
    ],
    "cc_map": [
     {
@@ -39504,6 +39590,9 @@
    "recommended_before": [
     "canticle"
    ],
+   "fills": [
+    "MelodyPart"
+   ],
    "state": {
     "reservoir": {
      "default": "version=1\ncount=0\n"
@@ -39735,6 +39824,10 @@
    "produces": [
     "Audio"
    ],
+   "fills": [
+    "KeysPart",
+    "MelodyPart"
+   ],
    "parameters": [
     {
      "index": 0,
@@ -39956,6 +40049,10 @@
    ],
    "produces": [
     "Audio"
+   ],
+   "fills": [
+    "GuitarPart",
+    "MelodyPart"
    ],
    "parameters": [
     {
@@ -40238,6 +40335,10 @@
    ],
    "requires": [
     "HostTransport"
+   ],
+   "fills": [
+    "DrumPart",
+    "FxPart"
    ],
    "cautions": [
     "Load at least one WAV sample through the native editor before expecting audio; sample paths persist in plugin state."
@@ -44330,6 +44431,10 @@
    "produces": [
     "MelodyMidi",
     "Midi"
+   ],
+   "fills": [
+    "DrumPart",
+    "MelodyPart"
    ],
    "cautions": [
     "Free clock needs no transport; host clock reads BBT. LED feedback defaults on with LED Out set to SysEx, so a synth sharing the MIDI output hears no channel-1 LED notes/CCs; generated notes use channel 4 by default, clear of LED channels 1-3. Switch LED Out to Note+CC only when Plank-style note/CC traffic is safe. Clear respects that choice and holds every LED dark until an edit, trigger or transport start. The UI edits the same grid and triggers the same notes without hardware."
@@ -52383,6 +52488,10 @@
    "requires": [
     "Launchpad"
    ],
+   "fills": [
+    "KeysPart",
+    "LeadPart"
+   ],
    "state": {
     "parameters": {
      "default": "version=1\nmorph=0.000000\ndetune=7.000000\ninterval=12.000000\noctave=0.000000\nglide=0.000000\ndrive=0.320000\nnoise=0.050000\ncutoff=0.620000\nresonance=0.350000\nfilter_env=0.350000\nenv_level=0.800000\nenv_a..."
@@ -54809,6 +54918,9 @@
    "recommended_before": [
     "drumkit"
    ],
+   "fills": [
+    "DrumPart"
+   ],
    "conductor": {
     "channel_parameter": "conductor_ch"
    },
@@ -55983,6 +56095,10 @@
    ],
    "produces": [
     "Audio"
+   ],
+   "fills": [
+    "LeadPart",
+    "PadPart"
    ],
    "cautions": [
     "Synth mode ignores the audio input; Filter mode ignores MIDI. Drum levels on MIDI channel 10 have not been tuned by ear. Parameter changes in Filter modes crossfade over 20 ms."
@@ -58648,6 +58764,11 @@
    ],
    "produces": [
     "Audio"
+   ],
+   "fills": [
+    "BassPart",
+    "KeysPart",
+    "LeadPart"
    ],
    "parameters": [
     {
@@ -61479,6 +61600,9 @@
    ],
    "requires": [
     "HostTransport"
+   ],
+   "fills": [
+    "VocalPart"
    ],
    "cautions": [
     "Embeds an unauthenticated MCP server on 127.0.0.1:7230-7239 (tools: say, set_text, get_text, check_text, set_parameter, set_parameters, get_parameters, set_voice, get_status, get_port); started at first activation, disabled by DOWNSPOUT_SAM_MCP=0. Transport mode is silent while the host is stopped (use Speak to audition) and when the host gives no bar and beat position. Keys mode ignores the transport. SAM is vendored with no licence (abandonware); see plugins/sam/third_party/sam/SAM-LICENSE.md."
@@ -66795,6 +66919,9 @@
    "requires": [
     "HostTransport"
    ],
+   "fills": [
+    "MelodyPart"
+   ],
    "cautions": [
     "Coordinator mode depends on a separate localhost service."
    ],
@@ -69278,6 +69405,9 @@
    ],
    "produces": [
     "Audio"
+   ],
+   "fills": [
+    "DrumPart"
    ],
    "cautions": [
     "Any note triggers one monophonic hit. Velocity sets level; note-off is ignored. Note Map selects General MIDI snare notes 37 side stick, 38 selected engine, 40 electronic (default) or any note (selected engine)."
@@ -71852,6 +71982,9 @@
    "requires": [
     "HostTransport"
    ],
+   "fills": [
+    "MelodyPart"
+   ],
    "cautions": [
     "Silent while the transport is stopped. Expansions beyond 131072 symbols are not used; the deepest generation that fits plays instead."
    ],
@@ -72235,6 +72368,11 @@
    ],
    "produces": [
     "Audio"
+   ],
+   "fills": [
+    "BassPart",
+    "LeadPart",
+    "PadPart"
    ],
    "parameters": [
     {
@@ -73029,6 +73167,10 @@
    ],
    "recommended_after": [
     "melgen"
+   ],
+   "fills": [
+    "FxPart",
+    "MelodyPart"
    ],
    "cautions": [
     "Source selects the player: MIDI, Audio in (the keyboard is ignored) or Both. Audio mode needs the plugin on a track that carries audio into it; Voice Range should sit near the middle of the speaker's pitch. Eleven presets share one MIDI channel; select a preset via the Selected Preset master parameter before connecting multiple Syrinx instances."
@@ -77928,6 +78070,9 @@
    "produces": [
     "Audio"
    ],
+   "fills": [
+    "DrumPart"
+   ],
    "cautions": [
     "Note Map selects General MIDI kick notes 35 and 36 only (default; always at the Pitch parameter) or any note. With any note, on channel 10 the pitch is the Pitch parameter; on other channels the note sets the pitch. Velocity sets level; note-off is ignored. The Pitch parameter is not changed by notes."
    ],
@@ -79540,6 +79685,9 @@
    "produces": [
     "Audio"
    ],
+   "fills": [
+    "DrumPart"
+   ],
    "cautions": [
     "Velocity sets level. Note Map: General MIDI (default) plays only notes 42 closed, 44 pedal, 46 open, 49 crash, 51 ride, 52 china, 54 tambourine, 55 splash, 56 cowbell, 81 triangle (also 53, 57, 59); Selected plays the Instrument parameter from any note. A closed or pedal hat chokes an open hat."
    ],
@@ -79972,6 +80120,10 @@
    ],
    "recommended_after": [
     "drift"
+   ],
+   "fills": [
+    "FxPart",
+    "LeadPart"
    ],
    "cautions": [
     "Pitch follows the note proportionally, but the absolute pitch depends on the polygon (a square launched at 45 degrees is in tune, a dodecagon is about a fourth flat). The oscillator is not band-limited, so high notes alias. X Level and Y Level both at zero is silent."
@@ -81753,6 +81905,9 @@
     "MelodyMidi",
     "Midi"
    ],
+   "fills": [
+    "MelodyPart"
+   ],
    "state": {
     "tuney_state": {
      "default": "version=1\ntext=\nalphabet=ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz\nnote_names=ABCDEFGHIJKLMNOPQRSTUVWXYZ\nroot=C\nbegin=A\nend=G\nnotes=\nintervals=2,2,1,2,2,2,1\nscale_offset=0\nratios=\ntable=\nsp..."
@@ -83060,6 +83215,10 @@
    "produces": [
     "Audio"
    ],
+   "fills": [
+    "KeysPart",
+    "PadPart"
+   ],
    "parameters": [
     {
      "index": 0,
@@ -84250,6 +84409,10 @@
    "recommended_before": [
     "melgen"
    ],
+   "fills": [
+    "ArpPart",
+    "MelodyPart"
+   ],
    "cautions": [
     "Silent until the host transport plays. Route its MIDI output to an instrument, or to MelGen."
    ],
@@ -84662,6 +84825,9 @@
    ],
    "recommended_before": [
     "drumkit"
+   ],
+   "fills": [
+    "DrumPart"
    ],
    "conductor": {
     "channel_parameter": "conductor_ch"

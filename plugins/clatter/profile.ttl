@@ -12,6 +12,7 @@ dsp:clatter a trn:PluginProfile ;
     trn:vendor "danja" ;
     foaf:homepage <https://danja.github.io/downspout/plugins/clatter/> ;
     trn:role trn:Instrument ;
+    trn:fillsPart trn:DrumPart ;
     trn:accepts trn:Midi ;
     trn:produces trn:Audio ;
     trn:caution "General MIDI mode plays only notes 39, 41, 43, 45, 47, 48, 50, 58, 60-70, 73-77, 80, 82-87; other notes are ignored. Whistles (71, 72) and cuicas (78, 79) are not provided. Velocity sets level; note-off is ignored." ;
