@@ -241,7 +241,8 @@ A neural instrument you breed: eleven pretrained DDSP instruments (violin, flute
 synthesised from pitch and loudness by small recurrent networks. Choose a starter, then **Choose** among four bred variants per round (**Distance** sets how far they stray),
 **Back** to undo, **Save** a `.genie` preset. Playing is MIDI with an envelope into the network's loudness input, so soft notes change timbre; up to eight voices or mono legato with
 **Glide**. Use it for solo lines and pads with an acoustic, breathing quality; its sounds are only as tuned as the networks (abrupt legato jumps can dip on violin and flute).
-About 27 % of a core for eight voices. See `plugins/genie/docs/design.md`.
+About 27 % of a core for eight voices. In a host project or a Transmission render, a saved preset is the plugin's `sound` state: a Valis song loads one with
+`val:pluginSettingFile "sound=genie/lead.genie"` (Valis `docs/song-workflow.md`). See `plugins/genie/docs/design.md`.
 
 ### NAM (`nam.vst3`)
 
