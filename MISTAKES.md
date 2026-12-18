@@ -6,6 +6,11 @@ Format: what happened, root cause, prevention.
 
 ## Open
 
+## worms: Quantize and Scale never reached the notes (2026-12-18)
+- **What happened:** `generatePattern` quantised the Tonnetz pitch class to the scale and then built the note with `midiNoteForPos(pos, ...)`, which recomputes the raw pitch class. Quantize and Scale did nothing; found when Valis set a song's key and Worms still played G# in A minor.
+- **Root cause:** the tests checked the pitch-class helpers and that notes were in MIDI range, not that a quantised pattern's notes were in the scale.
+- **Prevention:** assert the emitted note, not the intermediate (CLAUDE.md, Tests): `testQuantizeKeepsNotesInScale` checks every note of quantised patterns in A minor and fails with the old line.
+
 ## ground, cadence: the host's scale list was an old ordering (2026-12-18)
 - **What happened:** the Scale values DPF gave hosts (`kScaleEnumValues`) were left from an earlier scale order, and too short (20 of 23 in Ground, 21 of 24 in Cadence). The panels and cores were right, so a host's generic UI or automation lane named the wrong scale (Ground's "Minor" was Major) and, in restricted mode, could not reach the last scales. Found when Valis matched scale labels in the catalog.
 - **Root cause:** two hand-kept copies of the names, one for the panel and one for the host; only the panel's was updated when scales were reordered and appended.

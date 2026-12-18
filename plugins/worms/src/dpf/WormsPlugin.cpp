@@ -2,6 +2,7 @@
 
 #include "worms_engine.hpp"
 #include "worms_params.hpp"
+#include "worms_scale_names.hpp"
 #include "worms_serialization.hpp"
 
 #include <algorithm>
@@ -9,6 +10,23 @@
 #include <cmath>
 
 START_NAMESPACE_DISTRHO
+
+namespace {
+
+// The Scale parameter's values for the host, from the names the panel shows. DPF frees the array.
+template <typename Name>
+void setScaleValues(Parameter& parameter, std::size_t count, Name name)
+{
+    auto* values = new ParameterEnumerationValue[count];
+    for (std::size_t i = 0; i < count; ++i)
+        values[i] = ParameterEnumerationValue(static_cast<float>(i), name(static_cast<int>(i)));
+    parameter.enumValues.count = static_cast<uint8_t>(count);
+    parameter.enumValues.restrictedMode = true;
+    parameter.enumValues.values = values;
+    parameter.enumValues.deleteLater = true;
+}
+
+}  // namespace
 
 namespace {
 
@@ -119,6 +137,8 @@ protected:
         param.ranges.min = s.minimum;
         param.ranges.max = s.maximum;
         param.ranges.def = s.defaultValue;
+        if (index == kParamScale)
+            setScaleValues(param, std::size(kScaleNames), [](int i) { return kScaleNames[i]; });
     }
 
     float getParameterValue(uint32_t index) const override

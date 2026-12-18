@@ -27,7 +27,11 @@
 
 ## Scale quantization
 
-- After computing Tonnetz pitch class, find nearest interval in selected scale
+- After computing Tonnetz pitch class, find nearest interval in selected scale (distance measured round the
+  octave, so 11 semitones above the root is next to the root); the note is built from that pitch class
+- Root places the octave and is the scale's tonic; it does not move the lattice, so with Quantize off the pitch
+  classes are the lattice's own
+- Until 2026-12-18 the quantised pitch class was computed and then dropped, so Quantize and Scale had no effect
 - Scale table matches BassGen/Melgen (23 scales, camelCase enum, append-only)
 
 ## Conductor CC mapping (same as BassGen)

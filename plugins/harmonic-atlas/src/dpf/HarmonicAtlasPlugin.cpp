@@ -1,12 +1,30 @@
 #include "DistrhoPlugin.hpp"
 #include "downspout/conductor_protocol.hpp"
 #include "harmonic_atlas_core.hpp"
+#include "harmonic_atlas_scale_names.hpp"
 
 #include <algorithm>
 #include <array>
 #include <cmath>
 
 START_NAMESPACE_DISTRHO
+
+namespace {
+
+// The Scale parameter's values for the host, from the names the panel shows. DPF frees the array.
+template <typename Name>
+void setScaleValues(Parameter& parameter, std::size_t count, Name name)
+{
+    auto* values = new ParameterEnumerationValue[count];
+    for (std::size_t i = 0; i < count; ++i)
+        values[i] = ParameterEnumerationValue(static_cast<float>(i), name(static_cast<int>(i)));
+    parameter.enumValues.count = static_cast<uint8_t>(count);
+    parameter.enumValues.restrictedMode = true;
+    parameter.enumValues.values = values;
+    parameter.enumValues.deleteLater = true;
+}
+
+}  // namespace
 
 namespace {
 using namespace downspout::harmonic_atlas;
@@ -51,6 +69,8 @@ protected:
         parameter.hints = spec.output ? kParameterIsOutput : kParameterIsAutomatable;
         if (spec.integer) parameter.hints |= kParameterIsInteger;
         parameter.ranges = {spec.defaultValue, spec.minimum, spec.maximum};
+        if (index == kScale)
+            setScaleValues(parameter, std::size(kScaleNames), [](int i) { return kScaleNames[i]; });
     }
     float getParameterValue(const std::uint32_t index) const override
     {

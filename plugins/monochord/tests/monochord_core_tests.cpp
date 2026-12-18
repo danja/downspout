@@ -2,6 +2,7 @@
 #include "monochord_params.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <complex>
 #include <cstdio>
@@ -502,13 +503,17 @@ static void testEveryControlMatters()
     MidiEvent b;
     b.frame = 3000; b.type = MidiEvent::Type::PitchBend; b.bend = 4096;
     ev.push_back(b);
+    // Drive and Feedback CCs arrive half way, so their numbers matter too.
+    ev.push_back(controller(1, 90, 6000));
+    ev.push_back(controller(2, 90, 6000));
+    ev.push_back(controller(3, 90, 6000));
     ev.push_back(noteOffEvent(55, 10000));
     const Render ref = render(base, ev, 20000);
     Parameters bowBase = base;
     bowBase.exciter = 1.0f;
     const Render bowRef = render(bowBase, ev, 20000);
     int dead = 0;
-    for (std::uint32_t i = 0; i < kParameterCount; ++i) {
+    for (std::uint32_t i = 0; i < kControlCount; ++i) {
         const ParameterSpec& s = kParameterSpecs[i];
         const bool bowOnly = i == kBowPressure;
         Parameters q = bowOnly ? bowBase : base;
@@ -544,6 +549,8 @@ static void testStabilityAndBounds()
             p.pickup = 0.5f * static_cast<float>((blk * 37) % 101) / 100.0f;
             p.releaseMs = 5.0f + static_cast<float>((blk * 41) % 500);
             p.master = 1.0f;
+            p.drive = static_cast<float>((blk * 43) % 101) / 100.0f;
+            p.feedback = static_cast<float>((blk * 47) % 101) / 100.0f;
             std::vector<MidiEvent> ev;
             for (int k = 0; k < 3; ++k) {
                 MidiEvent e;
@@ -594,8 +601,11 @@ static void testParameterTableMatchesCore()
 {
     const Parameters defaults;
     Parameters probe;
-    check("fourteen parameters", kParameterCount == 14);
-    for (std::uint32_t i = 0; i < kParameterCount; ++i) {
+    check("twenty controls and three outputs", kControlCount == 20 && kParameterCount == 23);
+    for (std::uint32_t i = kControlCount; i < kParameterCount; ++i)
+        check("the outputs come last and are marked", kParameterSpecs[i].output);
+    for (std::uint32_t i = 0; i < kControlCount; ++i) {
+        check("a control is not an output", !kParameterSpecs[i].output);
         const ParameterSpec& s = kParameterSpecs[i];
         check("table default equals the core default", field(defaults, i) == s.defaultValue);
         check("default is inside its range", s.defaultValue >= s.minimum && s.defaultValue <= s.maximum);
@@ -611,6 +621,330 @@ static void testParameterTableMatchesCore()
         for (std::uint32_t j = i + 1; j < kParameterCount; ++j)
             if (std::string(kParameterSpecs[i].symbol) == kParameterSpecs[j].symbol) unique = false;
     check("symbols are unique", unique);
+}
+
+// ── Drive, feedback and their CCs ──────────────────────────────────────────
+
+static void testDriveAndFeedbackDefaultsAreInert()
+{
+    const Parameters d;
+    check("Drive and Feedback default to 0", d.drive == 0.0f && d.feedback == 0.0f &&
+          kParameterSpecs[kDrive].defaultValue == 0.0f && kParameterSpecs[kFeedback].defaultValue == 0.0f);
+    // At the defaults the instrument is linear: half the velocity is half the output, sample for sample.
+    Parameters p;
+    p.velocity = 1.0f; p.pickup = 0.25f; p.bodyLevel = 0.5f;
+    const Render loud = render(p, noteOn(52, 126), 24000);
+    const Render soft = render(p, noteOn(52, 63), 24000);
+    double err = 0.0, peak = 0.0;
+    for (size_t i = 0; i < loud.l.size(); ++i) {
+        err = std::max(err, std::fabs(0.5 * loud.l[i] - soft.l[i]));
+        peak = std::max(peak, static_cast<double>(std::fabs(soft.l[i])));
+    }
+    check("with Drive and Feedback at 0 the output scales exactly with velocity", peak > 0.05 && err < 1e-5 * peak);
+    // And with Drive up it does not.
+    p.drive = 0.6f;
+    const Render loudD = render(p, noteOn(52, 126), 24000);
+    const Render softD = render(p, noteOn(52, 63), 24000);
+    err = 0.0;
+    for (size_t i = 0; i < loudD.l.size(); ++i) err = std::max(err, std::fabs(0.5 * loudD.l[i] - softD.l[i]));
+    check("... and with Drive it does not (it is a distortion)", err > 0.05 * peak);
+}
+
+static void testDriveAddsHarmonicsAndStaysBounded()
+{
+    // A dull string (heavy damping) so that what is above the fifth harmonic is mostly what the drive makes.
+    Parameters p = bare();
+    p.damping = 0.8f; p.decaySec = 6.0f; p.velocity = 1.0f;
+    const int note = 45;
+    const double f0 = noteHz(note);
+    auto upperShare = [&](const Render& r) {
+        const auto ps = powerSpectrum(r.l, 4000, 1 << 14);
+        double total = 0.0, upper = 0.0;
+        for (size_t i = 1; i < ps.size(); ++i) {
+            const double hz = static_cast<double>(i) * kSr / static_cast<double>(1 << 14);
+            total += ps[i];
+            if (hz > 5.5 * f0) upper += ps[i];
+        }
+        return upper / total;
+    };
+    const Render clean = render(p, noteOn(note, 100), 24000);
+    p.drive = 0.5f;
+    const Render half = render(p, noteOn(note, 100), 24000);
+    p.drive = 1.0f;
+    const Render full = render(p, noteOn(note, 100), 24000);
+    const double c = upperShare(clean), h = upperShare(half), f = upperShare(full);
+    std::printf("  energy above the fifth harmonic: clean %.2e, drive 0.5 %.2e, drive 1 %.2e\n", c, h, f);
+    check("Drive adds upper harmonics, more as it rises", h > 5.0 * c && f > 5.0 * h);
+    check("Drive keeps the pitch", std::fabs(1200.0 * std::log2(peakNear(full.l, 4000, 1 << 14, kSr, f0) / f0)) < 5.0);
+    double mx = 0.0;
+    for (float v : full.l) mx = std::max(mx, static_cast<double>(std::fabs(v)));
+    std::printf("  driven peak %.3f at Master 0.6\n", mx);
+    check("driven output stays within the master level (tanh, plus DC-blocker overshoot)", mx < 0.6 * 1.1);
+    // A quiet note is lifted towards a loud one: the drive compresses.
+    const Render quiet = render(p, noteOn(note, 12), 24000);
+    p.drive = 0.0f;
+    const Render quietClean = render(p, noteOn(note, 12), 24000);
+    check("Drive lifts a quiet note", rms(quiet.l, 2000, 12000) > 3.0 * rms(quietClean.l, 2000, 12000));
+}
+
+static void testFeedbackSustainsAHeldString()
+{
+    double lowest = 1e9, worstCents = 0.0, highest = 0.0;
+    for (int note : {40, 52, 64, 76, 88}) {
+        for (float drive : {0.0f, 1.0f}) {
+            Parameters p;
+            p.decaySec = 0.3f;
+            const double f0 = noteHz(note);
+            const Render plain = render(p, noteOn(note, 100), 48000 * 3);
+            p.drive = drive;
+            p.feedback = 1.0f;
+            p.feedbackDelayMs = 0.0f;   // no delay: the note itself sustains
+            const Render fb = render(p, noteOn(note, 100), 48000 * 3);
+            const double a = rms(plain.l, 48000 * 2, 48000 * 3), b = rms(fb.l, 48000 * 2, 48000 * 3);
+            double mx = 0.0;
+            for (float v : fb.l) mx = std::max(mx, static_cast<double>(std::fabs(v)));
+            const double f = peakNear(fb.l, 48000 * 2 - (1 << 14), 1 << 14, kSr, f0);
+            const double cents = 1200.0 * std::log2(f / f0);
+            char name[160];
+            std::snprintf(name, sizeof(name), "note %d, drive %.0f: Feedback 1 holds a 0.3 s string at 2-3 s (rms %.3f, without %.1e), in tune (%.1f cents), bounded (peak %.2f)",
+                          note, static_cast<double>(drive), b, a, cents, mx);
+            check(name, b > 0.02 && a < 1e-3 && std::fabs(cents) < 15.0 && mx < 1.0);
+            lowest = std::min(lowest, b);
+            worstCents = std::max(worstCents, std::fabs(cents));
+            highest = std::max(highest, mx);
+        }
+    }
+    std::printf("  Feedback 1 on a 0.3 s string, notes 40-88, drive 0 and 1: rms at 2-3 s at least %.3f, pitch within %.1f cents, peak at most %.2f\n",
+                lowest, worstCents, highest);
+    // Released, the string is let go: feedback reaches held strings only.
+    Parameters p;
+    p.decaySec = 0.3f; p.feedback = 1.0f; p.releaseMs = 50.0f; p.feedbackDelayMs = 0.0f;
+    const Render r = render(p, {noteOn(52, 100)[0], noteOffEvent(52, 48000)}, 48000 * 2);
+    check("a released string falls silent despite Feedback", rms(r.l, 48000 + 24000, 48000 * 2) < 1e-4 && activeVoices(r.state) == 0);
+    // A held chord under clean feedback settles near one string's level, not the sum of all of them.
+    {
+        Parameters c;
+        c.decaySec = 0.3f; c.feedback = 1.0f; c.feedbackDelayMs = 0.0f;
+        const Render one = render(c, noteOn(52, 100), 48000 * 3);
+        std::vector<MidiEvent> three;
+        for (int n : {40, 47, 52}) three.push_back(noteOn(n, 100)[0]);
+        const Render chord = render(c, three, 48000 * 3);
+        double p1 = 0.0, p3 = 0.0;
+        for (size_t i = 48000 * 2; i < one.l.size(); ++i) {
+            p1 = std::max(p1, static_cast<double>(std::fabs(one.l[i])));
+            p3 = std::max(p3, static_cast<double>(std::fabs(chord.l[i])));
+        }
+        std::printf("  clean Feedback 1, peak at 2-3 s: one string %.3f, three %.3f (Master 0.6)\n", p1, p3);
+        check("a held chord under clean Feedback stays within the Master level", p3 < 0.6 && p3 > 0.05);
+    }
+    // Eight held strings at full drive and feedback stay bounded.
+    p.drive = 1.0f; p.releaseMs = 250.0f; p.master = 1.0f;
+    std::vector<MidiEvent> chord;
+    for (int k = 0; k < 8; ++k) chord.push_back(noteOn(40 + 5 * k, 127, static_cast<std::uint32_t>(k * 50))[0]);
+    const Render all = render(p, chord, 48000 * 2);
+    double mx = 0.0;
+    bool finite = true;
+    for (float v : all.l) { mx = std::max(mx, static_cast<double>(std::fabs(v))); finite = finite && std::isfinite(v); }
+    std::printf("  eight strings, full Drive and Feedback: peak %.3f at Master 1\n", mx);
+    check("eight strings at full Drive and Feedback stay finite and within the master level", finite && mx < 1.1);
+}
+
+// Goertzel amplitude of one frequency over a Hann window.
+static double toneAmplitude(const std::vector<float>& x, size_t from, size_t n, float sr, double hz)
+{
+    const double w = 2.0 * M_PI * hz / sr, c = 2.0 * std::cos(w);
+    double s1 = 0.0, s2 = 0.0;
+    for (size_t i = 0; i < n; ++i) {
+        const double win = 0.5 - 0.5 * std::cos(2.0 * M_PI * static_cast<double>(i) / static_cast<double>(n));
+        const double s = static_cast<double>(x[from + i]) * win + c * s1 - s2;
+        s2 = s1;
+        s1 = s;
+    }
+    return std::sqrt(std::max(0.0, s1 * s1 + s2 * s2 - c * s1 * s2)) * 4.0 / static_cast<double>(n);
+}
+
+static void testFeedbackDelayPicksTheHarmonic()
+{
+    // The amp's sound reaches the string late. A harmonic sings when it comes back in phase (h x f0 x delay near a whole number
+    // of cycles); the others, the fundamental among them, are pushed down. So the delay, like the distance from a guitar to its
+    // amp, decides whether the note holds or jumps to a harmonic.
+    int inPhase = 0, cases = 0, jumps = 0, predicted = 0;
+    std::vector<int> seen;
+    for (int note : {40, 52, 64}) {
+        const double f0 = noteHz(note);
+        for (float ms : {2.0f, 3.0f, 4.0f, 6.0f, 8.0f, 16.0f}) {
+            Parameters p = bare();
+            p.decaySec = 3.0f; p.drive = 0.6f; p.feedback = 0.7f; p.feedbackDelayMs = ms; p.velocity = 0.7f;
+            // A held note can bloom on one harmonic and creep up to another seconds later (note 52 at 2 ms: the octave at 0.5 s,
+            // then the fifth harmonic from about 3.5 s), so the winner is judged at 5 s.
+            const Render r = render(p, noteOn(note, 100), 48000 * 6);
+            int best = 1;
+            double top = 0.0;
+            std::array<double, 9> a {};
+            for (int h = 1; h <= 8; ++h) {
+                a[static_cast<size_t>(h)] = toneAmplitude(r.l, 48000 * 5, 1 << 15, kSr, h * f0);
+                if (a[static_cast<size_t>(h)] > top) { top = a[static_cast<size_t>(h)]; best = h; }
+            }
+            // The round trip in cycles of the winning harmonic: the delay, one sample, and the phase delay of the amp's 600 Hz
+            // two-pole low-pass (RBJ, Q 0.707), computed here from its formula. It must be within a fifth of a whole number.
+            // A harmonic gains while it comes back less than a quarter cycle out (it is pushed, not damped); the push is the path's
+            // gain times the cosine of that phase, and the largest push should usually win.
+            const auto roundTrip = [&](int h, double& gain) {
+                const double hz = h * f0;
+                const double w0 = 2.0 * M_PI * 600.0 / kSr, alpha = std::sin(w0) / (2.0 * 0.7071), cw = std::cos(w0);
+                const std::complex<double> z1 = std::polar(1.0, -2.0 * M_PI * hz / kSr);
+                const std::complex<double> lp = ((1.0 - cw) * 0.5 * (1.0 + 2.0 * z1 + z1 * z1)) / ((1.0 + alpha) - 2.0 * cw * z1 + (1.0 - alpha) * z1 * z1);
+                gain = std::abs(lp);
+                return hz * (ms * 0.001 + 1.0 / kSr) - std::arg(lp) / (2.0 * M_PI);   // cycles
+            };
+            double g = 0.0;
+            const double cycles = roundTrip(best, g);
+            const double off = std::fabs(cycles - std::round(cycles));
+            int strongest = 1;
+            double push = -1e9;
+            for (int h = 1; h <= 8; ++h) {
+                double gh = 0.0;
+                const double c = roundTrip(h, gh);
+                const double ph = gh * std::cos(2.0 * M_PI * c);
+                if (ph > push) { push = ph; strongest = h; }
+            }
+            if (strongest == best) ++predicted;
+            ++cases;
+            if (off < 0.25) ++inPhase;
+            if (best > 1) ++jumps;
+            if (std::find(seen.begin(), seen.end(), best) == seen.end()) seen.push_back(best);
+            // The winner holds: harmonics outside its own series (its multiples are the drive's distortion) are at least 12 dB down.
+            double others = 0.0;
+            for (int h = 1; h <= 8; ++h) if (h % best != 0) others = std::max(others, a[static_cast<size_t>(h)]);
+            char name[128];
+            std::snprintf(name, sizeof(name), "note %d, delay %.0f ms: harmonic %d sings (%.2f cycles round trip), the next mode %.1f dB down (at least 6)",
+                          note, static_cast<double>(ms), best, cycles, 20.0 * std::log10(top / std::max(others, 1e-9)));
+            check(name, top > 0.1 && others < top * 0.5);
+        }
+    }
+    std::printf("  feedback delay: %d of %d winners came back within a quarter cycle, %d had the largest push; %d jumped to a harmonic; %zu different harmonics\n",
+                inPhase, cases, predicted, jumps, seen.size());
+    check("the harmonic that wins is pushed, not damped", inPhase == cases);
+    check("... and usually the one pushed hardest", predicted * 3 >= cases * 2);
+    check("the delay chooses among several harmonics", seen.size() >= 3 && jumps >= cases / 2);
+
+    // Bloom: at 3 ms note 52's second harmonic takes over, swelling as the pluck's fundamental dies.
+    Parameters p = bare();
+    p.decaySec = 3.0f; p.drive = 0.6f; p.feedback = 0.55f; p.feedbackDelayMs = 3.0f; p.velocity = 0.7f;
+    const Render r = render(p, noteOn(52, 100), 48000 * 3);
+    const double f0 = noteHz(52);
+    const double h2Early = toneAmplitude(r.l, 0, 4096, kSr, 2.0 * f0), h2Late = toneAmplitude(r.l, 48000 * 2, 1 << 15, kSr, 2.0 * f0);
+    const double h1Early = toneAmplitude(r.l, 0, 4096, kSr, f0), h1Late = toneAmplitude(r.l, 48000 * 2, 1 << 15, kSr, f0);
+    size_t half = 0;
+    for (size_t t = 0; t + 4096 < r.l.size(); t += 2400)
+        if (toneAmplitude(r.l, t, 4096, kSr, 2.0 * f0) > 0.5 * h2Late) { half = t; break; }
+    std::printf("  bloom (note 52, 3 ms, Feedback 0.55): octave %.3f -> %.3f, reaching half at %.2f s; fundamental %.3f -> %.4f\n",
+                h2Early, h2Late, static_cast<double>(half) / kSr, h1Early, h1Late);
+    check("the octave swells in over a few tenths of a second", h2Late > 4.0 * h2Early && half > 4800);
+    check("... while the fundamental dies", h1Late < 0.1 * h1Early);
+
+    // Moving the delay knocks the ringing harmonic out of phase; another grows back instead of the held string falling silent.
+    // (Before the amp's low-pass, a held note screeched on its 11th or 12th harmonic, which a moving delay then starved.) Each delay is held for 3 s, then the level is read in its last second.
+    {
+        Parameters m = bare();
+        m.decaySec = 3.0f; m.drive = 0.65f; m.feedback = 0.55f; m.velocity = 0.7f; m.stiffness = 0.3f; m.pickup = 0.12f;
+        EngineState st;
+        std::vector<float> l(256), rr(256);
+        const MidiEvent on = noteOn(45, 110)[0];
+        double worst = 1e9, worstHigh = 0.0;
+        bool first = true;
+        for (float ms : {4.0f, 7.0f, 3.0f, 13.0f, 5.5f, 0.0f, 18.0f}) {
+            m.feedbackDelayMs = ms;
+            double sum = 0.0;
+            size_t count = 0;
+            std::vector<float> last;
+            for (int blk = 0; blk < 48000 * 3 / 256; ++blk) {
+                processBlock(st, m, kSr, 256, first ? &on : nullptr, first ? 1u : 0u, l.data(), rr.data());
+                first = false;
+                if (blk >= 48000 * 2 / 256) for (float v : l) { sum += static_cast<double>(v) * v; ++count; last.push_back(v); }
+            }
+            worst = std::min(worst, std::sqrt(sum / static_cast<double>(count)));
+            // No screech: the amp's roll-off keeps the feedback on the low harmonics.
+            const auto ps = powerSpectrum(last, 0, 1 << 15);
+            double total = 0.0, high = 0.0;
+            for (size_t i = 1; i < ps.size(); ++i) {
+                total += ps[i];
+                if (static_cast<double>(i) * kSr / static_cast<double>(1 << 15) > 1000.0) high += ps[i];
+            }
+            worstHigh = std::max(worstHigh, high / total);
+        }
+        std::printf("  a held A through seven delays, 3 s each: the quietest last second has rms %.3f; at most %.0f %% of the energy above 1 kHz\n", worst, 100.0 * worstHigh);
+        check("feedback settles below 1 kHz, not on a screeching high harmonic", worstHigh < 0.3);
+        check("after each delay change the held string feeds back again", worst > 0.1 && activeVoices(st) == 1);
+
+        // A fast sweep (0 to 20 ms and back in 2 s, a Doppler shift that keeps every harmonic turning out of phase) can starve the
+        // string; once the delay stops, feedback must grow back.
+        double minDuring = 1e9;
+        for (int blk = 0; blk < 48000 * 8 / 256; ++blk) {
+            const double t = blk * 256.0 / kSr;
+            m.feedbackDelayMs = t < 6.0 ? static_cast<float>(10.0 - 10.0 * std::cos(2.0 * M_PI * t / 2.0)) : 7.0f;
+            processBlock(st, m, kSr, 256, nullptr, 0, l.data(), rr.data());
+            if (t > 3.0 && t < 6.0) { double e = 0.0; for (float v : l) e += static_cast<double>(v) * v; minDuring = std::min(minDuring, std::sqrt(e / 256.0)); }
+        }
+        double tail = 0.0;
+        for (int blk = 0; blk < 48000 / 256; ++blk) {
+            processBlock(st, m, kSr, 256, nullptr, 0, l.data(), rr.data());
+            for (float v : l) tail += static_cast<double>(v) * v;
+        }
+        tail = std::sqrt(tail / (48000.0 / 256.0 * 256.0));
+        std::printf("  a fast delay sweep: quietest block %.2e during it; rms %.3f two seconds after it stops\n", minDuring, tail);
+        check("after a fast delay sweep the held string feeds back again", tail > 0.1 && activeVoices(st) == 1);
+    }
+    // Feedback delay is ignored with Feedback at 0.
+    Parameters q = bare();
+    const Render a = render(q, noteOn(52, 100), 24000);
+    q.feedbackDelayMs = 11.0f;
+    const Render b = render(q, noteOn(52, 100), 24000);
+    bool same = true;
+    for (size_t i = 0; i < a.l.size(); ++i) same = same && a.l[i] == b.l[i];
+    check("Feedback delay does nothing without Feedback", same);
+}
+
+static void testDriveAndFeedbackFollowTheirCcs()
+{
+    Parameters p;
+    p.decaySec = 0.3f;
+    p.feedbackDelayMs = 0.0f;
+    // CC 2 (Drift's lane 2 by default) at 127 sets Feedback to 1: the string is held.
+    const Render byCc = render(p, {noteOn(52, 100)[0], controller(2, 127, 0)}, 48000 * 3);
+    check("Feedback CC 127 holds the string like Feedback 1", rms(byCc.l, 48000 * 2, 48000 * 3) > 0.1);
+    check("the value in use is reported", byCc.state.feedbackLive == 1.0f && byCc.state.driveLive == 0.0f);
+    // CC 1 sets Drive.
+    const Render d = render(p, {noteOn(52, 100)[0], controller(1, 64, 0)}, 2048);
+    check("Drive CC 64 sets Drive to 64/127", std::fabs(d.state.driveLive - 64.0f / 127.0f) < 1e-6f);
+    // The numbers are settable, and 0 turns a CC off.
+    Parameters q = p;
+    q.feedbackCc = 0.0f;
+    const Render off = render(q, {noteOn(52, 100)[0], controller(2, 127, 0)}, 48000 * 3);
+    check("Feedback CC 0 ignores CC 2", rms(off.l, 48000 * 2, 48000 * 3) < 1e-3 && off.state.feedbackLive == 0.0f);
+    q.feedbackCc = 74.0f;
+    const Render moved = render(q, {noteOn(52, 100)[0], controller(74, 127, 0)}, 48000 * 3);
+    check("Feedback CC 74 follows CC 74", rms(moved.l, 48000 * 2, 48000 * 3) > 0.1);
+    // A CC holds until the control moves; CC 121 hands it back too.
+    EngineState st;
+    std::vector<float> l(256), r(256);
+    const MidiEvent cc = controller(1, 127, 0);
+    processBlock(st, p, kSr, 256, &cc, 1, l.data(), r.data());
+    processBlock(st, p, kSr, 256, nullptr, 0, l.data(), r.data());
+    check("the CC value holds while the control stays put", st.driveLive == 1.0f);
+    Parameters moved2 = p;
+    moved2.drive = 0.25f;
+    processBlock(st, moved2, kSr, 256, nullptr, 0, l.data(), r.data());
+    check("moving the control takes Drive back", st.driveLive == 0.25f);
+    processBlock(st, moved2, kSr, 256, &cc, 1, l.data(), r.data());
+    const MidiEvent resetAll = controller(121, 0, 0);
+    processBlock(st, moved2, kSr, 256, &resetAll, 1, l.data(), r.data());
+    check("CC 121 (reset all controllers) takes Drive back", st.driveLive == 0.25f);
+    const MidiEvent delayCc = controller(3, 127, 0);
+    processBlock(st, moved2, kSr, 256, &delayCc, 1, l.data(), r.data());
+    check("Feedback delay CC 127 sets 20 ms", st.delayLive == 20.0f);
+    resetState(st);
+    check("reset forgets the CC values", st.driveCcValue < 0.0f && st.feedbackCcValue < 0.0f && st.delayCcValue < 0.0f);
 }
 
 // ── Per-channel notes and bend (Retune sends one note per channel, each with its own bend) ──
@@ -664,6 +998,11 @@ int main()
     testDenormalsAndReset();
     testParameterTableMatchesCore();
     testBendAndNoteOffArePerChannel();
+    testDriveAndFeedbackDefaultsAreInert();
+    testDriveAddsHarmonicsAndStaysBounded();
+    testFeedbackSustainsAHeldString();
+    testFeedbackDelayPicksTheHarmonic();
+    testDriveAndFeedbackFollowTheirCcs();
     std::printf("monochord_core_tests: %d passed, %d failed\n", gPassed, gFailed);
     return gFailed == 0 ? 0 : 1;
 }

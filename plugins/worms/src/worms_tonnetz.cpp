@@ -32,12 +32,16 @@ int quantizePitchClass(int pc, int rootPc, const int* intervals, int count)
 {
     if (count <= 0)
         return pc;
-    // Relative pitch class from root
+    // Relative pitch class from root; distance is measured round the octave, so 11 is next to 0.
     const int rel = (pc - rootPc + 12) % 12;
+    const auto around = [rel](int interval) {
+        const int d = std::abs(rel - interval);
+        return std::min(d, 12 - d);
+    };
     int bestInterval = intervals[0];
-    int bestDistance = std::abs(rel - intervals[0]);
+    int bestDistance = around(intervals[0]);
     for (int i = 1; i < count; ++i) {
-        const int d = std::abs(rel - intervals[i]);
+        const int d = around(intervals[i]);
         if (d < bestDistance) {
             bestDistance = d;
             bestInterval = intervals[i];

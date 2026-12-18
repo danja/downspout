@@ -21,6 +21,7 @@ constexpr kit::Accent kStringAccent {198, 132, 58};   // amber
 constexpr kit::Accent kExciterAccent {198, 120, 64};  // copper
 constexpr kit::Accent kLoopAccent {92, 140, 156};     // cold steel
 constexpr kit::Accent kBodyAccent {120, 132, 96};     // sage
+constexpr kit::Accent kAmpAccent {176, 84, 72};       // valve red
 constexpr std::array<const char*, 3> kExciterNames = {"Pluck", "Bow", "Hammer"};
 constexpr double kPi = 3.14159265358979323846;
 constexpr int kHarmonics = 20;
@@ -57,6 +58,8 @@ public:
             const std::pair<std::uint32_t, float> values[] = {
                 {core::kExciter, 0}, {core::kPosition, 0.18f}, {core::kHardness, 0.75f}, {core::kDecay, 4.0f},
                 {core::kDamping, 0.35f}, {core::kStiffness, 0.6f}, {core::kBodyLevel, 0.4f}, {core::kPickup, 0.28f},
+                {core::kDrive, 0.3f}, {core::kDriveLive, 0.3f}, {core::kFeedback, 0.2f}, {core::kFeedbackLive, 0.65f},
+                {core::kFeedbackDelay, 4.0f}, {core::kFeedbackDelayLive, 4.0f},
             };
             for (const auto& [id, v] : values) setValue(id, v);
         }
@@ -85,13 +88,14 @@ protected:
         drawExciterPanel({24.0f, 334.0f, third, 280.0f});
         drawLoopPanel({24.0f + third + gap, 334.0f, third, 280.0f});
         drawBodyPanel({24.0f + 2.0f * (third + gap), 334.0f, third, 280.0f});
+        drawAmpPanel({24.0f, 626.0f, full, 200.0f});
     }
 
 private:
     [[nodiscard]] core::Parameters currentParameters() const
     {
         core::Parameters p;
-        for (std::uint32_t i = 0; i < core::kParameterCount; ++i) core::field(p, i) = value(i);
+        for (std::uint32_t i = 0; i < core::kControlCount; ++i) core::field(p, i) = value(i);
         return p;
     }
 
@@ -252,6 +256,47 @@ private:
         slider(core::kBendRange, "Bend range", {b.x + pad, y, half, 34.0f}, kBodyAccent);
     }
 
+    // Drive and Feedback: the control, plus a mark at the value in use when a MIDI CC has set it.
+    void ampSlider(const std::uint32_t id, const std::uint32_t live, const char* name, const Rect r)
+    {
+        const float control = value(id), inUse = value(live);
+        const auto& spec = core::kParameterSpecs[id];
+        const bool byCc = std::fabs(inUse - control) > 0.001f * (spec.maximum - spec.minimum);
+        const bool ms = id == core::kFeedbackDelay;
+        char shown[48];
+        if (byCc)
+            std::snprintf(shown, sizeof(shown), ms ? "%.1f, CC %.1f ms" : "%.2f, CC %.2f", static_cast<double>(control), static_cast<double>(inUse));
+        else if (ms)
+            std::snprintf(shown, sizeof(shown), "%.1f ms (%.1f m)", static_cast<double>(control), static_cast<double>(control) * 0.343);
+        else
+            std::snprintf(shown, sizeof(shown), "%.2f", static_cast<double>(control));
+        drawSlider(id, name, shown, r, kAmpAccent);
+        if (byCc) {
+            const float x = r.x + std::clamp((inUse - spec.minimum) / (spec.maximum - spec.minimum), 0.0f, 1.0f) * r.w;
+            beginPath();
+            fc(theme().textPrimary);
+            roundedRect(x - 2.0f, r.y + 13.0f, 4.0f, 18.0f, 1.5f);
+            fill();
+        }
+    }
+
+    void drawAmpPanel(const Rect b)
+    {
+        drawPanel(b, "AMP", kAmpAccent, "each follows its MIDI CC until the control moves");
+        const float pad = 14.0f, gap = 18.0f;
+        const float w = (b.w - 2.0f * pad - 2.0f * gap) / 3.0f;
+        float y = b.y + 52.0f;
+        ampSlider(core::kDrive, core::kDriveLive, "Drive", {b.x + pad, y, w, 34.0f});
+        ampSlider(core::kFeedback, core::kFeedbackLive, "Feedback", {b.x + pad + (w + gap), y, w, 34.0f});
+        ampSlider(core::kFeedbackDelay, core::kFeedbackDelayLive, "Delay (amp distance)", {b.x + pad + 2.0f * (w + gap), y, w, 34.0f});
+        y += 52.0f;
+        slider(core::kDriveCc, "Drive CC", {b.x + pad, y, w, 34.0f}, kAmpAccent);
+        slider(core::kFeedbackCc, "Feedback CC", {b.x + pad + (w + gap), y, w, 34.0f}, kAmpAccent);
+        slider(core::kFeedbackDelayCc, "Delay CC", {b.x + pad + 2.0f * (w + gap), y, w, 34.0f}, kAmpAccent);
+        label(b.x + pad, y + 46.0f, "Drive soft-clips the strings together. Feedback sends the amp back into every held string: it swells in as the pluck dies,", true, 11.0f);
+        label(b.x + pad, y + 62.0f, "on whichever harmonic the Delay brings back in phase (0 ms holds the note itself). Drift's lanes 1-3 send CC 1-3.", true, 11.0f);
+    }
+
     [[nodiscard]] std::string format(const std::uint32_t id) const
     {
         char buffer[32];
@@ -260,6 +305,12 @@ private:
         case core::kDecay:     std::snprintf(buffer, sizeof(buffer), "%.2f s", static_cast<double>(v)); break;
         case core::kRelease:   std::snprintf(buffer, sizeof(buffer), v >= 1000.0f ? "%.2f s" : "%.0f ms", v >= 1000.0f ? static_cast<double>(v) / 1000.0 : static_cast<double>(v)); break;
         case core::kBendRange: std::snprintf(buffer, sizeof(buffer), "%.0f st", static_cast<double>(v)); break;
+        case core::kDriveCc:
+        case core::kFeedbackCc:
+        case core::kFeedbackDelayCc:
+            if (v < 0.5f) return "none";
+            std::snprintf(buffer, sizeof(buffer), "CC %.0f", static_cast<double>(v));
+            break;
         case core::kPickup:
             if (v <= 0.001f) return "off";
             std::snprintf(buffer, sizeof(buffer), "%.2f", static_cast<double>(v));

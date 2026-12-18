@@ -133,7 +133,9 @@ void generatePattern(PatternState& pattern,
         if (controls.quantize && scaleDef.count > 0) {
             pc = quantizePitchClass(pc, controls.root, scaleDef.intervals, scaleDef.count);
         }
-        const int note = midiNoteForPos(pos, controls.root, controls.reg);
+        // The note is built from pc, so Quantize and Scale reach the output (midiNoteForPos would use the raw
+        // Tonnetz pitch class). Unquantised, this is the note midiNoteForPos gives.
+        const int note = std::clamp(controls.root + (controls.reg + 2) * 12 + (pc - controls.root + 12) % 12, 0, 127);
         const int vel  = std::clamp(static_cast<int>(controls.velocity * 127.0f), 1, 127);
 
         NoteEvent& event    = pattern.events[eventCount++];

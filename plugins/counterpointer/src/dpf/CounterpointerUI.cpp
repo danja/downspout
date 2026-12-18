@@ -3,6 +3,7 @@
 #include "downspout/request_counter.hpp"
 
 #include "counterpointer_core_types.hpp"
+#include "counterpointer_scale_names.hpp"
 
 #include <algorithm>
 #include <array>
@@ -106,17 +107,7 @@ constexpr const char* kNoteNames[] = {
     "F#", "G", "G#", "A", "A#", "B"
 };
 
-constexpr const char* kScaleNames[] = {
-    "Chrom", "Major", "Ionian #5", "Nat Min", "Harm Min", "Mel Min",
-    "Dorian", "Phrygian", "Lydian", "Mixolyd", "Locrian", "Phryg Dom",
-    "Neo Maj", "Neo Min",
-    "Pent Maj", "Pent Min", "Blues",
-    "Whole", "Altered", "H-W Dim", "W-H Dim",
-    "Bebop Dom", "Bebop Maj", "Bebop Min"
-};
-
-static_assert((sizeof(kScaleNames) / sizeof(kScaleNames[0])) == downspout::counterpointer::SCALE_COUNT,
-              "Counterpointer UI scale list must match the core scale enum");
+using downspout::counterpointer::kScaleNames;
 
 constexpr const char* kGranularityNames[] = {
     "Beat", "Half Bar", "Bar"

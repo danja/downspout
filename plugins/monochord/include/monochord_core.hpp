@@ -11,6 +11,8 @@ namespace downspout::monochord {
 
 inline constexpr int kVoices = 8;
 inline constexpr int kDelaySize = 16384;      // fits 20 Hz up to 192 kHz
+inline constexpr int kFeedbackDelaySize = 8192;   // over 20 ms at 192 kHz
+inline constexpr float kMaxFeedbackDelayMs = 20.0f;
 
 enum class Exciter : int { Pluck = 0, Bow, Hammer };
 
@@ -29,6 +31,12 @@ struct Parameters {
     float master      = 0.6f;   // 0..1
     float velocity    = 0.7f;   // 0..1 (0 = every note at full level)
     float bendRange   = 2.0f;   // 0..24 semitones
+    float drive       = 0.0f;   // 0..1: soft clipping of the summed strings, up to 36 dB into tanh; 0 = clean
+    float feedback    = 0.0f;   // 0..1: the driven output fed back into every held string, as an amp feeds a guitar
+    float driveCc     = 1.0f;   // 0..127: the MIDI CC that sets Drive (0 = none); Drift's lane 1 sends CC 1
+    float feedbackCc  = 2.0f;   // 0..127: the MIDI CC that sets Feedback (0 = none); Drift's lane 2 sends CC 2
+    float feedbackDelayMs = 4.0f;   // 0..20 ms: the sound's trip from the amp to the string (about 2.9 ms a metre); 0 = none
+    float feedbackDelayCc = 3.0f;   // 0..127: the MIDI CC that sets Feedback delay (0 = none); Drift's lane 3 sends CC 3
 };
 
 [[nodiscard]] Parameters clampParameters(const Parameters& p) noexcept;
@@ -57,6 +65,9 @@ struct LoopTuning {
 struct Biquad {
     double b0 = 0.0, b1 = 0.0, b2 = 0.0, a1 = 0.0, a2 = 0.0, z1 = 0.0, z2 = 0.0;
 };
+
+// The amp, cabinet and air between them and the string roll the feedback off above this (a two-pole Butterworth low-pass).
+inline constexpr double kFeedbackCutoffHz = 600.0;
 
 struct Voice {
     bool active = false;
@@ -89,6 +100,18 @@ struct EngineState {
     float masterSmooth = 0.6f;
     double dcX = 0.0, dcY = 0.0;
     bool primed = false;
+    // Drive and Feedback: a CC sets the value (0-127 over 0-1) until the control itself moves again. -1 = no CC.
+    float driveCcValue = -1.0f, feedbackCcValue = -1.0f, delayCcValue = -1.0f;
+    float lastDrive = 0.0f, lastFeedback = 0.0f, lastDelay = 0.0f;   // the controls at the previous block, to see them move
+    float driveLive = 0.0f, feedbackLive = 0.0f, delayLive = 0.0f;   // the values in use (the panel shows them)
+    double delaySmooth = 0.0;                      // feedback delay in samples, glided (moving it bends the feedback, as moving towards an amp does)
+    std::array<float, kFeedbackDelaySize> feedbackLine {};
+    Biquad feedbackTone {};                        // the low-pass above (memory; coefficients are set per block)
+    int feedbackWrite = 0;
+    float driveSmooth = 0.0f, feedbackSmooth = 0.0f;
+    double feedbackSignal = 0.0;                   // last sample of the driven pickup signal, fed back into the strings
+    double fbDcX = 0.0, fbDcY = 0.0;               // its DC blocker
+    double feedbackPeak = 0.0;                     // peak follower of the strings summed at the pickup (string units)
 };
 
 [[nodiscard]] int activeVoices(const EngineState& state) noexcept;

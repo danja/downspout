@@ -180,6 +180,31 @@ void testPatternNotesInRange()
     }
 }
 
+// Quantize and Scale reach the notes: every note is in the scale on the root, for several rules and seeds.
+void testQuantizeKeepsNotesInScale()
+{
+    const bool aMinor[12] = {true, false, true, false, true, true, false, true, false, true, false, true};  // A B C D E F G
+    for (int s = 0; s < 8; ++s) {
+        Controls c;
+        c.root     = 9;                                  // A
+        c.scale    = static_cast<int>(ScaleId::minor);
+        c.quantize = true;
+        c.density  = 1.0f;
+        c.seed     = static_cast<float>(s) / 8.0f;
+        randomizeRules(c.rule, static_cast<std::uint64_t>(s + 1), s);
+        PatternState p;
+        downspout::Meter m {};
+        generatePattern(p, c, m);
+        assert(p.eventCount > 0);
+        for (int i = 0; i < p.eventCount; ++i)
+            assert(aMinor[p.events[i].note % 12]);
+    }
+    // Round the octave: B (11 above C) is one semitone from C, not eleven.
+    const int pentMinor[] = {0, 3, 5, 7, 10};
+    assert(quantizePitchClass(11, 0, pentMinor, 5) == 0);
+    assert(quantizePitchClass(1, 0, pentMinor, 5) == 0);
+}
+
 // ── Scale ordinal stability ──────────────────────────────────────────────────
 
 void testScaleOrdinalStability()
@@ -272,6 +297,7 @@ int main()
     testPatternLength();
     testPatternRests();
     testPatternNotesInRange();
+    testQuantizeKeepsNotesInScale();
     testScaleOrdinalStability();
     testControlsRoundTrip();
     testPatternRoundTrip();

@@ -1,6 +1,7 @@
 #include "generative_panel_ui.hpp"
 #include "downspout/look_and_feel.hpp"
 #include "harmonic_atlas_core.hpp"
+#include "harmonic_atlas_scale_names.hpp"
 
 #include <algorithm>
 #include <chrono>
@@ -10,15 +11,8 @@ START_NAMESPACE_DISTRHO
 
 namespace laf = downspout::laf;
 
-static constexpr const char* kScaleNames[] {
-    "Major", "Ionian #5", "Minor", "Harm Minor", "Mel Minor",
-    "Dorian", "Phrygian", "Lydian", "Mixolydian", "Locrian",
-    "Phryg Dom", "Neo Major", "Neo Minor",
-    "Pent Major", "Pent Minor", "Blues",
-    "Whole Tone", "Altered", "Half-Whole Dim",
-    "Whole-Half Dim", "Bebop Dom", "Bebop Major", "Bebop Minor"
-};
-static constexpr int kScaleCount = 23;
+using downspout::harmonic_atlas::kScaleNames;
+static constexpr int kScaleCount = static_cast<int>(std::size(kScaleNames));
 
 class HarmonicAtlasUI : public GenerativePanelUI {
 public:

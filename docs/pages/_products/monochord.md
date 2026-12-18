@@ -8,7 +8,7 @@ group: synths
 role: Waveguide string
 screenshot: /assets/plugins/monochord.png
 capabilities: [MIDI input, audio output]
-summary: An eight-voice waveguide string that can be plucked, bowed or struck, with a loop tuned from its own phase delay, damping, stiffness, a pickup comb and a small body.
+summary: An eight-voice waveguide string that can be plucked, bowed or struck, with a loop tuned from its own phase delay, damping, stiffness, a pickup comb, a small body, and drive and electric-guitar feedback that MIDI CCs can set.
 ---
 
 ## Opinion
@@ -45,6 +45,22 @@ A string plucked a fifth of the way along has no fifth harmonic, and the bar cha
 | Pickup | 0-0.5 (0 = off) | off |
 | Release | 5-2000 ms | 250 ms |
 | Master, Velocity, Bend range | | 0.6, 0.7, 2 st |
+| Drive, Feedback | 0-1 | 0, 0 |
+| Feedback delay | 0-20 ms | 4 ms |
+| Drive CC, Feedback CC, Feedback delay CC | 0-127 (0 = none) | 1, 2, 3 |
+
+### Drive and feedback
+
+**Drive** soft-clips the strings together, as an overdriven amp would; at 0 the sound is exactly clean. **Feedback** behaves like an electric guitar held in front of its amp:
+the sound reaches every string that is still held after **Feedback delay** (the distance from the amp, about 2.9 ms a metre), and the harmonic that arrives in step with
+the string swells in as the pluck dies away, often an octave or a twelfth above the note, while the others fade. Change the delay and a held note jumps to another harmonic;
+leave it and a note may creep up to a higher one after a few seconds. Low settings of Feedback bloom slowly (about a second with some drive), the top screams at once. At a
+delay of 0 the note itself is held, like an infinite-sustain pickup. It settles at about the level of a fresh pluck (a chord at about the level of one string); let go of the key and the
+damper ends it as usual.
+
+A MIDI CC can set each one: CC 1 for Drive, CC 2 for Feedback and CC 3 for the delay by default, which are the CCs the first three lanes of **Drift** send. Drift's
+sample-and-hold mode on the delay steps a held note from harmonic to harmonic in time with the song. A CC value holds until you move the control again (or CC 121, reset all
+controllers, arrives); the panel marks the value in use on the slider.
 
 ### Decay, damping and stiffness
 
@@ -55,10 +71,10 @@ a piano bass string, without changing the fundamental: on a low note, partial 6 
 ### Playing it
 
 MIDI notes with velocity (**Velocity** sets how much it matters), pitch bend over **Bend range** (the loop is retuned as you bend), the sustain pedal (CC 64; without it, a released
-string is damped over **Release**) and CC 120 and 123. Eight voices; a ninth note steals the quietest. Mono voices to a stereo output (both channels equal). About 6 % of a core for eight notes.
+string is damped over **Release**), CC 120, 121 and 123, and the Drive and Feedback CCs. Eight voices; a ninth note steals the quietest. Mono voices to a stereo output (both channels equal). About 2 % of a core for eight notes.
 
 ### Status
 
-Core covered by tests (134 checks, also under ASan/UBSan): the loop's phase delay, pitch to within a cent across notes, damping, stiffness, sample rates and a bend; decay time; damping and stiffness
+Core covered by tests (247 checks, also under ASan/UBSan): the loop's phase delay, pitch to within a cent across notes, damping, stiffness, sample rates and a bend; decay time; damping and stiffness
 against measurement; the pluck's harmonic nulls, the hammer's brightness and the pickup comb against theory; the excitation shapes; the bow; voices, pedal, panic and velocity; sample-accurate events;
-every control; stability to 20 Hz at 192 kHz. Not yet listened to or validated in a host. One string per voice: no sympathetic strings or coupling.
+every control; stability to 20 Hz at 192 kHz; drive (linear at 0, harmonics, bounded, compression), feedback (sustain at notes 40-88, pitch, level, released strings), which harmonic each delay picks, the bloom, recovery after the delay moves, no screech, and their CCs. Not yet listened to or validated in a host. One string per voice: no sympathetic strings or coupling.

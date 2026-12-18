@@ -10,7 +10,8 @@ START_NAMESPACE_DISTRHO
 namespace core = downspout::monochord;
 
 // Eight-voice waveguide string. Every control is an ordinary automatable host parameter,
-// which DPF saves by symbol, so there is no plugin state.
+// which DPF saves by symbol, so there is no plugin state. Drive and Feedback can also be set by
+// MIDI CC (Drive CC, Feedback CC, Feedback Delay CC); three read-only outputs report the values in use for the panel.
 class MonochordPlugin : public Plugin
 {
 public:
@@ -21,7 +22,7 @@ public:
 
 protected:
     const char* getLabel() const override       { return "Monochord"; }
-    const char* getDescription() const override { return "Eight-voice waveguide string with plucked, bowed and hammered excitation, a tuned loop, damping, stiffness, a pickup comb and a small body."; }
+    const char* getDescription() const override { return "Eight-voice waveguide string with plucked, bowed and hammered excitation, a tuned loop, damping, stiffness, a pickup comb, a small body, and drive and feedback that MIDI CCs can set."; }
     const char* getMaker() const override       { return "danja"; }
     const char* getHomePage() const override    { return "https://danja.github.io/downspout/"; }
     const char* getLicense() const override     { return "MIT"; }
@@ -51,7 +52,7 @@ protected:
         parameter.name   = spec.name;
         parameter.symbol = spec.symbol;
         parameter.unit   = spec.unit;
-        parameter.hints  = kParameterIsAutomatable;
+        parameter.hints  = spec.output ? kParameterIsOutput : kParameterIsAutomatable;
         if (spec.integer)     parameter.hints |= kParameterIsInteger;
         if (spec.logarithmic) parameter.hints |= kParameterIsLogarithmic;
         parameter.ranges.min = spec.minimum;
@@ -61,12 +62,15 @@ protected:
 
     float getParameterValue(uint32_t index) const override
     {
-        return index < core::kParameterCount ? core::field(parameters_, index) : 0.0f;
+        if (index == core::kDriveLive)    return engine_.driveLive;
+        if (index == core::kFeedbackLive) return engine_.feedbackLive;
+        if (index == core::kFeedbackDelayLive) return engine_.delayLive;
+        return index < core::kControlCount ? core::field(parameters_, index) : 0.0f;
     }
 
     void setParameterValue(uint32_t index, float value) override
     {
-        if (index >= core::kParameterCount)
+        if (index >= core::kControlCount)
             return;
         core::field(parameters_, index) = value;
         parameters_ = core::clampParameters(parameters_);

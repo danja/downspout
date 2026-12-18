@@ -953,14 +953,18 @@ Regenerate, Back. Genes: synthesis adapter (tilt, odd/even, formant warp, inharm
 curve), a second-model blend, seeded low-rank weight perturbations, and tone/chorus/reverb. About 27 % of a core for eight voices.
 
 ### monochord
-Eight-voice waveguide string (a redesign, not a port, of the Oxide Studio Tension). MIDI in (velocity, pitch bend over **Bend range**, sustain pedal CC 64, CC 120 and 123), stereo out
-(mono voices, both channels equal), no audio input, no transport use, no plugin state: 14 automatable parameters. A delay line closed into a loop with a damping low-pass, a fractional-delay all-pass and
+Eight-voice waveguide string (a redesign, not a port, of the Oxide Studio Tension). MIDI in (velocity, pitch bend over **Bend range**, sustain pedal CC 64, CC 120, 121 and 123,
+and the Drive and Feedback CCs), stereo out (mono voices, both channels equal), no audio input, no transport use, no plugin state: 20 automatable parameters and three read-only outputs
+(the Drive, Feedback and Feedback delay in use). A delay line closed into a loop with a damping low-pass, a fractional-delay all-pass and
 a four-section stiffness all-pass; the loop is tuned from its own phase delay (error about 1e-12 samples), so every note is within 0.4 cents whatever the damping and stiffness. **Exciter** Pluck (a
 triangle, rounded as **Hardness** falls), Bow (friction while the key is held; **Bow pressure**) or Hammer (a half-sine pulse); **Position** 0.05-0.5 sets where along the string. **Decay** 0.1-20 s is the
 fundamental's 60 dB time (within 12 % at Damping 0), **Damping** makes the high partials die faster (partial 8 at about 2x the fundamental's rate at 0.7; per pass, so stronger on high notes),
 **Stiffness** sharpens the upper partials (on a low note partial 6: +3 cents at 0.5, +20 at 0.7, +62 at 0.9) without moving the fundamental. **Pickup** is a comb at a fraction of the string (at 1/n it removes
-every n-th harmonic), **Body size** and **Body level** add two resonances, **Release** is the damper after note-off. The panel plots the string's initial shape and the harmonics it gives. About 0.8 % of a core
-for a note, 6 % for eight.
+every n-th harmonic), **Body size** and **Body level** add two resonances, **Release** is the damper after note-off. **Drive** soft-clips the strings together (tanh, up to 36 dB; 0 is exactly clean) and
+electric-guitar **Feedback** sends the driven pickup signal back into every held string after **Feedback delay** (0-20 ms, the amp's distance; default 4 ms) and a 600 Hz roll-off: the harmonic that returns in
+phase swells in as the pluck dies, so the delay picks the feedback note (0 ms holds the note itself, in tune within 7 cents); it settles at about a pluck's level. CC map: **Drive CC**, **Feedback CC** and **Feedback delay CC**
+(default CC 1, 2 and 3, the CCs Drift's lanes 1-3 send) set them (value / 127 of the range, any channel; 0 = none) until the control moves or CC 121 arrives. The panel plots the string's initial shape and the harmonics it gives. About 2 % of a
+core for eight notes.
 
 ### quartet
 Eight-voice four-operator FM synthesizer (a redesign, not a port, of the Oxide Studio Operator). MIDI in (velocity, pitch bend over **Bend range**, sustain pedal CC 64, CC 120 and

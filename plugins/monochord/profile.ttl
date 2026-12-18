@@ -8,13 +8,32 @@
 
 dsp:monochord a trn:PluginProfile ;
     rdfs:label "Monochord" ;
-    rdfs:comment "Eight-voice waveguide string with plucked, bowed and hammered excitation, a loop tuned from its own phase delay, damping, stiffness, a pickup comb and a small body." ;
+    rdfs:comment "Eight-voice waveguide string with plucked, bowed and hammered excitation, a loop tuned from its own phase delay, damping, stiffness, a pickup comb, a small body, and guitar-like drive and delayed feedback that MIDI CCs (1, 2 and 3 by default, as Drift's first three lanes send) can set." ;
     trn:bundleName "monochord.vst3" ;
     trn:vendor "danja" ;
     foaf:homepage <https://danja.github.io/downspout/plugins/monochord/> ;
     trn:role trn:Instrument ;
     trn:fillsPart trn:GuitarPart, trn:MelodyPart ;
-    trn:accepts trn:Midi ;
+    trn:accepts trn:Midi, trn:ControlMidi ;
+    trn:ccMapping [
+        trn:ccNumber 1 ;
+        trn:ccRole "Drive" ;
+        trn:targetParameter "drive" ;
+        rdfs:comment "0-127 sets Drive 0-1 until the Drive control moves or CC 121 arrives. The number is the drive_cc parameter (0 = none); 1 is Drift's lane 1 default."
+    ] ;
+    trn:ccMapping [
+        trn:ccNumber 2 ;
+        trn:ccRole "Feedback" ;
+        trn:targetParameter "feedback" ;
+        rdfs:comment "0-127 sets Feedback 0-1 until the Feedback control moves or CC 121 arrives. The number is the feedback_cc parameter (0 = none); 2 is Drift's lane 2 default."
+    ] ;
+    trn:ccMapping [
+        trn:ccNumber 3 ;
+        trn:ccRole "Feedback delay" ;
+        trn:targetParameter "feedback_delay" ;
+        rdfs:comment "0-127 sets Feedback delay 0-20 ms until the control moves or CC 121 arrives; sweeping it moves the feedback from harmonic to harmonic. The number is the feedback_delay_cc parameter (0 = none); 3 is Drift's lane 3 default."
+    ] ;
+    trn:companion dsp:drift ;
     trn:produces trn:Audio ;
     pu:supportedPlatform pu:Windows, pu:MacOS, pu:Linux .
 
@@ -74,4 +93,32 @@ dsp:monochord trn:parameter [
     trn:symbol "bend_range" ; rdfs:label "Bend Range" ;
     lv2:minimum 0.0 ; lv2:maximum 24.0 ; trn:default 2.0 ;
     rdfs:comment "Pitch bend range in semitones"
+], [
+    trn:symbol "drive" ; rdfs:label "Drive" ;
+    lv2:minimum 0.0 ; lv2:maximum 1.0 ; trn:default 0.0 ;
+    trn:raises trn:Energy, trn:Brightness ;
+    rdfs:comment "Soft clipping (tanh) of the strings summed, up to 36 dB in front; 0 = clean. Faded in over the first fifth. Its MIDI CC (Drive CC) can set it"
+], [
+    trn:symbol "feedback" ; rdfs:label "Feedback" ;
+    lv2:minimum 0.0 ; lv2:maximum 1.0 ; trn:default 0.0 ;
+    rdfs:comment "The driven pickup signal fed back into every held string after Feedback delay, as from an amp: it swells in as the pluck dies (about a second at 0.5 with some drive, at once near 1) and settles at about a fresh pluck's level. Released strings are not fed. Its MIDI CC (Feedback CC) can set it"
+], [
+    trn:symbol "feedback_delay" ; rdfs:label "Feedback Delay" ;
+    lv2:minimum 0.0 ; lv2:maximum 20.0 ; trn:default 4.0 ; trn:unit "ms" ;
+    rdfs:comment "The amp's sound reaching the string (about 2.9 ms a metre). The harmonic that returns in phase sings and the others, the fundamental among them, are pushed down, so this picks the feedback note; 0 holds the note itself. Its MIDI CC (Feedback Delay CC) can set it"
+], [
+    trn:symbol "feedback_delay_cc" ; rdfs:label "Feedback Delay CC" ;
+    lv2:minimum 0.0 ; lv2:maximum 127.0 ; trn:default 3.0 ;
+    rdfs:comment "MIDI CC number that sets Feedback delay over 0-20 ms (any channel); 0 = none"
+], [
+    trn:symbol "drive_cc" ; rdfs:label "Drive CC" ;
+    lv2:minimum 0.0 ; lv2:maximum 127.0 ; trn:default 1.0 ;
+    rdfs:comment "MIDI CC number that sets Drive (any channel); 0 = none"
+], [
+    trn:symbol "feedback_cc" ; rdfs:label "Feedback CC" ;
+    lv2:minimum 0.0 ; lv2:maximum 127.0 ; trn:default 2.0 ;
+    rdfs:comment "MIDI CC number that sets Feedback (any channel); 0 = none"
+], [
+    trn:symbol "drive_live, feedback_live, feedback_delay_live" ; trn:readonly true ;
+    rdfs:comment "Read-only: the Drive, Feedback and Feedback delay in use (the control, or the last CC value since it moved)"
 ] .

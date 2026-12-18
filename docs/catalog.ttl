@@ -2636,6 +2636,54 @@ dsp:counterpointer a trn:PluginProfile ;
             lv2:maximum 23 ;
             lv2:minimum 0 ;
             lv2:portProperty lv2:integer ;
+            lv2:scalePoint [ rdfs:label "Chrom" ;
+                    rdf:value 0 ],
+                [ rdfs:label "Major" ;
+                    rdf:value 1 ],
+                [ rdfs:label "Locrian" ;
+                    rdf:value 10 ],
+                [ rdfs:label "Phryg Dom" ;
+                    rdf:value 11 ],
+                [ rdfs:label "Neo Maj" ;
+                    rdf:value 12 ],
+                [ rdfs:label "Neo Min" ;
+                    rdf:value 13 ],
+                [ rdfs:label "Pent Maj" ;
+                    rdf:value 14 ],
+                [ rdfs:label "Pent Min" ;
+                    rdf:value 15 ],
+                [ rdfs:label "Blues" ;
+                    rdf:value 16 ],
+                [ rdfs:label "Whole" ;
+                    rdf:value 17 ],
+                [ rdfs:label "Altered" ;
+                    rdf:value 18 ],
+                [ rdfs:label "H-W Dim" ;
+                    rdf:value 19 ],
+                [ rdfs:label "Ionian #5" ;
+                    rdf:value 2 ],
+                [ rdfs:label "W-H Dim" ;
+                    rdf:value 20 ],
+                [ rdfs:label "Bebop Dom" ;
+                    rdf:value 21 ],
+                [ rdfs:label "Bebop Maj" ;
+                    rdf:value 22 ],
+                [ rdfs:label "Bebop Min" ;
+                    rdf:value 23 ],
+                [ rdfs:label "Nat Min" ;
+                    rdf:value 3 ],
+                [ rdfs:label "Harm Min" ;
+                    rdf:value 4 ],
+                [ rdfs:label "Mel Min" ;
+                    rdf:value 5 ],
+                [ rdfs:label "Dorian" ;
+                    rdf:value 6 ],
+                [ rdfs:label "Phrygian" ;
+                    rdf:value 7 ],
+                [ rdfs:label "Lydian" ;
+                    rdf:value 8 ],
+                [ rdfs:label "Mixolyd" ;
+                    rdf:value 9 ] ;
             trn:default 3 ;
             trn:paramId 2083 ;
             trn:symbol "scale" ],
@@ -11808,6 +11856,54 @@ dsp:markov a trn:PluginProfile ;
             lv2:maximum 23 ;
             lv2:minimum 0 ;
             lv2:portProperty lv2:integer ;
+            lv2:scalePoint [ rdfs:label "Chromatic" ;
+                    rdf:value 0 ],
+                [ rdfs:label "Major" ;
+                    rdf:value 1 ],
+                [ rdfs:label "Locrian" ;
+                    rdf:value 10 ],
+                [ rdfs:label "Phrygian Dominant" ;
+                    rdf:value 11 ],
+                [ rdfs:label "Neapolitan Major" ;
+                    rdf:value 12 ],
+                [ rdfs:label "Neapolitan Minor" ;
+                    rdf:value 13 ],
+                [ rdfs:label "Pentatonic Major" ;
+                    rdf:value 14 ],
+                [ rdfs:label "Pentatonic Minor" ;
+                    rdf:value 15 ],
+                [ rdfs:label "Blues" ;
+                    rdf:value 16 ],
+                [ rdfs:label "Whole Tone" ;
+                    rdf:value 17 ],
+                [ rdfs:label "Altered" ;
+                    rdf:value 18 ],
+                [ rdfs:label "Half-Whole Dim" ;
+                    rdf:value 19 ],
+                [ rdfs:label "Ionian #5" ;
+                    rdf:value 2 ],
+                [ rdfs:label "Whole-Half Dim" ;
+                    rdf:value 20 ],
+                [ rdfs:label "Bebop Dominant" ;
+                    rdf:value 21 ],
+                [ rdfs:label "Bebop Major" ;
+                    rdf:value 22 ],
+                [ rdfs:label "Bebop Minor" ;
+                    rdf:value 23 ],
+                [ rdfs:label "Minor" ;
+                    rdf:value 3 ],
+                [ rdfs:label "Harmonic Minor" ;
+                    rdf:value 4 ],
+                [ rdfs:label "Melodic Minor" ;
+                    rdf:value 5 ],
+                [ rdfs:label "Dorian" ;
+                    rdf:value 6 ],
+                [ rdfs:label "Phrygian" ;
+                    rdf:value 7 ],
+                [ rdfs:label "Lydian" ;
+                    rdf:value 8 ],
+                [ rdfs:label "Mixolydian" ;
+                    rdf:value 9 ] ;
             trn:default 1 ;
             trn:paramId 2083 ;
             trn:symbol "scale" ;
@@ -13000,10 +13096,24 @@ dsp:monochord a trn:PluginProfile ;
     pu:supportedPlatform pu:Linux,
         pu:MacOS,
         pu:Windows ;
-    trn:accepts trn:Midi ;
+    trn:accepts trn:ControlMidi,
+        trn:Midi ;
     trn:audioInputs 0 ;
     trn:audioOutputs 2 ;
     trn:bundleName "monochord.vst3" ;
+    trn:ccMapping [ trn:ccNumber 1 ;
+            trn:ccRole "Drive" ;
+            trn:targetParameter "drive" ;
+            rdfs:comment "0-127 sets Drive 0-1 until the Drive control moves or CC 121 arrives. The number is the drive_cc parameter (0 = none); 1 is Drift's lane 1 default." ],
+        [ trn:ccNumber 3 ;
+            trn:ccRole "Feedback delay" ;
+            trn:targetParameter "feedback_delay" ;
+            rdfs:comment "0-127 sets Feedback delay 0-20 ms until the control moves or CC 121 arrives; sweeping it moves the feedback from harmonic to harmonic. The number is the feedback_delay_cc parameter (0 = none); 3 is Drift's lane 3 default." ],
+        [ trn:ccNumber 2 ;
+            trn:ccRole "Feedback" ;
+            trn:targetParameter "feedback" ;
+            rdfs:comment "0-127 sets Feedback 0-1 until the Feedback control moves or CC 121 arrives. The number is the feedback_cc parameter (0 = none); 2 is Drift's lane 2 default." ] ;
+    trn:companion dsp:drift ;
     trn:fillsPart trn:GuitarPart,
         trn:MelodyPart ;
     trn:midiInputs 1 ;
@@ -13060,6 +13170,60 @@ dsp:monochord a trn:PluginProfile ;
             trn:symbol "bend_range" ;
             trn:unit "st" ;
             rdfs:comment "Pitch bend range in semitones" ],
+        [ rdfs:label "Drive" ;
+            lv2:index 14 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 0 ;
+            trn:paramId 2096 ;
+            trn:raises trn:Brightness,
+                trn:Energy ;
+            trn:symbol "drive" ;
+            rdfs:comment "Soft clipping (tanh) of the strings summed, up to 36 dB in front; 0 = clean. Faded in over the first fifth. Its MIDI CC (Drive CC) can set it" ],
+        [ rdfs:label "Feedback" ;
+            lv2:index 15 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 0 ;
+            trn:paramId 2097 ;
+            trn:symbol "feedback" ;
+            rdfs:comment "The driven pickup signal fed back into every held string after Feedback delay, as from an amp: it swells in as the pluck dies (about a second at 0.5 with some drive, at once near 1) and settles at about a fresh pluck's level. Released strings are not fed. Its MIDI CC (Feedback CC) can set it" ],
+        [ rdfs:label "Drive CC" ;
+            lv2:index 16 ;
+            lv2:maximum 127 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:default 1 ;
+            trn:paramId 2098 ;
+            trn:symbol "drive_cc" ;
+            rdfs:comment "MIDI CC number that sets Drive (any channel); 0 = none" ],
+        [ rdfs:label "Feedback CC" ;
+            lv2:index 17 ;
+            lv2:maximum 127 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:default 2 ;
+            trn:paramId 2099 ;
+            trn:symbol "feedback_cc" ;
+            rdfs:comment "MIDI CC number that sets Feedback (any channel); 0 = none" ],
+        [ rdfs:label "Feedback Delay" ;
+            lv2:index 18 ;
+            lv2:maximum 20 ;
+            lv2:minimum 0 ;
+            trn:default 4 ;
+            trn:paramId 2100 ;
+            trn:symbol "feedback_delay" ;
+            trn:unit "ms" ;
+            rdfs:comment "The amp's sound reaching the string (about 2.9 ms a metre). The harmonic that returns in phase sings and the others, the fundamental among them, are pushed down, so this picks the feedback note; 0 holds the note itself. Its MIDI CC (Feedback Delay CC) can set it" ],
+        [ rdfs:label "Feedback Delay CC" ;
+            lv2:index 19 ;
+            lv2:maximum 127 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:default 3 ;
+            trn:paramId 2101 ;
+            trn:symbol "feedback_delay_cc" ;
+            rdfs:comment "MIDI CC number that sets Feedback delay over 0-20 ms (any channel); 0 = none" ],
         [ rdfs:label "Hardness" ;
             lv2:index 2 ;
             lv2:maximum 1 ;
@@ -13068,6 +13232,31 @@ dsp:monochord a trn:PluginProfile ;
             trn:paramId 2084 ;
             trn:symbol "hardness" ;
             rdfs:comment "A soft pluck or wide hammer at 0, a sharp one at 1; no effect on the bow" ],
+        [ rdfs:label "Drive (in use)" ;
+            lv2:index 20 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:paramId 2102 ;
+            trn:readonly true ;
+            trn:symbol "drive_live" ;
+            rdfs:comment "Read-only: the Drive, Feedback and Feedback delay in use (the control, or the last CC value since it moved)" ],
+        [ rdfs:label "Feedback (in use)" ;
+            lv2:index 21 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:paramId 2103 ;
+            trn:readonly true ;
+            trn:symbol "feedback_live" ;
+            rdfs:comment "Read-only: the Drive, Feedback and Feedback delay in use (the control, or the last CC value since it moved)" ],
+        [ rdfs:label "Feedback Delay (in use)" ;
+            lv2:index 22 ;
+            lv2:maximum 20 ;
+            lv2:minimum 0 ;
+            trn:paramId 2104 ;
+            trn:readonly true ;
+            trn:symbol "feedback_delay_live" ;
+            trn:unit "ms" ;
+            rdfs:comment "Read-only: the Drive, Feedback and Feedback delay in use (the control, or the last CC value since it moved)" ],
         [ rdfs:label "Bow Pressure" ;
             lv2:index 3 ;
             lv2:maximum 1 ;
@@ -13134,7 +13323,7 @@ dsp:monochord a trn:PluginProfile ;
     trn:vendor "danja" ;
     trn:version "0.1.0" ;
     trn:vstClassId "2046504473616C6368636E4D70536E44" ;
-    rdfs:comment "Eight-voice waveguide string with plucked, bowed and hammered excitation, a loop tuned from its own phase delay, damping, stiffness, a pickup comb and a small body." ;
+    rdfs:comment "Eight-voice waveguide string with plucked, bowed and hammered excitation, a loop tuned from its own phase delay, damping, stiffness, a pickup comb, a small body, and guitar-like drive and delayed feedback that MIDI CCs (1, 2 and 3 by default, as Drift's first three lanes send) can set." ;
     foaf:homepage <https://danja.github.io/downspout/plugins/monochord/> .
 
 dsp:mosaic a trn:PluginProfile ;
@@ -28973,6 +29162,54 @@ dsp:sprout a trn:PluginProfile ;
             lv2:maximum 23 ;
             lv2:minimum 0 ;
             lv2:portProperty lv2:integer ;
+            lv2:scalePoint [ rdfs:label "Chromatic" ;
+                    rdf:value 0 ],
+                [ rdfs:label "Major" ;
+                    rdf:value 1 ],
+                [ rdfs:label "Locrian" ;
+                    rdf:value 10 ],
+                [ rdfs:label "Phrygian Dominant" ;
+                    rdf:value 11 ],
+                [ rdfs:label "Neapolitan Major" ;
+                    rdf:value 12 ],
+                [ rdfs:label "Neapolitan Minor" ;
+                    rdf:value 13 ],
+                [ rdfs:label "Pentatonic Major" ;
+                    rdf:value 14 ],
+                [ rdfs:label "Pentatonic Minor" ;
+                    rdf:value 15 ],
+                [ rdfs:label "Blues" ;
+                    rdf:value 16 ],
+                [ rdfs:label "Whole Tone" ;
+                    rdf:value 17 ],
+                [ rdfs:label "Altered" ;
+                    rdf:value 18 ],
+                [ rdfs:label "Half-Whole Dim" ;
+                    rdf:value 19 ],
+                [ rdfs:label "Ionian #5" ;
+                    rdf:value 2 ],
+                [ rdfs:label "Whole-Half Dim" ;
+                    rdf:value 20 ],
+                [ rdfs:label "Bebop Dominant" ;
+                    rdf:value 21 ],
+                [ rdfs:label "Bebop Major" ;
+                    rdf:value 22 ],
+                [ rdfs:label "Bebop Minor" ;
+                    rdf:value 23 ],
+                [ rdfs:label "Minor" ;
+                    rdf:value 3 ],
+                [ rdfs:label "Harmonic Minor" ;
+                    rdf:value 4 ],
+                [ rdfs:label "Melodic Minor" ;
+                    rdf:value 5 ],
+                [ rdfs:label "Dorian" ;
+                    rdf:value 6 ],
+                [ rdfs:label "Phrygian" ;
+                    rdf:value 7 ],
+                [ rdfs:label "Lydian" ;
+                    rdf:value 8 ],
+                [ rdfs:label "Mixolydian" ;
+                    rdf:value 9 ] ;
             trn:default 1 ;
             trn:paramId 2085 ;
             trn:symbol "scale" ;
@@ -34584,6 +34821,52 @@ dsp:worms a trn:PluginProfile ;
             lv2:maximum 22 ;
             lv2:minimum 0 ;
             lv2:portProperty lv2:integer ;
+            lv2:scalePoint [ rdfs:label "Major" ;
+                    rdf:value 0 ],
+                [ rdfs:label "Ionian #5" ;
+                    rdf:value 1 ],
+                [ rdfs:label "Phryg Dom" ;
+                    rdf:value 10 ],
+                [ rdfs:label "Neo Major" ;
+                    rdf:value 11 ],
+                [ rdfs:label "Neo Minor" ;
+                    rdf:value 12 ],
+                [ rdfs:label "Pent Major" ;
+                    rdf:value 13 ],
+                [ rdfs:label "Pent Minor" ;
+                    rdf:value 14 ],
+                [ rdfs:label "Blues" ;
+                    rdf:value 15 ],
+                [ rdfs:label "Whole Tone" ;
+                    rdf:value 16 ],
+                [ rdfs:label "Altered" ;
+                    rdf:value 17 ],
+                [ rdfs:label "H-W Dim" ;
+                    rdf:value 18 ],
+                [ rdfs:label "W-H Dim" ;
+                    rdf:value 19 ],
+                [ rdfs:label "Minor" ;
+                    rdf:value 2 ],
+                [ rdfs:label "Bebop Dom" ;
+                    rdf:value 20 ],
+                [ rdfs:label "Bebop Major" ;
+                    rdf:value 21 ],
+                [ rdfs:label "Bebop Minor" ;
+                    rdf:value 22 ],
+                [ rdfs:label "Harm Minor" ;
+                    rdf:value 3 ],
+                [ rdfs:label "Mel Minor" ;
+                    rdf:value 4 ],
+                [ rdfs:label "Dorian" ;
+                    rdf:value 5 ],
+                [ rdfs:label "Phrygian" ;
+                    rdf:value 6 ],
+                [ rdfs:label "Lydian" ;
+                    rdf:value 7 ],
+                [ rdfs:label "Mixolydian" ;
+                    rdf:value 8 ],
+                [ rdfs:label "Locrian" ;
+                    rdf:value 9 ] ;
             trn:default 0 ;
             trn:paramId 2098 ;
             trn:symbol "scale" ],
@@ -38034,6 +38317,52 @@ dsp:harmonic-atlas a trn:PluginProfile ;
             lv2:maximum 22 ;
             lv2:minimum 0 ;
             lv2:portProperty lv2:integer ;
+            lv2:scalePoint [ rdfs:label "Major" ;
+                    rdf:value 0 ],
+                [ rdfs:label "Ionian #5" ;
+                    rdf:value 1 ],
+                [ rdfs:label "Phryg Dom" ;
+                    rdf:value 10 ],
+                [ rdfs:label "Neo Major" ;
+                    rdf:value 11 ],
+                [ rdfs:label "Neo Minor" ;
+                    rdf:value 12 ],
+                [ rdfs:label "Pent Major" ;
+                    rdf:value 13 ],
+                [ rdfs:label "Pent Minor" ;
+                    rdf:value 14 ],
+                [ rdfs:label "Blues" ;
+                    rdf:value 15 ],
+                [ rdfs:label "Whole Tone" ;
+                    rdf:value 16 ],
+                [ rdfs:label "Altered" ;
+                    rdf:value 17 ],
+                [ rdfs:label "Half-Whole Dim" ;
+                    rdf:value 18 ],
+                [ rdfs:label "Whole-Half Dim" ;
+                    rdf:value 19 ],
+                [ rdfs:label "Minor" ;
+                    rdf:value 2 ],
+                [ rdfs:label "Bebop Dom" ;
+                    rdf:value 20 ],
+                [ rdfs:label "Bebop Major" ;
+                    rdf:value 21 ],
+                [ rdfs:label "Bebop Minor" ;
+                    rdf:value 22 ],
+                [ rdfs:label "Harm Minor" ;
+                    rdf:value 3 ],
+                [ rdfs:label "Mel Minor" ;
+                    rdf:value 4 ],
+                [ rdfs:label "Dorian" ;
+                    rdf:value 5 ],
+                [ rdfs:label "Phrygian" ;
+                    rdf:value 6 ],
+                [ rdfs:label "Lydian" ;
+                    rdf:value 7 ],
+                [ rdfs:label "Mixolydian" ;
+                    rdf:value 8 ],
+                [ rdfs:label "Locrian" ;
+                    rdf:value 9 ] ;
             trn:default 0 ;
             trn:paramId 2094 ;
             trn:symbol "scale" ;

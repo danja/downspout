@@ -8586,6 +8586,104 @@
      "logarithmic": false,
      "trigger": false,
      "automatable": true,
+     "values": [
+      {
+       "value": 0,
+       "label": "Chrom"
+      },
+      {
+       "value": 1,
+       "label": "Major"
+      },
+      {
+       "value": 2,
+       "label": "Ionian #5"
+      },
+      {
+       "value": 3,
+       "label": "Nat Min"
+      },
+      {
+       "value": 4,
+       "label": "Harm Min"
+      },
+      {
+       "value": 5,
+       "label": "Mel Min"
+      },
+      {
+       "value": 6,
+       "label": "Dorian"
+      },
+      {
+       "value": 7,
+       "label": "Phrygian"
+      },
+      {
+       "value": 8,
+       "label": "Lydian"
+      },
+      {
+       "value": 9,
+       "label": "Mixolyd"
+      },
+      {
+       "value": 10,
+       "label": "Locrian"
+      },
+      {
+       "value": 11,
+       "label": "Phryg Dom"
+      },
+      {
+       "value": 12,
+       "label": "Neo Maj"
+      },
+      {
+       "value": 13,
+       "label": "Neo Min"
+      },
+      {
+       "value": 14,
+       "label": "Pent Maj"
+      },
+      {
+       "value": 15,
+       "label": "Pent Min"
+      },
+      {
+       "value": 16,
+       "label": "Blues"
+      },
+      {
+       "value": 17,
+       "label": "Whole"
+      },
+      {
+       "value": 18,
+       "label": "Altered"
+      },
+      {
+       "value": 19,
+       "label": "H-W Dim"
+      },
+      {
+       "value": 20,
+       "label": "W-H Dim"
+      },
+      {
+       "value": 21,
+       "label": "Bebop Dom"
+      },
+      {
+       "value": 22,
+       "label": "Bebop Maj"
+      },
+      {
+       "value": 23,
+       "label": "Bebop Min"
+      }
+     ],
      "host_index": 2083,
      "default_normalized": 0.130435
     },
@@ -27517,6 +27615,100 @@
      "logarithmic": false,
      "trigger": false,
      "automatable": true,
+     "values": [
+      {
+       "value": 0,
+       "label": "Major"
+      },
+      {
+       "value": 1,
+       "label": "Ionian #5"
+      },
+      {
+       "value": 2,
+       "label": "Minor"
+      },
+      {
+       "value": 3,
+       "label": "Harm Minor"
+      },
+      {
+       "value": 4,
+       "label": "Mel Minor"
+      },
+      {
+       "value": 5,
+       "label": "Dorian"
+      },
+      {
+       "value": 6,
+       "label": "Phrygian"
+      },
+      {
+       "value": 7,
+       "label": "Lydian"
+      },
+      {
+       "value": 8,
+       "label": "Mixolydian"
+      },
+      {
+       "value": 9,
+       "label": "Locrian"
+      },
+      {
+       "value": 10,
+       "label": "Phryg Dom"
+      },
+      {
+       "value": 11,
+       "label": "Neo Major"
+      },
+      {
+       "value": 12,
+       "label": "Neo Minor"
+      },
+      {
+       "value": 13,
+       "label": "Pent Major"
+      },
+      {
+       "value": 14,
+       "label": "Pent Minor"
+      },
+      {
+       "value": 15,
+       "label": "Blues"
+      },
+      {
+       "value": 16,
+       "label": "Whole Tone"
+      },
+      {
+       "value": 17,
+       "label": "Altered"
+      },
+      {
+       "value": 18,
+       "label": "Half-Whole Dim"
+      },
+      {
+       "value": 19,
+       "label": "Whole-Half Dim"
+      },
+      {
+       "value": 20,
+       "label": "Bebop Dom"
+      },
+      {
+       "value": 21,
+       "label": "Bebop Major"
+      },
+      {
+       "value": 22,
+       "label": "Bebop Minor"
+      }
+     ],
      "host_index": 2094,
      "default_normalized": 0.0,
      "note": "Selects the scale (0-22) used to draw colour notes added above the chord. Follows the canonical Downspout scale ordering."
@@ -36327,6 +36519,104 @@
      "logarithmic": false,
      "trigger": false,
      "automatable": true,
+     "values": [
+      {
+       "value": 0,
+       "label": "Chromatic"
+      },
+      {
+       "value": 1,
+       "label": "Major"
+      },
+      {
+       "value": 2,
+       "label": "Ionian #5"
+      },
+      {
+       "value": 3,
+       "label": "Minor"
+      },
+      {
+       "value": 4,
+       "label": "Harmonic Minor"
+      },
+      {
+       "value": 5,
+       "label": "Melodic Minor"
+      },
+      {
+       "value": 6,
+       "label": "Dorian"
+      },
+      {
+       "value": 7,
+       "label": "Phrygian"
+      },
+      {
+       "value": 8,
+       "label": "Lydian"
+      },
+      {
+       "value": 9,
+       "label": "Mixolydian"
+      },
+      {
+       "value": 10,
+       "label": "Locrian"
+      },
+      {
+       "value": 11,
+       "label": "Phrygian Dominant"
+      },
+      {
+       "value": 12,
+       "label": "Neapolitan Major"
+      },
+      {
+       "value": 13,
+       "label": "Neapolitan Minor"
+      },
+      {
+       "value": 14,
+       "label": "Pentatonic Major"
+      },
+      {
+       "value": 15,
+       "label": "Pentatonic Minor"
+      },
+      {
+       "value": 16,
+       "label": "Blues"
+      },
+      {
+       "value": 17,
+       "label": "Whole Tone"
+      },
+      {
+       "value": 18,
+       "label": "Altered"
+      },
+      {
+       "value": 19,
+       "label": "Half-Whole Dim"
+      },
+      {
+       "value": 20,
+       "label": "Whole-Half Dim"
+      },
+      {
+       "value": 21,
+       "label": "Bebop Dominant"
+      },
+      {
+       "value": 22,
+       "label": "Bebop Major"
+      },
+      {
+       "value": 23,
+       "label": "Bebop Minor"
+      }
+     ],
      "host_index": 2083,
      "default_normalized": 0.043478,
      "note": "Canonical scale order from docs/scales.md (0 chromatic, 1 major, 3 minor, 23 bebop minor). Notes outside it can never be chosen."
@@ -40234,7 +40524,7 @@
    "label": "Monochord",
    "bundle": "monochord.vst3",
    "version": "0.1.0",
-   "description": "Eight-voice waveguide string with plucked, bowed and hammered excitation, a loop tuned from its own phase delay, damping, stiffness, a pickup comb and a small body.",
+   "description": "Eight-voice waveguide string with plucked, bowed and hammered excitation, a loop tuned from its own phase delay, damping, stiffness, a pickup comb, a small body, and guitar-like drive and delayed feedback that MIDI CCs (1, 2 and 3 by default, as Drift's first three lanes send) can set.",
    "reaper": {
     "fx_name": "VST3i: Monochord (danja)",
     "vst3_categories": "Instrument|Synth",
@@ -40257,14 +40547,38 @@
     "Instrument"
    ],
    "accepts": [
+    "ControlMidi",
     "Midi"
    ],
    "produces": [
     "Audio"
    ],
+   "companions": [
+    "drift"
+   ],
    "fills": [
     "GuitarPart",
     "MelodyPart"
+   ],
+   "cc_map": [
+    {
+     "cc": 1,
+     "role": "Drive",
+     "parameter": "drive",
+     "note": "0-127 sets Drive 0-1 until the Drive control moves or CC 121 arrives. The number is the drive_cc parameter (0 = none); 1 is Drift's lane 1 default."
+    },
+    {
+     "cc": 2,
+     "role": "Feedback",
+     "parameter": "feedback",
+     "note": "0-127 sets Feedback 0-1 until the Feedback control moves or CC 121 arrives. The number is the feedback_cc parameter (0 = none); 2 is Drift's lane 2 default."
+    },
+    {
+     "cc": 3,
+     "role": "Feedback delay",
+     "parameter": "feedback_delay",
+     "note": "0-127 sets Feedback delay 0-20 ms until the control moves or CC 121 arrives; sweeping it moves the feedback from harmonic to harmonic. The number is the feedback_delay_cc parameter (0 = none); 3 is Drift's lane 3 default."
+    }
    ],
    "parameters": [
     {
@@ -40507,6 +40821,159 @@
      "host_index": 2095,
      "default_normalized": 0.083333,
      "note": "Pitch bend range in semitones"
+    },
+    {
+     "index": 14,
+     "symbol": "drive",
+     "name": "Drive",
+     "output": false,
+     "default": 0,
+     "minimum": 0,
+     "maximum": 1,
+     "integer": false,
+     "toggle": false,
+     "logarithmic": false,
+     "trigger": false,
+     "automatable": true,
+     "host_index": 2096,
+     "default_normalized": 0.0,
+     "note": "Soft clipping (tanh) of the strings summed, up to 36 dB in front; 0 = clean. Faded in over the first fifth. Its MIDI CC (Drive CC) can set it",
+     "raises": [
+      "Brightness",
+      "Energy"
+     ]
+    },
+    {
+     "index": 15,
+     "symbol": "feedback",
+     "name": "Feedback",
+     "output": false,
+     "default": 0,
+     "minimum": 0,
+     "maximum": 1,
+     "integer": false,
+     "toggle": false,
+     "logarithmic": false,
+     "trigger": false,
+     "automatable": true,
+     "host_index": 2097,
+     "default_normalized": 0.0,
+     "note": "The driven pickup signal fed back into every held string after Feedback delay, as from an amp: it swells in as the pluck dies (about a second at 0.5 with some drive, at once near 1) and settles at about a fresh pluck's level. Released strings are not fed. Its MIDI CC (Feedback CC) can set it"
+    },
+    {
+     "index": 16,
+     "symbol": "drive_cc",
+     "name": "Drive CC",
+     "output": false,
+     "default": 1,
+     "minimum": 0,
+     "maximum": 127,
+     "integer": true,
+     "toggle": false,
+     "logarithmic": false,
+     "trigger": false,
+     "automatable": true,
+     "host_index": 2098,
+     "default_normalized": 0.007874,
+     "note": "MIDI CC number that sets Drive (any channel); 0 = none"
+    },
+    {
+     "index": 17,
+     "symbol": "feedback_cc",
+     "name": "Feedback CC",
+     "output": false,
+     "default": 2,
+     "minimum": 0,
+     "maximum": 127,
+     "integer": true,
+     "toggle": false,
+     "logarithmic": false,
+     "trigger": false,
+     "automatable": true,
+     "host_index": 2099,
+     "default_normalized": 0.015748,
+     "note": "MIDI CC number that sets Feedback (any channel); 0 = none"
+    },
+    {
+     "index": 18,
+     "symbol": "feedback_delay",
+     "name": "Feedback Delay",
+     "output": false,
+     "default": 4,
+     "minimum": 0,
+     "maximum": 20,
+     "unit": "ms",
+     "integer": false,
+     "toggle": false,
+     "logarithmic": false,
+     "trigger": false,
+     "automatable": true,
+     "host_index": 2100,
+     "default_normalized": 0.2,
+     "note": "The amp's sound reaching the string (about 2.9 ms a metre). The harmonic that returns in phase sings and the others, the fundamental among them, are pushed down, so this picks the feedback note; 0 holds the note itself. Its MIDI CC (Feedback Delay CC) can set it"
+    },
+    {
+     "index": 19,
+     "symbol": "feedback_delay_cc",
+     "name": "Feedback Delay CC",
+     "output": false,
+     "default": 3,
+     "minimum": 0,
+     "maximum": 127,
+     "integer": true,
+     "toggle": false,
+     "logarithmic": false,
+     "trigger": false,
+     "automatable": true,
+     "host_index": 2101,
+     "default_normalized": 0.023622,
+     "note": "MIDI CC number that sets Feedback delay over 0-20 ms (any channel); 0 = none"
+    },
+    {
+     "index": 20,
+     "symbol": "drive_live",
+     "name": "Drive (in use)",
+     "output": true,
+     "minimum": 0,
+     "maximum": 1,
+     "integer": false,
+     "toggle": false,
+     "logarithmic": false,
+     "trigger": false,
+     "automatable": false,
+     "host_index": 2102,
+     "note": "Read-only: the Drive, Feedback and Feedback delay in use (the control, or the last CC value since it moved)"
+    },
+    {
+     "index": 21,
+     "symbol": "feedback_live",
+     "name": "Feedback (in use)",
+     "output": true,
+     "minimum": 0,
+     "maximum": 1,
+     "integer": false,
+     "toggle": false,
+     "logarithmic": false,
+     "trigger": false,
+     "automatable": false,
+     "host_index": 2103,
+     "note": "Read-only: the Drive, Feedback and Feedback delay in use (the control, or the last CC value since it moved)"
+    },
+    {
+     "index": 22,
+     "symbol": "feedback_delay_live",
+     "name": "Feedback Delay (in use)",
+     "output": true,
+     "minimum": 0,
+     "maximum": 20,
+     "unit": "ms",
+     "integer": false,
+     "toggle": false,
+     "logarithmic": false,
+     "trigger": false,
+     "automatable": false,
+     "host_index": 2104,
+     "note": "Read-only: the Drive, Feedback and Feedback delay in use (the control, or the last CC value since it moved)"
     }
    ]
   },
@@ -72270,6 +72737,104 @@
      "logarithmic": false,
      "trigger": false,
      "automatable": true,
+     "values": [
+      {
+       "value": 0,
+       "label": "Chromatic"
+      },
+      {
+       "value": 1,
+       "label": "Major"
+      },
+      {
+       "value": 2,
+       "label": "Ionian #5"
+      },
+      {
+       "value": 3,
+       "label": "Minor"
+      },
+      {
+       "value": 4,
+       "label": "Harmonic Minor"
+      },
+      {
+       "value": 5,
+       "label": "Melodic Minor"
+      },
+      {
+       "value": 6,
+       "label": "Dorian"
+      },
+      {
+       "value": 7,
+       "label": "Phrygian"
+      },
+      {
+       "value": 8,
+       "label": "Lydian"
+      },
+      {
+       "value": 9,
+       "label": "Mixolydian"
+      },
+      {
+       "value": 10,
+       "label": "Locrian"
+      },
+      {
+       "value": 11,
+       "label": "Phrygian Dominant"
+      },
+      {
+       "value": 12,
+       "label": "Neapolitan Major"
+      },
+      {
+       "value": 13,
+       "label": "Neapolitan Minor"
+      },
+      {
+       "value": 14,
+       "label": "Pentatonic Major"
+      },
+      {
+       "value": 15,
+       "label": "Pentatonic Minor"
+      },
+      {
+       "value": 16,
+       "label": "Blues"
+      },
+      {
+       "value": 17,
+       "label": "Whole Tone"
+      },
+      {
+       "value": 18,
+       "label": "Altered"
+      },
+      {
+       "value": 19,
+       "label": "Half-Whole Dim"
+      },
+      {
+       "value": 20,
+       "label": "Whole-Half Dim"
+      },
+      {
+       "value": 21,
+       "label": "Bebop Dominant"
+      },
+      {
+       "value": 22,
+       "label": "Bebop Major"
+      },
+      {
+       "value": 23,
+       "label": "Bebop Minor"
+      }
+     ],
      "host_index": 2085,
      "default_normalized": 0.043478,
      "note": "Canonical scale order from docs/scales.md (0 chromatic, 1 major, 3 minor, 23 bebop minor)."
@@ -84945,6 +85510,100 @@
      "logarithmic": false,
      "trigger": false,
      "automatable": true,
+     "values": [
+      {
+       "value": 0,
+       "label": "Major"
+      },
+      {
+       "value": 1,
+       "label": "Ionian #5"
+      },
+      {
+       "value": 2,
+       "label": "Minor"
+      },
+      {
+       "value": 3,
+       "label": "Harm Minor"
+      },
+      {
+       "value": 4,
+       "label": "Mel Minor"
+      },
+      {
+       "value": 5,
+       "label": "Dorian"
+      },
+      {
+       "value": 6,
+       "label": "Phrygian"
+      },
+      {
+       "value": 7,
+       "label": "Lydian"
+      },
+      {
+       "value": 8,
+       "label": "Mixolydian"
+      },
+      {
+       "value": 9,
+       "label": "Locrian"
+      },
+      {
+       "value": 10,
+       "label": "Phryg Dom"
+      },
+      {
+       "value": 11,
+       "label": "Neo Major"
+      },
+      {
+       "value": 12,
+       "label": "Neo Minor"
+      },
+      {
+       "value": 13,
+       "label": "Pent Major"
+      },
+      {
+       "value": 14,
+       "label": "Pent Minor"
+      },
+      {
+       "value": 15,
+       "label": "Blues"
+      },
+      {
+       "value": 16,
+       "label": "Whole Tone"
+      },
+      {
+       "value": 17,
+       "label": "Altered"
+      },
+      {
+       "value": 18,
+       "label": "H-W Dim"
+      },
+      {
+       "value": 19,
+       "label": "W-H Dim"
+      },
+      {
+       "value": 20,
+       "label": "Bebop Dom"
+      },
+      {
+       "value": 21,
+       "label": "Bebop Major"
+      },
+      {
+       "value": 22,
+       "label": "Bebop Minor"
+      }
+     ],
      "host_index": 2098,
      "default_normalized": 0.0
     },

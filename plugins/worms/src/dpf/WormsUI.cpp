@@ -1,6 +1,7 @@
 #include "generative_panel_ui.hpp"
 #include "downspout/look_and_feel.hpp"
 #include "worms_params.hpp"
+#include "worms_scale_names.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -28,14 +29,6 @@ constexpr const char* kCondChNames[] = {
     "Off",
     "Ch 1","Ch 2","Ch 3","Ch 4","Ch 5","Ch 6","Ch 7","Ch 8",
     "Ch 9","Ch 10","Ch 11","Ch 12","Ch 13","Ch 14","Ch 15","Ch 16"
-};
-constexpr const char* kScaleNames[] = {
-    "Major","Ionian #5","Minor","Harm Minor","Mel Minor",
-    "Dorian","Phrygian","Lydian","Mixolydian","Locrian",
-    "Phryg Dom","Neo Major","Neo Minor",
-    "Pent Major","Pent Minor","Blues",
-    "Whole Tone","Altered","H-W Dim","W-H Dim",
-    "Bebop Dom","Bebop Major","Bebop Minor"
 };
 constexpr const char* kStepSizeNames[] = {"1/4","1/8","1/16","1/32"};
 constexpr const char* kPatLenNames[]   = {"16","32","64","128"};

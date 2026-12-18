@@ -14,6 +14,23 @@ START_NAMESPACE_DISTRHO
 
 namespace {
 
+// The Scale parameter's values for the host, from the names the panel shows. DPF frees the array.
+template <typename Name>
+void setScaleValues(Parameter& parameter, std::size_t count, Name name)
+{
+    auto* values = new ParameterEnumerationValue[count];
+    for (std::size_t i = 0; i < count; ++i)
+        values[i] = ParameterEnumerationValue(static_cast<float>(i), name(static_cast<int>(i)));
+    parameter.enumValues.count = static_cast<uint8_t>(count);
+    parameter.enumValues.restrictedMode = true;
+    parameter.enumValues.values = values;
+    parameter.enumValues.deleteLater = true;
+}
+
+}  // namespace
+
+namespace {
+
 namespace core = downspout::sprout;
 
 core::Transport toTransport(const TimePosition& x)
@@ -67,6 +84,8 @@ protected:
         parameter.ranges.min = spec.minimum;
         parameter.ranges.max = spec.maximum;
         parameter.ranges.def = spec.defaultValue;
+        if (index == core::kScale)
+            setScaleValues(parameter, static_cast<std::size_t>(core::kScaleCount), [](int i) { return core::scaleName(i); });
     }
 
     // The one piece of non-parameter data: the text of the Custom grammar.

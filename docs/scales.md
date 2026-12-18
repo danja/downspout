@@ -164,9 +164,10 @@ When adding a scale selector parameter to a plugin, use the camelCase `enum clas
 ## Scale names for hosts
 
 A plugin's Scale parameter should give the host the name of each value (DPF `enumValues`), from the same table the
-panel uses, so a host's list, the catalog (`docs/catalog.json`) and the panel agree. Bassgen, Melgen, Ground and
-Cadence keep that table in `plugins/<plugin>/include/<plugin>_scale_names.hpp`, with `static_assert`s on its size and
-on pinned names. Agents set a scale by these names (Valis's `val:tonality` matches them), so a plugin that adds or
+panel uses, so a host's list, the catalog (`docs/catalog.json`) and the panel agree. Bassgen, Melgen, Ground,
+Cadence, Worms, Harmonic Atlas and Counterpointer keep that table in
+`plugins/<plugin>/include/<plugin>_scale_names.hpp`, with `static_assert`s on its size and on pinned names; Markov and
+Sprout give the host their core's `scaleName()`. Agents set a scale by these names (Valis's `val:tonality` matches them), so a plugin that adds or
 reorders scales must change this table with its enum.
 
 ## Stability test pins

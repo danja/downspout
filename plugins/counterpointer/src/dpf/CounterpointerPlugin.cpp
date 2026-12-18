@@ -2,6 +2,7 @@
 #include "downspout/request_counter.hpp"
 
 #include "counterpointer_engine.hpp"
+#include "counterpointer_scale_names.hpp"
 #include "counterpointer_serialization.hpp"
 
 #include <algorithm>
@@ -119,6 +120,19 @@ ParameterEnumerationValue kResponseModeEnumValues[] = {
     {1.0f, "Bass Descend"},
 };
 
+// The Scale parameter's values for the host, from the names the panel shows. DPF frees the array.
+template <typename Name>
+void setScaleValues(Parameter& parameter, std::size_t count, Name name)
+{
+    auto* values = new ParameterEnumerationValue[count];
+    for (std::size_t i = 0; i < count; ++i)
+        values[i] = ParameterEnumerationValue(static_cast<float>(i), name(static_cast<int>(i)));
+    parameter.enumValues.count = static_cast<uint8_t>(count);
+    parameter.enumValues.restrictedMode = true;
+    parameter.enumValues.values = values;
+    parameter.enumValues.deleteLater = true;
+}
+
 }  // namespace
 
 class CounterpointerPlugin : public Plugin
@@ -198,6 +212,7 @@ protected:
             parameter.ranges.min = 0.0f;
             parameter.ranges.max = static_cast<float>(downspout::counterpointer::SCALE_COUNT - 1);
             parameter.ranges.def = static_cast<float>(downspout::counterpointer::SCALE_NAT_MINOR);
+            setScaleValues(parameter, std::size(downspout::counterpointer::kScaleNames), [](int i) { return downspout::counterpointer::kScaleNames[i]; });
             break;
         case kParamCycleBars:
             parameter.name = "Cycle Bars";

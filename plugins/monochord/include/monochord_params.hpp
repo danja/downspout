@@ -11,6 +11,9 @@ namespace downspout::monochord {
 enum ParameterIndex : std::uint32_t {
     kExciter = 0, kPosition, kHardness, kBowPressure, kDecay, kDamping, kStiffness,
     kBodySize, kBodyLevel, kPickup, kRelease, kMaster, kVelocity, kBendRange,
+    kDrive, kFeedback, kDriveCc, kFeedbackCc, kFeedbackDelay, kFeedbackDelayCc,
+    kControlCount,                        // the controls above are inputs; the three below are read-only outputs
+    kDriveLive = kControlCount, kFeedbackLive, kFeedbackDelayLive,
     kParameterCount
 };
 
@@ -21,6 +24,7 @@ struct ParameterSpec {
     float minimum, maximum, defaultValue;
     bool logarithmic;
     bool integer;
+    bool output = false;
 };
 
 inline constexpr std::array<ParameterSpec, kParameterCount> kParameterSpecs = {{
@@ -38,6 +42,15 @@ inline constexpr std::array<ParameterSpec, kParameterCount> kParameterSpecs = {{
     {"master",        "Master",        "",   0.0f,  1.0f,   0.6f,   false, false},
     {"velocity",      "Velocity",      "",   0.0f,  1.0f,   0.7f,   false, false},
     {"bend_range",    "Bend Range",    "st", 0.0f,  24.0f,  2.0f,   false, false},
+    {"drive",         "Drive",         "",   0.0f,  1.0f,   0.0f,   false, false},
+    {"feedback",      "Feedback",      "",   0.0f,  1.0f,   0.0f,   false, false},
+    {"drive_cc",      "Drive CC",      "",   0.0f,  127.0f, 1.0f,   false, true },
+    {"feedback_cc",   "Feedback CC",   "",   0.0f,  127.0f, 2.0f,   false, true },
+    {"feedback_delay",    "Feedback Delay",    "ms", 0.0f, 20.0f,  4.0f, false, false},
+    {"feedback_delay_cc", "Feedback Delay CC", "",   0.0f, 127.0f, 3.0f, false, true },
+    {"drive_live",    "Drive (in use)",    "", 0.0f, 1.0f, 0.0f,    false, false, true},
+    {"feedback_live", "Feedback (in use)", "", 0.0f, 1.0f, 0.0f,    false, false, true},
+    {"feedback_delay_live", "Feedback Delay (in use)", "ms", 0.0f, 20.0f, 0.0f, false, false, true},
 }};
 
 inline float& field(Parameters& p, const std::uint32_t index) noexcept
@@ -58,6 +71,12 @@ inline float& field(Parameters& p, const std::uint32_t index) noexcept
     case kMaster:      return p.master;
     case kVelocity:    return p.velocity;
     case kBendRange:   return p.bendRange;
+    case kDrive:       return p.drive;
+    case kFeedback:    return p.feedback;
+    case kDriveCc:     return p.driveCc;
+    case kFeedbackCc:  return p.feedbackCc;
+    case kFeedbackDelay:   return p.feedbackDelayMs;
+    case kFeedbackDelayCc: return p.feedbackDelayCc;
     default:           return unused;
     }
 }
