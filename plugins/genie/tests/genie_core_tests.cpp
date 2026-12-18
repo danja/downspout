@@ -36,6 +36,7 @@
 #include <limits>
 #include <iterator>
 #include <random>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -1785,18 +1786,49 @@ void testBreedPicksFourDistinctVariants()
     assert(genie::breed(parent, library(), o).variants() != vs);
 }
 
+// Regenerate moves to the next seed, so neighbouring seeds must give unrelated candidates. Each
+// candidate's stream once started at seed + index, so seed s + 1 repeated 31 of seed s's 32.
+void testNeighbouringSeedsShareNoCandidates()
+{
+    const genie::Genome parent = genie::starterGenome(library().ref("flute"));
+    auto ids = [&](std::uint64_t seed) {
+        genie::BreedOptions o;
+        o.seed = seed;
+        o.candidates = 8;
+        const auto r = genie::breed(parent, library(), o);
+        assert(r.ok);
+        std::set<std::string> out;
+        for (const auto& c : r.candidates)
+            out.insert(genie::genomeId(c.genome));
+        return out;
+    };
+    const auto a = ids(3), b = ids(4), c = ids(1003);
+    std::size_t shared = 0;
+    for (const auto& id : a)
+        shared += b.count(id) + c.count(id);
+    std::printf("  seeds 3, 4 and 1003: %zu, %zu, %zu candidates, %zu shared\n", a.size(), b.size(), c.size(), shared);
+    assert(a.size() >= 8 && b.size() >= 8 && shared == 0);
+}
+
 void testBreedDistanceAndScreening()
 {
     const genie::Genome parent = genie::starterGenome(library().ref("flute"));
+    // One seed's picks at Distance 0.1 range from about 0.5 to 2.6 (farthest-point picking spreads
+    // them), so the claim is about the mean over seeds: 0.1 about 1.7, 0.9 about 3.4.
     auto meanPick = [&](float d) {
-        genie::BreedOptions o;
-        o.distance = d;
-        o.candidates = 12;
-        const auto r = genie::breed(parent, library(), o);
-        assert(r.ok && !r.chosen.empty());
         double m = 0.0;
-        for (std::size_t i : r.chosen) m += r.candidates[i].distance;
-        return m / static_cast<double>(r.chosen.size());
+        std::size_t n = 0;
+        for (std::uint64_t seed = 1; seed <= 8; ++seed) {
+            genie::BreedOptions o;
+            o.distance = d;
+            o.seed = seed;
+            o.candidates = 12;
+            const auto r = genie::breed(parent, library(), o);
+            assert(r.ok && !r.chosen.empty());
+            for (std::size_t i : r.chosen) m += r.candidates[i].distance;
+            n += r.chosen.size();
+        }
+        return m / static_cast<double>(n);
     };
     const double near0 = meanPick(0.1f), far = meanPick(0.9f);
     std::printf("  mean pick distance: Distance 0.1 -> %.2f, 0.9 -> %.2f\n", near0, far);
@@ -2185,6 +2217,7 @@ int main()
         {"mutationIsDeterministicAndValid", testMutationIsDeterministicAndValid},
         {"mutationScalesWithDistance", testMutationScalesWithDistance},
         {"breedPicksFourDistinctVariants", testBreedPicksFourDistinctVariants},
+        {"neighbouringSeedsShareNoCandidates", testNeighbouringSeedsShareNoCandidates},
         {"breedDistanceAndScreening", testBreedDistanceAndScreening},
         {"presetFiles", testPresetFiles},
         {"paramSpecsMatchDefaults", testParamSpecsMatchDefaults},

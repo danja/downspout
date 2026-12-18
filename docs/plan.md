@@ -516,8 +516,8 @@ Progress as of 2026-05-27:
   conditioning, blend, weight-perturbation and effect genes, and a breeder that
   renders 32 candidates, screens them and offers the four most different.
   `.genie` JSON presets; the breeding session is plugin state. Instrument mode
-  has 69 core tests (ASan/UBSan clean) and a Magneto-look VST3 UI with a
-  breeding worker thread; effect mode (pitch-tracked audio in) is phase 6 in
+  has 70 core tests (ASan/UBSan clean), a Magneto-look VST3 UI with a
+  breeding worker thread and a command-line breeder (`genie_breed`); effect mode (pitch-tracked audio in) is phase 6 in
   `plugins/genie/docs/design.md`, and host validation remains;
 - `install.sh` exists as the intended build/install entrypoint for local VST deployment.
 

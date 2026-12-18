@@ -38,6 +38,12 @@ The breeding session (parent, variants, Back history) is saved with the project.
 
 About 27 % of a core for eight voices.
 
+## Breeding without a host
+
+`genie_breed` breeds from the command line: `starter`, `breed` (a preset, a seed and a Distance),
+`render` and `models`, each writing `.genie` presets with a WAV of the probe phrase and printing a
+JSON report. See [docs/design.md](docs/design.md), "Breeding from the command line".
+
 ## Models
 
 The models ship inside the bundle (`genie.vst3/Contents/Resources/models`, float16, about
@@ -46,6 +52,6 @@ in `~/.vst3/genie-data/models` appear as more starters.
 
 ## Status
 
-Instrument mode is built: core (69 tests, ASan/UBSan clean), DPF wrapper, UI with a breeding
+Instrument mode is built: core (70 tests, ASan/UBSan clean), DPF wrapper, UI with a breeding
 worker thread. Not yet validated in a host. Effect mode (audio in, pitch tracking) is phase 6.
 Design and decisions: [docs/design.md](docs/design.md).

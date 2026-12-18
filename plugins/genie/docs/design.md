@@ -128,6 +128,35 @@ range, at two dynamics). Effect mode renders a short clip of captured input, or 
 until something has been captured. Renders run on a worker thread, are cached per genome, and
 play through the output. A preview never touches the live voices.
 
+## Breeding from the command line
+
+`genie_breed` (`tools/genie_breed.cpp`, built with the plugin's core, not installed) does the
+panel's breeding without a host, so an agent or a script can pick a sound for a song part. It
+writes `.genie` presets, each with a WAV of the probe phrase beside it (48 kHz, 32-bit float), and
+prints a JSON report.
+
+```sh
+genie_breed models                                   # the installed models
+genie_breed starter flute --out DIR                  # DIR/flute.genie, DIR/flute.wav
+genie_breed breed DIR/flute.genie --out DIR --seed 5 --distance 0.6 [--with OTHER.genie]
+genie_breed render PRESET.genie --out FILE.wav       # the probe phrase of any preset
+```
+
+`breed` calls `breed()` exactly as the panel does (32 candidates, four picks, the panel's probe
+rate for screening; `--candidates` and `--pick` change the counts) and names the files
+`<parent>-s<seed>-<n>`. The report gives, for each variant, its distance from the parent, its
+timbre descriptor (level, centroid, flatness, bands, attack, tail, width), its blend and the genes
+that moved most, in the order the panel's cards list them. The same parent, seed, Distance and
+counts give byte-identical presets and WAVs. Models are looked for where the plugin looks, then in
+this source tree's `models/`; `--models DIR` replaces that list. CTest `genie_breed_cli` runs every
+command.
+
+A Valis song loads a preset into a Genie part with `val:pluginSettingFile "sound=PRESET.genie"`.
+
+**Seeds.** Each candidate's random stream starts from the seed, hashed, plus the candidate's
+index. Until 18 December 2026 it was the seed plus the index, so the next seed (Regenerate)
+repeated 31 of the 32 candidates and mostly offered the same variants again.
+
 ## Genome and variation
 
 A genome is a small description, never a copy of the weights:

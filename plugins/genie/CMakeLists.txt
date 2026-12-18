@@ -69,3 +69,18 @@ if(BUILD_TESTING)
         INCLUDE_DIRS "${PROJECT_SOURCE_DIR}/third_party/nlohmann"
         DEFINITIONS GENIE_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
 endif()
+
+# genie_breed: breeding from the command line (docs/design.md, "Breeding from the command line").
+add_executable(genie_breed tools/genie_breed.cpp)
+target_link_libraries(genie_breed PRIVATE downspout_genie_core)
+target_include_directories(genie_breed PRIVATE "${PROJECT_SOURCE_DIR}/third_party/nlohmann")
+target_compile_definitions(genie_breed PRIVATE GENIE_SOURCE_MODEL_DIR="${CMAKE_CURRENT_SOURCE_DIR}/models")
+
+if(BUILD_TESTING)
+    add_test(NAME genie_breed_cli
+        COMMAND ${CMAKE_COMMAND}
+            -DTOOL=$<TARGET_FILE:genie_breed>
+            -DMODELS=${CMAKE_CURRENT_SOURCE_DIR}/models
+            -DWORK=${CMAKE_CURRENT_BINARY_DIR}/genie_breed_test
+            -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/genie_breed_test.cmake)
+endif()

@@ -53,5 +53,5 @@ timbre, not just quieter. About 27 % of a core for eight voices. The breeding se
 
 ### Status
 
-Instrument mode is built and covered by 69 core tests (also under ASan/UBSan), including the decoder against reference outputs from the original models,
+Instrument mode is built and covered by 70 core tests (also under ASan/UBSan), including the decoder against reference outputs from the original models,
 every gene being audible, and deterministic breeding. Not yet validated in a host. An effect mode (audio in, pitch-tracked) is planned.

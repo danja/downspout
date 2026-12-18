@@ -393,13 +393,17 @@ BreedResult breed(const Genome& parent, ModelLibrary& library, const BreedOption
     const int pick = std::max(1, options.pick);
     const int perRound = std::max(pick, options.candidates);
     std::vector<std::size_t> passed;
+    std::uint64_t seedState = options.seed;
+    const std::uint64_t seedBase = splitmix64(seedState);
     for (int i = 0; i < 2 * perRound && !(i >= perRound && static_cast<int>(passed.size()) >= pick); ++i) {
         if (cancelled(options)) {
             result.error = "cancelled";
             return result;
         }
-        // Each candidate has its own stream, so candidate i does not depend on the others.
-        std::uint64_t st = options.seed + static_cast<std::uint64_t>(i);
+        // Each candidate has its own stream, so candidate i does not depend on the others. The
+        // seed is hashed before the index is added: with seed + i, seed s + 1 (Regenerate) repeated
+        // 31 of seed s's 32 candidates.
+        std::uint64_t st = seedBase + static_cast<std::uint64_t>(i);
         Rng rng(splitmix64(st));
         Candidate c;
         if (options.secondParent)

@@ -6,6 +6,11 @@ Format: what happened, root cause, prevention.
 
 ## Open
 
+## genie: Regenerate mostly offered the same variants (2026-12-18)
+- **What happened:** each breeding candidate's random stream was `seed + index`, so seed s + 1 shared 31 of seed s's 32 candidates. Regenerate moves to the next seed, so it mostly offered the variants already shown. Found when the new `genie_breed` CLI test checked that another seed gives other variants.
+- **Root cause:** the determinism test checked that one other seed (17 vs 18) changes the picks, which it did by one candidate, not that seeds give unrelated candidates. The Distance test then passed on one lucky seed.
+- **Prevention:** hash the seed before adding a per-item index (`splitmix64(seed) + i`). `testNeighbouringSeedsShareNoCandidates` asserts seeds 3, 4 and 1003 share no candidate and fails with the old line; statistical claims (Distance) are averaged over several seeds.
+
 ## worms: Quantize and Scale never reached the notes (2026-12-18)
 - **What happened:** `generatePattern` quantised the Tonnetz pitch class to the scale and then built the note with `midiNoteForPos(pos, ...)`, which recomputes the raw pitch class. Quantize and Scale did nothing; found when Valis set a song's key and Worms still played G# in A minor.
 - **Root cause:** the tests checked the pitch-class helpers and that notes were in MIDI range, not that a quantised pattern's notes were in the scale.
