@@ -2,6 +2,7 @@
 #include "downspout/look_and_feel.hpp"
 
 #include "ground_params.hpp"
+#include "ground_scale_names.hpp"
 
 #include <algorithm>
 #include <array>
@@ -94,14 +95,7 @@ constexpr SliderDef kSliders[] = {
     {kParamSeed, "Seed", 1.0f, 65535.0f, true},
 };
 
-constexpr const char* kScaleNames[] = {
-    "Major", "Ionian #5", "Minor", "Harm Minor", "Mel Minor",
-    "Dorian", "Phrygian", "Lydian", "Mixolydian", "Locrian",
-    "Phryg Dom", "Neo Major", "Neo Minor",
-    "Pent Major", "Pent Minor", "Blues",
-    "Whole Tone", "Altered", "Half-Whole Dim",
-    "Whole-Half Dim", "Bebop Dom", "Bebop Major", "Bebop Minor"
-};
+using downspout::ground::kScaleNames;
 
 constexpr const char* kStyleNames[] = {
     "Grounded", "Ostinato", "March", "Pulse", "Drone", "Climb", "Dub", "Jazz", "Rock", "Descend", "Ascend"

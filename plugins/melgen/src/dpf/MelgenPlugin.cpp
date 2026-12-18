@@ -5,6 +5,7 @@
 #include "melgen_pattern.hpp"
 #include "melgen_serialization.hpp"
 #include "melgen_strip.hpp"
+#include "melgen_scale_names.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -135,6 +136,19 @@ void initInteger(Parameter& parameter, const char* name, const char* symbol, flo
     parameter.hints |= kParameterIsInteger;
 }
 
+// The Scale parameter's values for the host, from the names the panel shows. DPF frees the array.
+template <std::size_t N>
+void setScaleValues(Parameter& parameter, const char* const (&names)[N])
+{
+    auto* values = new ParameterEnumerationValue[N];
+    for (std::size_t i = 0; i < N; ++i)
+        values[i] = ParameterEnumerationValue(static_cast<float>(i), names[i]);
+    parameter.enumValues.count = static_cast<uint8_t>(N);
+    parameter.enumValues.restrictedMode = true;
+    parameter.enumValues.values = values;
+    parameter.enumValues.deleteLater = true;
+}
+
 }  // namespace
 
 class MelgenPlugin : public Plugin
@@ -172,6 +186,7 @@ protected:
         case kParamRootNote: initInteger(parameter, "Root Note", "root_note", 0.0f, 127.0f, 60.0f); break;
         case kParamScale:
             initInteger(parameter, "Scale", "scale", 0.0f, static_cast<float>(static_cast<int>(downspout::melgen::ScaleId::count) - 1), static_cast<float>(static_cast<int>(downspout::melgen::ScaleId::major)));
+            setScaleValues(parameter, downspout::melgen::kScaleNames);
             break;
         case kParamChannel: initInteger(parameter, "Channel", "channel", 1.0f, 16.0f, 1.0f); break;
         case kParamLengthBeats:

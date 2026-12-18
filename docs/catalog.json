@@ -1661,6 +1661,100 @@
      "logarithmic": false,
      "trigger": false,
      "automatable": true,
+     "values": [
+      {
+       "value": 0,
+       "label": "Major"
+      },
+      {
+       "value": 1,
+       "label": "Ionian #5"
+      },
+      {
+       "value": 2,
+       "label": "Minor"
+      },
+      {
+       "value": 3,
+       "label": "Harm Minor"
+      },
+      {
+       "value": 4,
+       "label": "Mel Minor"
+      },
+      {
+       "value": 5,
+       "label": "Dorian"
+      },
+      {
+       "value": 6,
+       "label": "Phrygian"
+      },
+      {
+       "value": 7,
+       "label": "Lydian"
+      },
+      {
+       "value": 8,
+       "label": "Mixolydian"
+      },
+      {
+       "value": 9,
+       "label": "Locrian"
+      },
+      {
+       "value": 10,
+       "label": "Phryg Dom"
+      },
+      {
+       "value": 11,
+       "label": "Neo Major"
+      },
+      {
+       "value": 12,
+       "label": "Neo Minor"
+      },
+      {
+       "value": 13,
+       "label": "Pent Major"
+      },
+      {
+       "value": 14,
+       "label": "Pent Minor"
+      },
+      {
+       "value": 15,
+       "label": "Blues"
+      },
+      {
+       "value": 16,
+       "label": "Whole Tone"
+      },
+      {
+       "value": 17,
+       "label": "Altered"
+      },
+      {
+       "value": 18,
+       "label": "Half-Whole Dim"
+      },
+      {
+       "value": 19,
+       "label": "Whole-Half Dim"
+      },
+      {
+       "value": 20,
+       "label": "Bebop Dom"
+      },
+      {
+       "value": 21,
+       "label": "Bebop Major"
+      },
+      {
+       "value": 22,
+       "label": "Bebop Minor"
+      }
+     ],
      "host_index": 2083,
      "default_normalized": 0.090909
     },
@@ -5541,35 +5635,35 @@
       },
       {
        "value": 2,
-       "label": "Nat Min"
+       "label": "Ionian #5"
       },
       {
        "value": 3,
-       "label": "Harm Min"
+       "label": "Nat Min"
       },
       {
        "value": 4,
-       "label": "Pent Maj"
+       "label": "Harm Min"
       },
       {
        "value": 5,
-       "label": "Pent Min"
+       "label": "Mel Min"
       },
       {
        "value": 6,
-       "label": "Blues"
-      },
-      {
-       "value": 7,
        "label": "Dorian"
       },
       {
+       "value": 7,
+       "label": "Phrygian"
+      },
+      {
        "value": 8,
-       "label": "Mixolyd"
+       "label": "Lydian"
       },
       {
        "value": 9,
-       "label": "Phryg"
+       "label": "Mixolyd"
       },
       {
        "value": 10,
@@ -5581,38 +5675,50 @@
       },
       {
        "value": 12,
-       "label": "Lydian"
+       "label": "Neo Maj"
       },
       {
        "value": 13,
-       "label": "Mel Min"
+       "label": "Neo Min"
       },
       {
        "value": 14,
-       "label": "Whole"
+       "label": "Pent Maj"
       },
       {
        "value": 15,
-       "label": "Altered"
+       "label": "Pent Min"
       },
       {
        "value": 16,
-       "label": "H-W Dim"
+       "label": "Blues"
       },
       {
        "value": 17,
-       "label": "W-H Dim"
+       "label": "Whole"
       },
       {
        "value": 18,
-       "label": "Bebop Dom"
+       "label": "Altered"
       },
       {
        "value": 19,
-       "label": "Bebop Maj"
+       "label": "H-W Dim"
       },
       {
        "value": 20,
+       "label": "W-H Dim"
+      },
+      {
+       "value": 21,
+       "label": "Bebop Dom"
+      },
+      {
+       "value": 22,
+       "label": "Bebop Maj"
+      },
+      {
+       "value": 23,
        "label": "Bebop Min"
       }
      ],
@@ -24557,39 +24663,39 @@
      "values": [
       {
        "value": 0,
-       "label": "Minor"
-      },
-      {
-       "value": 1,
        "label": "Major"
       },
       {
+       "value": 1,
+       "label": "Ionian #5"
+      },
+      {
        "value": 2,
-       "label": "Dorian"
+       "label": "Minor"
       },
       {
        "value": 3,
-       "label": "Phrygian"
-      },
-      {
-       "value": 4,
-       "label": "Pent Minor"
-      },
-      {
-       "value": 5,
-       "label": "Blues"
-      },
-      {
-       "value": 6,
-       "label": "Mixolydian"
-      },
-      {
-       "value": 7,
        "label": "Harm Minor"
       },
       {
+       "value": 4,
+       "label": "Mel Minor"
+      },
+      {
+       "value": 5,
+       "label": "Dorian"
+      },
+      {
+       "value": 6,
+       "label": "Phrygian"
+      },
+      {
+       "value": 7,
+       "label": "Lydian"
+      },
+      {
        "value": 8,
-       "label": "Pent Major"
+       "label": "Mixolydian"
       },
       {
        "value": 9,
@@ -24601,38 +24707,50 @@
       },
       {
        "value": 11,
-       "label": "Lydian"
+       "label": "Neo Major"
       },
       {
        "value": 12,
-       "label": "Mel Minor"
+       "label": "Neo Minor"
       },
       {
        "value": 13,
-       "label": "Whole Tone"
+       "label": "Pent Major"
       },
       {
        "value": 14,
-       "label": "Altered"
+       "label": "Pent Minor"
       },
       {
        "value": 15,
-       "label": "Half-Whole Dim"
+       "label": "Blues"
       },
       {
        "value": 16,
-       "label": "Whole-Half Dim"
+       "label": "Whole Tone"
       },
       {
        "value": 17,
-       "label": "Bebop Dom"
+       "label": "Altered"
       },
       {
        "value": 18,
-       "label": "Bebop Major"
+       "label": "Half-Whole Dim"
       },
       {
        "value": 19,
+       "label": "Whole-Half Dim"
+      },
+      {
+       "value": 20,
+       "label": "Bebop Dom"
+      },
+      {
+       "value": 21,
+       "label": "Bebop Major"
+      },
+      {
+       "value": 22,
        "label": "Bebop Minor"
       }
      ],
@@ -37107,6 +37225,100 @@
      "logarithmic": false,
      "trigger": false,
      "automatable": true,
+     "values": [
+      {
+       "value": 0,
+       "label": "Major"
+      },
+      {
+       "value": 1,
+       "label": "Ionian #5"
+      },
+      {
+       "value": 2,
+       "label": "Minor"
+      },
+      {
+       "value": 3,
+       "label": "Harm Minor"
+      },
+      {
+       "value": 4,
+       "label": "Mel Minor"
+      },
+      {
+       "value": 5,
+       "label": "Dorian"
+      },
+      {
+       "value": 6,
+       "label": "Phrygian"
+      },
+      {
+       "value": 7,
+       "label": "Lydian"
+      },
+      {
+       "value": 8,
+       "label": "Mixolydian"
+      },
+      {
+       "value": 9,
+       "label": "Locrian"
+      },
+      {
+       "value": 10,
+       "label": "Phryg Dom"
+      },
+      {
+       "value": 11,
+       "label": "Neo Major"
+      },
+      {
+       "value": 12,
+       "label": "Neo Minor"
+      },
+      {
+       "value": 13,
+       "label": "Pent Major"
+      },
+      {
+       "value": 14,
+       "label": "Pent Minor"
+      },
+      {
+       "value": 15,
+       "label": "Blues"
+      },
+      {
+       "value": 16,
+       "label": "Whole Tone"
+      },
+      {
+       "value": 17,
+       "label": "Altered"
+      },
+      {
+       "value": 18,
+       "label": "Half-Whole Dim"
+      },
+      {
+       "value": 19,
+       "label": "Whole-Half Dim"
+      },
+      {
+       "value": 20,
+       "label": "Bebop Dom"
+      },
+      {
+       "value": 21,
+       "label": "Bebop Major"
+      },
+      {
+       "value": 22,
+       "label": "Bebop Minor"
+      }
+     ],
      "host_index": 2083,
      "default_normalized": 0.0
     },

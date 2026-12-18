@@ -6,6 +6,11 @@ Format: what happened, root cause, prevention.
 
 ## Open
 
+## ground, cadence: the host's scale list was an old ordering (2026-12-18)
+- **What happened:** the Scale values DPF gave hosts (`kScaleEnumValues`) were left from an earlier scale order, and too short (20 of 23 in Ground, 21 of 24 in Cadence). The panels and cores were right, so a host's generic UI or automation lane named the wrong scale (Ground's "Minor" was Major) and, in restricted mode, could not reach the last scales. Found when Valis matched scale labels in the catalog.
+- **Root cause:** two hand-kept copies of the names, one for the panel and one for the host; only the panel's was updated when scales were reordered and appended.
+- **Prevention:** one table per plugin, `<plugin>_scale_names.hpp`, used by both, with a `static_assert` on its size against `ScaleId::count` and on the names of pinned scales. Bassgen and Melgen use it too.
+
 ## scope, energise: generated parameter names dangled (2026-12-17)
 - **What happened:** hosts were given garbage names and symbols for Scope's 256 waveform outputs and Energise's waveform and event outputs. Found when DPF's LV2 export of them was not valid UTF-8 while building the plugin catalog.
 - **Root cause:** Scope pointed its specs at stack buffers inside a loop; Energise interned the strings in a builder that was local to the lambda building the static table, so it was destroyed when the lambda returned. The tests only read the first, hand-written symbols.

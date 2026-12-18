@@ -1,5 +1,6 @@
 #include "DistrhoUI.hpp"
 #include "downspout/look_and_feel.hpp"
+#include "cadence_scale_names.hpp"
 
 #include <algorithm>
 #include <array>
@@ -87,14 +88,7 @@ constexpr const char* kNoteNames[] = {
     "F#", "G", "G#", "A", "A#", "B"
 };
 
-constexpr const char* kScaleNames[] = {
-    "Chrom", "Major", "Ionian #5", "Nat Min", "Harm Min", "Mel Min",
-    "Dorian", "Phrygian", "Lydian", "Mixolyd", "Locrian", "Phryg Dom",
-    "Neo Maj", "Neo Min",
-    "Pent Maj", "Pent Min", "Blues",
-    "Whole", "Altered", "H-W Dim", "W-H Dim",
-    "Bebop Dom", "Bebop Maj", "Bebop Min"
-};
+using downspout::cadence::kScaleNames;
 
 constexpr const char* kGranularityNames[] = {
     "Beat", "Half Bar", "Bar"

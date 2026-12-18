@@ -161,6 +161,14 @@ Two conventions coexist in the codebase:
 
 When adding a scale selector parameter to a plugin, use the camelCase `enum class ScaleId` style and copy the subset from the nearest plugin with a similar feature set.
 
+## Scale names for hosts
+
+A plugin's Scale parameter should give the host the name of each value (DPF `enumValues`), from the same table the
+panel uses, so a host's list, the catalog (`docs/catalog.json`) and the panel agree. Bassgen, Melgen, Ground and
+Cadence keep that table in `plugins/<plugin>/include/<plugin>_scale_names.hpp`, with `static_assert`s on its size and
+on pinned names. Agents set a scale by these names (Valis's `val:tonality` matches them), so a plugin that adds or
+reorders scales must change this table with its enum.
+
 ## Stability test pins
 
 These assertions exist to catch mid-enum insertions. They must remain passing:

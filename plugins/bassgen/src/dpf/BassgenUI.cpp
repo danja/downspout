@@ -3,6 +3,7 @@
 #include "bassgen_randomise.hpp"
 #include "bassgen_selector_map.hpp"
 #include "bassgen_strip.hpp"
+#include "bassgen_scale_names.hpp"
 
 #include <algorithm>
 #include <array>
@@ -123,13 +124,7 @@ const Tables& tables()
     return t;
 }
 
-constexpr const char* kScaleNames[] = {
-    "Major", "Ionian #5", "Minor", "Harm Minor", "Mel Minor",
-    "Dorian", "Phrygian", "Lydian", "Mixolydian", "Locrian",
-    "Phryg Dom", "Neo Major", "Neo Minor",
-    "Pent Major", "Pent Minor", "Blues",
-    "Whole Tone", "Altered", "Half-Whole Dim",
-    "Whole-Half Dim", "Bebop Dom", "Bebop Major", "Bebop Minor"};
+using downspout::bassgen::kScaleNames;
 constexpr const char* kGenreNames[] = {
     "Techno", "Acid", "House", "Electro", "Dub", "Ambient", "Funk", "Sabbath",
     "Jazz", "Fugue", "Rock", "Moroder", "Descending", "Descend/bar", "Ascending", "Ascend/bar"};

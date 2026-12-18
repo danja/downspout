@@ -2,6 +2,7 @@
 
 #include "melgen_randomise.hpp"
 #include "melgen_strip.hpp"
+#include "melgen_scale_names.hpp"
 
 #include <algorithm>
 #include <array>
@@ -121,13 +122,7 @@ const Tables& tables()
     return t;
 }
 
-constexpr const char* kScaleNames[] = {
-    "Major", "Ionian #5", "Minor", "Harm Minor", "Mel Minor",
-    "Dorian", "Phrygian", "Lydian", "Mixolydian", "Locrian",
-    "Phryg Dom", "Neo Major", "Neo Minor",
-    "Pent Major", "Pent Minor", "Blues",
-    "Whole Tone", "Altered", "Half-Whole Dim",
-    "Whole-Half Dim", "Bebop Dom", "Bebop Major", "Bebop Minor"};
+using downspout::melgen::kScaleNames;
 constexpr const char* kSubdivisionNames[] = {"1/8", "1/16", "1/16 triplet", "1/4"};
 constexpr const char* kPeriodNames[] = {"Free", "A A", "A B", "A A'", "Call / answer", "A B A"};
 constexpr const char* kContourNames[] = {"Wander", "Flat", "Rise", "Fall", "Arch", "Inverted arch"};

@@ -6,6 +6,7 @@
 #include "ground_pattern.hpp"
 #include "ground_serialization.hpp"
 #include "ground_variation.hpp"
+#include "ground_scale_names.hpp"
 
 #include <algorithm>
 #include <array>
@@ -60,28 +61,18 @@ using downspout::ground::kStateKeyControls;
 using downspout::ground::kStateKeyForm;
 using downspout::ground::kStateKeyVariation;
 
-ParameterEnumerationValue kScaleEnumValues[] = {
-    {0.0f, "Minor"},
-    {1.0f, "Major"},
-    {2.0f, "Dorian"},
-    {3.0f, "Phrygian"},
-    {4.0f, "Pent Minor"},
-    {5.0f, "Blues"},
-    {6.0f, "Mixolydian"},
-    {7.0f, "Harm Minor"},
-    {8.0f, "Pent Major"},
-    {9.0f, "Locrian"},
-    {10.0f, "Phryg Dom"},
-    {11.0f, "Lydian"},
-    {12.0f, "Mel Minor"},
-    {13.0f, "Whole Tone"},
-    {14.0f, "Altered"},
-    {15.0f, "Half-Whole Dim"},
-    {16.0f, "Whole-Half Dim"},
-    {17.0f, "Bebop Dom"},
-    {18.0f, "Bebop Major"},
-    {19.0f, "Bebop Minor"},
-};
+// The Scale parameter's values for the host, from the names the panel shows. DPF frees the array.
+template <std::size_t N>
+void setScaleValues(Parameter& parameter, const char* const (&names)[N])
+{
+    auto* values = new ParameterEnumerationValue[N];
+    for (std::size_t i = 0; i < N; ++i)
+        values[i] = ParameterEnumerationValue(static_cast<float>(i), names[i]);
+    parameter.enumValues.count = static_cast<uint8_t>(N);
+    parameter.enumValues.restrictedMode = true;
+    parameter.enumValues.values = values;
+    parameter.enumValues.deleteLater = true;
+}
 
 ParameterEnumerationValue kStyleEnumValues[] = {
     {0.0f, "Grounded"},
@@ -292,10 +283,7 @@ protected:
             parameter.ranges.min = 0.0f;
             parameter.ranges.max = static_cast<float>(static_cast<int>(ScaleId::count) - 1);
             parameter.ranges.def = static_cast<float>(static_cast<int>(ScaleId::minor));
-            parameter.enumValues.count = static_cast<uint8_t>(std::size(kScaleEnumValues));
-            parameter.enumValues.restrictedMode = true;
-            parameter.enumValues.values = kScaleEnumValues;
-            parameter.enumValues.deleteLater = false;
+            setScaleValues(parameter, downspout::ground::kScaleNames);
             break;
         case kParamStyle:
             parameter.name = "Style";

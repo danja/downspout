@@ -4,6 +4,7 @@
 #include "bassgen_engine.hpp"
 #include "bassgen_pattern.hpp"
 #include "bassgen_serialization.hpp"
+#include "bassgen_scale_names.hpp"
 
 #include <algorithm>
 #include <array>
@@ -120,6 +121,19 @@ CoreInputMidiEvent toCoreMidiEvent(const MidiEvent& event)
     return midi;
 }
 
+// The Scale parameter's values for the host, from the names the panel shows. DPF frees the array.
+template <std::size_t N>
+void setScaleValues(Parameter& parameter, const char* const (&names)[N])
+{
+    auto* values = new ParameterEnumerationValue[N];
+    for (std::size_t i = 0; i < N; ++i)
+        values[i] = ParameterEnumerationValue(static_cast<float>(i), names[i]);
+    parameter.enumValues.count = static_cast<uint8_t>(N);
+    parameter.enumValues.restrictedMode = true;
+    parameter.enumValues.values = values;
+    parameter.enumValues.deleteLater = true;
+}
+
 }  // namespace
 
 class BassgenPlugin : public Plugin
@@ -212,6 +226,7 @@ protected:
             parameter.ranges.min = 0.0f;
             parameter.ranges.max = static_cast<float>(static_cast<int>(downspout::bassgen::ScaleId::count) - 1);
             parameter.ranges.def = static_cast<float>(static_cast<int>(downspout::bassgen::ScaleId::minor));
+            setScaleValues(parameter, downspout::bassgen::kScaleNames);
             break;
         case kParamGenre:
             parameter.name = "Genre";

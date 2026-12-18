@@ -1641,39 +1641,45 @@ dsp:cadence a trn:PluginProfile ;
                     rdf:value 10 ],
                 [ rdfs:label "Phryg Dom" ;
                     rdf:value 11 ],
-                [ rdfs:label "Lydian" ;
+                [ rdfs:label "Neo Maj" ;
                     rdf:value 12 ],
-                [ rdfs:label "Mel Min" ;
+                [ rdfs:label "Neo Min" ;
                     rdf:value 13 ],
-                [ rdfs:label "Whole" ;
-                    rdf:value 14 ],
-                [ rdfs:label "Altered" ;
-                    rdf:value 15 ],
-                [ rdfs:label "H-W Dim" ;
-                    rdf:value 16 ],
-                [ rdfs:label "W-H Dim" ;
-                    rdf:value 17 ],
-                [ rdfs:label "Bebop Dom" ;
-                    rdf:value 18 ],
-                [ rdfs:label "Bebop Maj" ;
-                    rdf:value 19 ],
-                [ rdfs:label "Nat Min" ;
-                    rdf:value 2 ],
-                [ rdfs:label "Bebop Min" ;
-                    rdf:value 20 ],
-                [ rdfs:label "Harm Min" ;
-                    rdf:value 3 ],
                 [ rdfs:label "Pent Maj" ;
-                    rdf:value 4 ],
+                    rdf:value 14 ],
                 [ rdfs:label "Pent Min" ;
-                    rdf:value 5 ],
+                    rdf:value 15 ],
                 [ rdfs:label "Blues" ;
-                    rdf:value 6 ],
+                    rdf:value 16 ],
+                [ rdfs:label "Whole" ;
+                    rdf:value 17 ],
+                [ rdfs:label "Altered" ;
+                    rdf:value 18 ],
+                [ rdfs:label "H-W Dim" ;
+                    rdf:value 19 ],
+                [ rdfs:label "Ionian #5" ;
+                    rdf:value 2 ],
+                [ rdfs:label "W-H Dim" ;
+                    rdf:value 20 ],
+                [ rdfs:label "Bebop Dom" ;
+                    rdf:value 21 ],
+                [ rdfs:label "Bebop Maj" ;
+                    rdf:value 22 ],
+                [ rdfs:label "Bebop Min" ;
+                    rdf:value 23 ],
+                [ rdfs:label "Nat Min" ;
+                    rdf:value 3 ],
+                [ rdfs:label "Harm Min" ;
+                    rdf:value 4 ],
+                [ rdfs:label "Mel Min" ;
+                    rdf:value 5 ],
                 [ rdfs:label "Dorian" ;
+                    rdf:value 6 ],
+                [ rdfs:label "Phrygian" ;
                     rdf:value 7 ],
-                [ rdfs:label "Mixolyd" ;
+                [ rdfs:label "Lydian" ;
                     rdf:value 8 ],
-                [ rdfs:label "Phryg" ;
+                [ rdfs:label "Mixolyd" ;
                     rdf:value 9 ] ;
             trn:default 3 ;
             trn:paramId 2083 ;
@@ -34990,6 +34996,52 @@ dsp:bassgen a trn:PluginProfile ;
             lv2:maximum 22 ;
             lv2:minimum 0 ;
             lv2:portProperty lv2:integer ;
+            lv2:scalePoint [ rdfs:label "Major" ;
+                    rdf:value 0 ],
+                [ rdfs:label "Ionian #5" ;
+                    rdf:value 1 ],
+                [ rdfs:label "Phryg Dom" ;
+                    rdf:value 10 ],
+                [ rdfs:label "Neo Major" ;
+                    rdf:value 11 ],
+                [ rdfs:label "Neo Minor" ;
+                    rdf:value 12 ],
+                [ rdfs:label "Pent Major" ;
+                    rdf:value 13 ],
+                [ rdfs:label "Pent Minor" ;
+                    rdf:value 14 ],
+                [ rdfs:label "Blues" ;
+                    rdf:value 15 ],
+                [ rdfs:label "Whole Tone" ;
+                    rdf:value 16 ],
+                [ rdfs:label "Altered" ;
+                    rdf:value 17 ],
+                [ rdfs:label "Half-Whole Dim" ;
+                    rdf:value 18 ],
+                [ rdfs:label "Whole-Half Dim" ;
+                    rdf:value 19 ],
+                [ rdfs:label "Minor" ;
+                    rdf:value 2 ],
+                [ rdfs:label "Bebop Dom" ;
+                    rdf:value 20 ],
+                [ rdfs:label "Bebop Major" ;
+                    rdf:value 21 ],
+                [ rdfs:label "Bebop Minor" ;
+                    rdf:value 22 ],
+                [ rdfs:label "Harm Minor" ;
+                    rdf:value 3 ],
+                [ rdfs:label "Mel Minor" ;
+                    rdf:value 4 ],
+                [ rdfs:label "Dorian" ;
+                    rdf:value 5 ],
+                [ rdfs:label "Phrygian" ;
+                    rdf:value 6 ],
+                [ rdfs:label "Lydian" ;
+                    rdf:value 7 ],
+                [ rdfs:label "Mixolydian" ;
+                    rdf:value 8 ],
+                [ rdfs:label "Locrian" ;
+                    rdf:value 9 ] ;
             trn:default 2 ;
             trn:paramId 2083 ;
             trn:symbol "scale" ],
@@ -36747,43 +36799,49 @@ with the arrangement's energy peak automatically.""" ],
             lv2:maximum 22 ;
             lv2:minimum 0 ;
             lv2:portProperty lv2:integer ;
-            lv2:scalePoint [ rdfs:label "Minor" ;
+            lv2:scalePoint [ rdfs:label "Major" ;
                     rdf:value 0 ],
-                [ rdfs:label "Major" ;
+                [ rdfs:label "Ionian #5" ;
                     rdf:value 1 ],
                 [ rdfs:label "Phryg Dom" ;
                     rdf:value 10 ],
-                [ rdfs:label "Lydian" ;
+                [ rdfs:label "Neo Major" ;
                     rdf:value 11 ],
-                [ rdfs:label "Mel Minor" ;
+                [ rdfs:label "Neo Minor" ;
                     rdf:value 12 ],
-                [ rdfs:label "Whole Tone" ;
-                    rdf:value 13 ],
-                [ rdfs:label "Altered" ;
-                    rdf:value 14 ],
-                [ rdfs:label "Half-Whole Dim" ;
-                    rdf:value 15 ],
-                [ rdfs:label "Whole-Half Dim" ;
-                    rdf:value 16 ],
-                [ rdfs:label "Bebop Dom" ;
-                    rdf:value 17 ],
-                [ rdfs:label "Bebop Major" ;
-                    rdf:value 18 ],
-                [ rdfs:label "Bebop Minor" ;
-                    rdf:value 19 ],
-                [ rdfs:label "Dorian" ;
-                    rdf:value 2 ],
-                [ rdfs:label "Phrygian" ;
-                    rdf:value 3 ],
-                [ rdfs:label "Pent Minor" ;
-                    rdf:value 4 ],
-                [ rdfs:label "Blues" ;
-                    rdf:value 5 ],
-                [ rdfs:label "Mixolydian" ;
-                    rdf:value 6 ],
-                [ rdfs:label "Harm Minor" ;
-                    rdf:value 7 ],
                 [ rdfs:label "Pent Major" ;
+                    rdf:value 13 ],
+                [ rdfs:label "Pent Minor" ;
+                    rdf:value 14 ],
+                [ rdfs:label "Blues" ;
+                    rdf:value 15 ],
+                [ rdfs:label "Whole Tone" ;
+                    rdf:value 16 ],
+                [ rdfs:label "Altered" ;
+                    rdf:value 17 ],
+                [ rdfs:label "Half-Whole Dim" ;
+                    rdf:value 18 ],
+                [ rdfs:label "Whole-Half Dim" ;
+                    rdf:value 19 ],
+                [ rdfs:label "Minor" ;
+                    rdf:value 2 ],
+                [ rdfs:label "Bebop Dom" ;
+                    rdf:value 20 ],
+                [ rdfs:label "Bebop Major" ;
+                    rdf:value 21 ],
+                [ rdfs:label "Bebop Minor" ;
+                    rdf:value 22 ],
+                [ rdfs:label "Harm Minor" ;
+                    rdf:value 3 ],
+                [ rdfs:label "Mel Minor" ;
+                    rdf:value 4 ],
+                [ rdfs:label "Dorian" ;
+                    rdf:value 5 ],
+                [ rdfs:label "Phrygian" ;
+                    rdf:value 6 ],
+                [ rdfs:label "Lydian" ;
+                    rdf:value 7 ],
+                [ rdfs:label "Mixolydian" ;
                     rdf:value 8 ],
                 [ rdfs:label "Locrian" ;
                     rdf:value 9 ] ;
@@ -40584,6 +40642,52 @@ dsp:melgen a trn:PluginProfile ;
             lv2:maximum 22 ;
             lv2:minimum 0 ;
             lv2:portProperty lv2:integer ;
+            lv2:scalePoint [ rdfs:label "Major" ;
+                    rdf:value 0 ],
+                [ rdfs:label "Ionian #5" ;
+                    rdf:value 1 ],
+                [ rdfs:label "Phryg Dom" ;
+                    rdf:value 10 ],
+                [ rdfs:label "Neo Major" ;
+                    rdf:value 11 ],
+                [ rdfs:label "Neo Minor" ;
+                    rdf:value 12 ],
+                [ rdfs:label "Pent Major" ;
+                    rdf:value 13 ],
+                [ rdfs:label "Pent Minor" ;
+                    rdf:value 14 ],
+                [ rdfs:label "Blues" ;
+                    rdf:value 15 ],
+                [ rdfs:label "Whole Tone" ;
+                    rdf:value 16 ],
+                [ rdfs:label "Altered" ;
+                    rdf:value 17 ],
+                [ rdfs:label "Half-Whole Dim" ;
+                    rdf:value 18 ],
+                [ rdfs:label "Whole-Half Dim" ;
+                    rdf:value 19 ],
+                [ rdfs:label "Minor" ;
+                    rdf:value 2 ],
+                [ rdfs:label "Bebop Dom" ;
+                    rdf:value 20 ],
+                [ rdfs:label "Bebop Major" ;
+                    rdf:value 21 ],
+                [ rdfs:label "Bebop Minor" ;
+                    rdf:value 22 ],
+                [ rdfs:label "Harm Minor" ;
+                    rdf:value 3 ],
+                [ rdfs:label "Mel Minor" ;
+                    rdf:value 4 ],
+                [ rdfs:label "Dorian" ;
+                    rdf:value 5 ],
+                [ rdfs:label "Phrygian" ;
+                    rdf:value 6 ],
+                [ rdfs:label "Lydian" ;
+                    rdf:value 7 ],
+                [ rdfs:label "Mixolydian" ;
+                    rdf:value 8 ],
+                [ rdfs:label "Locrian" ;
+                    rdf:value 9 ] ;
             trn:default 0 ;
             trn:paramId 2083 ;
             trn:symbol "scale" ],
