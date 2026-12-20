@@ -1,6 +1,7 @@
 #pragma once
 
 #include "bassgen_core_types.hpp"
+#include "bassgen_edit.hpp"
 #include "bassgen_strip.hpp"
 
 #include <array>
@@ -31,6 +32,7 @@ struct EngineState {
     std::int64_t lastProcessedBoundary = 0;
     bool hasProcessedBoundary = false;
     bool wasPlaying = false;
+    bool patternEdited = false;   // an edit from the panel since the last block: resync the sounding note
 };
 
 struct BlockResult {
@@ -40,6 +42,9 @@ struct BlockResult {
 
 void activate(EngineState& state, const Controls& controls);
 void deactivate(EngineState& state);
+// Applies a panel edit to the pattern (bassgen_edit.hpp). The next block resyncs the sounding note like a
+// moved control. Returns whether the pattern changed.
+bool applyPatternEdit(EngineState& state, const edit::CellEdit& edit);
 // What each step plays now (the pattern with slides and key follow applied), for the panel's strip.
 [[nodiscard]] strip::Cells stripCells(const EngineState& state);
 // The pattern step last played, or -1 while stopped.

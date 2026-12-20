@@ -36,8 +36,22 @@ UI notes (Magneto look since v0.2; 1000x800 since v0.3):
 
 - `MELODY`: a piano roll of the loop with a playhead, from read-only outputs
   (`play_step`, `strip_layout`, `strip_0`..`strip_63`; loops over 192 steps
-  show one cell per 2 or 3 steps), plus `New`, `New notes`, `New rhythm` and
-  `Randomise`. With Harmony on, the implied chords are named along the top.
+  show one cell per 2 or 3 steps), plus `New`, `New notes`, `New rhythm`,
+  `Randomise` and `Lock`. With Harmony on, the implied chords are named along
+  the top. The roll is editable, as in BassGen: click an empty cell to add a
+  note (drag right to lengthen), click a note to remove it (right-click also
+  removes), drag a note up or down to re-pitch it. Each edit is one value of
+  the appended `Grid Edit` parameter (`include/melgen_edit.hpp`), addressed by
+  strip cell so long loops (2 or 3 steps a cell) still fit 24 bits: a new note
+  starts on the cell's first step and lengths are whole cells. Edits are
+  idempotent and the processor resets the parameter to 0 after applying one.
+  The melody stays monophonic (a new note shortens the one held across it and
+  stops at the next). Edits are saved with the pattern but replaced when the
+  melody is regenerated (a Shape/Key/Phrase control, New/Notes/Rhythm, Vary or
+  a meter change) unless `Lock` (appended parameter, default off) is on. Lock
+  greys out New/New notes/New rhythm/Randomise and ignores Vary and meter
+  changes; Follow still shapes what is played. Unlocking redraws nothing until a
+  control moves, except for a host meter changed while locked.
 - `KEY AND LOOP`: scale, step grid, root, register, loop and phrase length,
   seed with Dice, MIDI channel, Vary.
 - `SHAPE`: density, rest, hold, accent, range, leap, inertia, color.

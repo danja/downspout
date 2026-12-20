@@ -67,6 +67,7 @@ std::string serializeControls(const Controls& controls) {
     out << "slide=" << controls.slide << '\n';
     out << "guideChannel=" << controls.guideChannel << '\n';
     out << "keyFollow=" << (controls.keyFollow ? 1 : 0) << '\n';
+    out << "lock=" << (controls.lock ? 1 : 0) << '\n';
     out << "listenChannel=" << controls.listenChannel << '\n';
     out << "listenNote=" << controls.listenNote << '\n';
     out << "inputMatchMode=" << static_cast<int>(controls.inputMatchMode) << '\n';
@@ -165,6 +166,8 @@ std::optional<Controls> deserializeControls(const std::string& text) {
             controls.guideChannel = intValue;
         } else if (key == "keyFollow" && parseInteger(value, intValue)) {
             controls.keyFollow = intValue != 0;
+        } else if (key == "lock" && parseInteger(value, intValue)) {
+            controls.lock = intValue != 0;
         } else if (key == "listenChannel" && parseInteger(value, intValue)) {
             controls.listenChannel = intValue;
         } else if (key == "listenNote" && parseInteger(value, intValue)) {

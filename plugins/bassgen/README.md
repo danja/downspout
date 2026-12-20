@@ -91,7 +91,30 @@ saved project show what is playing.
 The panel's pattern strip shows what the line plays at each step (slides and
 key follow included) with the playing step highlighted. It is carried by
 read-only outputs: `Play Step`, `Strip Layout` and `Strip 1`..`Strip 64` (three
-steps packed per value, see `include/bassgen_strip.hpp`). A seek forward or back
+steps packed per value, see `include/bassgen_strip.hpp`).
+
+The strip is editable. Click an empty cell to add a note there (drag right to
+lengthen it), click a note to remove it (right-click also removes), drag a note
+up or down to re-pitch it. Each edit is sent to the processor as one value of
+the appended `Grid Edit` parameter (`include/bassgen_edit.hpp`): step, pitch and
+length (or remove) packed into 24 bits. Edits are idempotent ("the note at step
+s is now n, l steps long"), so a replayed value changes nothing; the processor
+resets the parameter to 0 after applying one so a saved project does not replay
+it onto a line regenerated since. Notes stay monophonic: a new note shortens
+the note held across it and is clamped to end at the next note. Edits are part
+of the saved pattern but are replaced whenever the line is regenerated (a
+shaping control, New/Notes/Rhythm, Vary or a meter change), unless the line is
+locked.
+
+The `Lock` button (appended `Lock` parameter, default off) freezes the
+pattern: moved Line and Shape controls, New/Notes/Rhythm (greyed out on the
+panel), Randomise, Vary and a host meter change all leave it alone; grid edits
+and playback-only controls (Swing, Slide, Offset, Key Follow, Follow/Dodge)
+still apply. Unlocking redraws nothing by itself: the line follows the controls
+again from the next control move or action press. One exception: if the host's
+meter changed while locked, the line is redrawn for it on unlock. Pitches are
+chromatic, and the panel subtracts the key-follow shift so the edited note is
+the one you see. A seek forward or back
 resyncs the line like a restart. Incoming note velocity
 blends into emitted velocity when Follow/Dodge matches the input, both for
 injected notes and at matched pattern-note boundaries; unmatched notes keep

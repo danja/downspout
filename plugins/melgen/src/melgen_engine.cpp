@@ -192,6 +192,12 @@ void updatePatternIfNeeded(EngineState& state,
 
     state.controls = fresh;
 
+    if (fresh.lock && state.patternValid) {
+        // Frozen: controls and action counters are taken as seen, so unlocking does not redraw on its own.
+        state.previousControls = fresh;
+        return;
+    }
+
     // New draws both serials, New rhythm / New notes one each; any other change (a control, the meter) re-fits
     // the current serials, so moving a control and moving it back gives the same line.
     if (!state.patternValid || triggerNew) {
@@ -222,7 +228,7 @@ void processBoundary(EngineState& state,
     const std::uint32_t frame = frameForBoundary(absStepsStart, absStepsEnd, nframes, boundary);
     const int localStep = localStepForBoundary(state.pattern, boundary);
 
-    if (localStep == 0 && applyLoopVariation(state.pattern, state.variation, state.controls, meter, beatsPerBar)) {
+    if (localStep == 0 && !state.controls.lock && applyLoopVariation(state.pattern, state.variation, state.controls, meter, beatsPerBar)) {
         clearActiveNote(state, result, frame);
     }
 
@@ -256,6 +262,14 @@ void activate(EngineState& state, const Controls& controls) {
     }
 }
 
+bool applyPatternEdit(EngineState& state, const edit::CellEdit& edit) {
+    if (!state.patternValid || !applyCellEdit(state.pattern, edit)) {
+        return false;
+    }
+    state.patternEdited = true;
+    return true;
+}
+
 void deactivate(EngineState& state) {
     state.activeNote = -1;
     state.followNote = -1;
@@ -285,6 +299,8 @@ BlockResult processBlock(EngineState& state,
     const Controls freshControls = clampControls(controls);
     const ::downspout::Meter targetMeter = resolvedMeterFor(state, transport);
     updatePatternIfNeeded(state, freshControls, targetMeter);
+    const bool edited = state.patternEdited;
+    state.patternEdited = false;
     if (state.controls.follow <= 0.001f) {
         state.followNote = -1;
         midiEvents = nullptr;
@@ -314,6 +330,9 @@ BlockResult processBlock(EngineState& state,
         handleTransportRestart(state, result, absStepsStart);
         state.lastProcessedBoundary = startStepFloor;
         state.hasProcessedBoundary = true;
+    } else if (edited) {
+        // A panel edit: stop a note that was removed, re-pitched or cut short; start the one now under the playhead.
+        syncNoteStateToPosition(state, result, localStepFromAbsolute(state.pattern, absStepsStart));
     }
 
     state.wasPlaying = true;

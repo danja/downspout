@@ -5,6 +5,7 @@
 #include "melgen_pattern.hpp"
 #include "melgen_serialization.hpp"
 #include "melgen_strip.hpp"
+#include "melgen_edit.hpp"
 #include "melgen_scale_names.hpp"
 
 #include <algorithm>
@@ -54,6 +55,8 @@ enum ParameterIndex : uint32_t {
     kParamStripLayout,     // strip::encodeLayout
     kParamStrip0,          // strip::kValueCount packed cell values
     kParamStripLast = kParamStrip0 + downspout::melgen::strip::kValueCount - 1,
+    kParamGridEdit,        // appended: one edit from the panel's strip (melgen_edit.hpp), 0 = none
+    kParamLock,            // appended: freeze the melody against regeneration
     kParameterCount
 };
 
@@ -232,6 +235,11 @@ protected:
             initInteger(parameter, "Strip Layout", "strip_layout", 0.0f, downspout::melgen::strip::kMaxLayoutValue, 0.0f);
             parameter.hints = kParameterIsOutput | kParameterIsInteger;
             break;
+        case kParamGridEdit: initInteger(parameter, "Grid Edit", "grid_edit", 0.0f, downspout::melgen::edit::kMaxEditValue, 0.0f); break;
+        case kParamLock:
+            initInteger(parameter, "Lock", "lock", 0.0f, 1.0f, 0.0f);
+            parameter.hints |= kParameterIsBoolean;
+            break;
         default:
             if (index >= kParamStrip0 && index <= kParamStripLast) {
                 const int n = static_cast<int>(index - kParamStrip0);
@@ -303,6 +311,8 @@ protected:
         case kParamConductorChannel: return static_cast<float>(conductorChannel_);
         case kParamPlayStep: return static_cast<float>(playStep_);
         case kParamStripLayout: return stripLayout_;
+        case kParamGridEdit: return gridEdit_;
+        case kParamLock: return controls_.lock ? 1.0f : 0.0f;
         case kParamActionNew: return static_cast<float>(controls_.actionNew);
         case kParamActionNotes: return static_cast<float>(controls_.actionNotes);
         case kParamActionRhythm: return static_cast<float>(controls_.actionRhythm);
@@ -345,6 +355,15 @@ protected:
         case kParamActionNew: controls_.actionNew = static_cast<int>(std::lround(value)); break;
         case kParamActionNotes: controls_.actionNotes = static_cast<int>(std::lround(value)); break;
         case kParamActionRhythm: controls_.actionRhythm = static_cast<int>(std::lround(value)); break;
+        case kParamLock: controls_.lock = value >= 0.5f; break;
+        case kParamGridEdit:
+            // 0 is the processor's own reset (or a host restoring it): it never cancels an edit not yet applied.
+            gridEdit_ = value;
+            if (const auto edit = downspout::melgen::edit::decode(value)) {
+                pendingEdit_ = *edit;
+                hasPendingEdit_ = true;
+            }
+            break;
         }
 
         controls_ = downspout::melgen::clampControls(controls_);
@@ -435,6 +454,14 @@ protected:
             controls_ = downspout::melgen::clampControls(controls_);
         }
 
+        if (hasPendingEdit_) {
+            hasPendingEdit_ = false;
+            (void)downspout::melgen::applyPatternEdit(engine_, pendingEdit_);
+            // Back to "no edit", so a saved project does not replay the last edit onto a melody redrawn since.
+            gridEdit_ = 0.0f;
+            requestParameterValueChange(kParamGridEdit, 0.0f);
+        }
+
         std::array<CoreInputMidiEvent, downspout::melgen::kMaxInputMidiEvents> inputEvents {};
         const bool followEnabled = controls_.follow > 0.001f;
         const uint32_t inputCount = followEnabled && midiEvents != nullptr
@@ -480,6 +507,9 @@ private:
     int playStep_ = -1;
     float stripLayout_ = 0.0f;
     downspout::melgen::strip::Values stripValues_ {};
+    float gridEdit_ = 0.0f;
+    downspout::melgen::edit::CellEdit pendingEdit_ {};
+    bool hasPendingEdit_ = false;
 
     DISTRHO_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(MelgenPlugin)
 };

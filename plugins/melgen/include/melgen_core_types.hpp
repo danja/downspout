@@ -123,6 +123,10 @@ struct Controls {
     float vary = 0.0f;
     float follow = 0.0f;
     std::uint32_t seed = 1u;
+    // Lock: the melody is frozen. Moved controls, New/Notes/Rhythm, Vary and a meter change leave it alone (grid
+    // edits still apply). Unlocking redraws nothing until a control moves or an action is pressed, except that a
+    // host meter changed while locked redraws the line for the new meter.
+    bool lock = false;
     int actionNew = 0;
     int actionNotes = 0;
     int actionRhythm = 0;

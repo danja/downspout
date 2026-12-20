@@ -5,6 +5,7 @@
 #include <array>
 #include <chrono>
 #include <cmath>
+#include <cstdio>
 #include <cstring>
 #include <string>
 
@@ -47,7 +48,7 @@ private:
         static constexpr const char* modes[] {"MIDI", "Autonomous", "Both"};
         beginPanel();
 
-        drawSection(24, 104, 912, 154, "SAMPLE POOL", "WAV PCM16 / float32 · loaded outside audio processing");
+        drawSection(24, 104, 912, 154, "SAMPLE POOL", "WAV 8-32 bit PCM or float, up to 60 s · loaded outside audio processing");
         for (int i = 0; i < 4; ++i)
             drawSampleSlot(i, 38.0f + i * 221.0f, 137.0f, 207.0f, 101.0f);
 
@@ -78,20 +79,29 @@ private:
                    "Duration of an individual grain.", 3);
         drawMeter(kStatusLoaded, 486, 544, 207, "Loaded samples", "", 0);
         drawMeter(kStatusVoices, 701, 544, 217, "Active voices", "", 0);
-        drawLamp(486, 594, 432,
-                 value(kStatusMissing) >= 0.5f ? "One or more sample slots are empty" : "Sample pool ready",
-                 true, value(kStatusMissing) >= 0.5f);
+        // One loaded sample is enough to play; a file that failed to load is named so it is not mistaken for one.
+        int failed = 0;
+        for (int i = 0; i < kPoolSize; ++i)
+            failed += slotFailed(i) ? 1 : 0;
+        char lamp[96];
+        if (value(kStatusMissing) < 0.5f)
+            std::snprintf(lamp, sizeof(lamp), failed > 0 ? "Ready (%d file%s could not be loaded)" : "Ready: play MIDI notes or start the transport",
+                          failed, failed == 1 ? "" : "s");
+        else if (failed > 0)
+            std::snprintf(lamp, sizeof(lamp), "No sample loaded: %d file%s could not be read (see the slot)", failed, failed == 1 ? "" : "s");
+        else
+            std::snprintf(lamp, sizeof(lamp), "No sample loaded: choose a WAV file in any slot");
+        drawLamp(486, 594, 432, lamp, true, value(kStatusMissing) >= 0.5f || failed > 0);
 
         endPanel();
     }
 
     void drawSampleSlot(const int slot, const float x, const float y, const float w, const float h)
     {
+        // Only a slot that really holds audio is lit; a file that failed to load looks empty, with the reason below.
+        const bool lit = !paths_[slot].empty() && !slotFailed(slot);
         beginPath();
-        fillColor(paths_[slot].empty() ? 34 : accentR(),
-                  paths_[slot].empty() ? 41 : accentG(),
-                  paths_[slot].empty() ? 48 : accentB(),
-                  paths_[slot].empty() ? 255 : 85);
+        fillColor(lit ? accentR() : 34, lit ? accentG() : 41, lit ? accentB() : 48, lit ? 85 : 255);
         roundedRect(x, y, w, h, 6);
         fill();
         char heading[20] {};
@@ -101,6 +111,12 @@ private:
         textAlign(ALIGN_LEFT | ALIGN_TOP);
         text(x + 10, y + 8, heading, nullptr);
         const std::string display = paths_[slot].empty() ? "Empty - choose a WAV file" : basename(paths_[slot]);
+        if (slotFailed(slot)) {
+            fillColor(232, 106, 82, 255);
+            fontSize(10);
+            textAlign(ALIGN_LEFT | ALIGN_TOP);
+            text(x + 10, y + 43, failureText(slot), nullptr);
+        }
         char shortened[32] {};
         std::snprintf(shortened, sizeof(shortened), "%.28s", display.c_str());
         fillColor(paths_[slot].empty() ? 130 : 205, paths_[slot].empty() ? 142 : 214,
@@ -182,6 +198,25 @@ private:
             paths_[slot].clear();
             setState(kStateKeys[slot], "");
             repaint();
+        }
+    }
+
+    [[nodiscard]] bool slotFailed(const int slot) const
+    {
+        const auto status = downspout::mosaic::slotStatus(value(downspout::mosaic::kSlotStatus), slot);
+        return !paths_[static_cast<std::size_t>(slot)].empty() && status != downspout::mosaic::LoadStatus::loaded &&
+            status != downspout::mosaic::LoadStatus::empty;
+    }
+
+    [[nodiscard]] const char* failureText(const int slot) const
+    {
+        using downspout::mosaic::LoadStatus;
+        switch (downspout::mosaic::slotStatus(value(downspout::mosaic::kSlotStatus), slot)) {
+        case LoadStatus::openFailed: return "Not loaded: file not found";
+        case LoadStatus::notWav: return "Not loaded: not a WAV file";
+        case LoadStatus::unsupported: return "Not loaded: unsupported WAV format";
+        case LoadStatus::tooLong: return "Not loaded: longer than 60 s";
+        default: return "";
         }
     }
 

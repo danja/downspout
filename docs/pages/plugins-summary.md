@@ -200,7 +200,10 @@ velocities. **Guide Ch** (default 1, 0 = off) sets the channel whose note-ons st
 (0 = off) maps CC 21 to density, 22 to accent, 23 to auto-variation rate and CC 24 = 127 to a fresh pattern;
 these changes are reported to the host as parameter changes. **Repeat** (Auto, Off, 1 bar, 2 bars)
 loops a riff cell with a turnaround into bar 1; **Randomise** sets a new sound but keeps key, length and routing.
-The panel shows the pattern as a strip. **Conductor Scene** (appended,
+The panel shows the pattern as an editable strip: click empty grid to add a note (drag to lengthen), click a note
+to remove it, drag it to re-pitch. Edits travel as the appended **Grid Edit** parameter and last until the line
+is regenerated (a shaping control, New, Vary). **Lock** (appended, default off) freezes the pattern against
+all regeneration while edits and playback controls still apply. **Conductor Scene** (appended,
 default Off) opts CC 20 into block-to-Color mapping: Intro 0.25, Theme 0.45, Develop
 0.85, Break 1.0, Reprise 0.65, Coda 0.30, Null unchanged. The **Descending** genre plays one line down the scale
 across the pattern (top of the line at the start, the root at the end), with **Color** as the amount of
@@ -245,7 +248,9 @@ melody (move it back and the line returns); **New notes** keeps the rhythm, **Ne
 **Randomise** draws a new phrase design, shape and seed. **Harmony** (default 0 = unchanged) moves notes on a beat and held
 notes onto the chords of a **Progression** (I IV V I, I vi IV V, I V vi IV, ii V I I, I IV I V, vi IV I V) spread across each phrase. New/Notes/Rhythm are request counters (they were
 trigger parameters, which VST3 hosts dropped). The Magneto panel shows the melody as a piano roll with a
-playhead (read-only `play_step`, `strip_layout`, `strip_0`..`strip_63`). Accepts MIDI and control MIDI, emits
+playhead (read-only `play_step`, `strip_layout`, `strip_0`..`strip_63`). The roll is editable as in bassgen
+(click to add, click a note to remove, drag to re-pitch or lengthen; appended **Grid Edit** parameter), and
+**Lock** (appended, default off) freezes the melody against regeneration. Accepts MIDI and control MIDI, emits
 melody MIDI. Persistent state. Requires transport.
 
 ### ground
@@ -800,7 +805,9 @@ stereo spread, attack/release, 16 voices, zero-crossing boundary snapping. **Pit
 note; at 0 the note sets pitch (note - 60) and **Pitch bend range** (1-24, default 2)
 applies per channel. Incoming note velocity scales slice gain
 `0.25 + 0.75 * vel/127`; autonomous triggers use a fixed 96. Sample paths are
-state. Requires transport for autonomous mode.
+state. Loads WAV PCM 8-32 bit and float 32/64 (plain or extensible header), up to 60 s; a slot whose
+file fails to load names the reason on the panel (read-only `slot_status`). Requires transport for
+autonomous mode.
 
 ### plank
 Eight-voice touch-synth derived from Plinky, driven from a Launchpad grid (each column a

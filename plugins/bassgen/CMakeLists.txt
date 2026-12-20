@@ -1,4 +1,5 @@
 add_library(downspout_bassgen_core STATIC
+    src/bassgen_edit.cpp
     src/bassgen_engine.cpp
     src/bassgen_pattern.cpp
     src/bassgen_serialization.cpp

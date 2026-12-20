@@ -2406,6 +2406,152 @@ void testConductorSceneMapIsOptInAndAudible() {
 
 }  // namespace
 
+// Grid edits travel as one parameter value: every field survives the host's normalised round trip.
+void testCellEditCodecRoundTrips() {
+    namespace ed = downspout::bassgen::edit;
+    assert(!ed::decode(0.0f).has_value());
+    assert(!ed::decode(-1.0f).has_value());
+    for (const int step : {0, 1, 95, 191}) {
+        for (const int note : {0, 36, 127}) {
+            for (const int length : {ed::kRemove, 1, 16, 192, ed::kKeepLength}) {
+                const float v = ed::encode({step, note, length});
+                assert(v >= 1.0f && v <= ed::kMaxEditValue);
+                const double normalised = static_cast<double>(v) / ed::kMaxEditValue;
+                const auto back = ed::decode(static_cast<float>(normalised * ed::kMaxEditValue));
+                assert(back.has_value() && back->step == step && back->note == note && back->length == length);
+            }
+        }
+    }
+}
+
+PatternState editPattern() {
+    PatternState p;
+    p.patternSteps = 16;
+    p.stepsPerBeat = 4;
+    p.stepsPerBar = 16;
+    p.eventCount = 3;
+    p.events[0] = {0, 6, 36, 100};
+    p.events[1] = {8, 2, 43, 80};
+    p.events[2] = {12, 4, 41, 90};
+    return p;
+}
+
+// Set and remove keep a sorted monophonic line, clamp lengths to the next note, and are idempotent.
+void testCellEditShapesTheLine() {
+    namespace ed = downspout::bassgen::edit;
+    // A new note in a gap: sorted in, average velocity, one step by default.
+    PatternState p = editPattern();
+    assert(applyCellEdit(p, {6, 38, ed::kKeepLength}));
+    assert(p.eventCount == 4 && p.events[1].startStep == 6 && p.events[1].note == 38);
+    assert(p.events[1].durationSteps == 1 && p.events[1].velocity == 90);
+    assert(p.events[0].durationSteps == 6);
+    // Idempotent: the same edit again changes nothing.
+    const PatternState once = p;
+    assert(!applyCellEdit(p, {6, 38, ed::kKeepLength}));
+    assert(!patternsDiffer(p, once));
+
+    // A note inside a held one shortens it; a length past the next onset is clamped to it.
+    p = editPattern();
+    assert(applyCellEdit(p, {3, 40, 10}));
+    assert(p.events[0].durationSteps == 3);
+    const NoteEvent* added = eventStartingAt(p, 3);
+    assert(added != nullptr && added->note == 40 && added->durationSteps == 5);   // stops at step 8
+
+    // Re-pitching keeps the length and velocity; an explicit length replaces it; the last note stops at the end.
+    p = editPattern();
+    assert(applyCellEdit(p, {8, 45, ed::kKeepLength}));
+    assert(eventStartingAt(p, 8)->note == 45 && eventStartingAt(p, 8)->durationSteps == 2 && eventStartingAt(p, 8)->velocity == 80);
+    assert(applyCellEdit(p, {12, 40, 9}));
+    assert(eventStartingAt(p, 12)->durationSteps == 4);
+
+    // Remove: only a note that starts at the step; removing it twice is a no-op.
+    p = editPattern();
+    assert(!applyCellEdit(p, {9, 0, ed::kRemove}));
+    assert(applyCellEdit(p, {8, 0, ed::kRemove}));
+    assert(p.eventCount == 2 && p.events[1].startStep == 12 && !hasEventStartingAt(p, 8));
+    assert(!applyCellEdit(p, {8, 0, ed::kRemove}));
+    // Outside the pattern: ignored.
+    assert(!applyCellEdit(p, {16, 40, 1}));
+    assert(p.eventCount == 2);
+}
+
+// An edit is heard: a re-pitched note plays its new pitch, an added note plays, and removing the note that
+// is sounding stops it at once.
+void testPatternEditIsPlayed() {
+    namespace ed = downspout::bassgen::edit;
+    Controls controls;
+    EngineState engine = manualEngine(controls, {{0, 2, 36, 100}, {4, 2, 43, 100}}, 16);
+    assert(applyPatternEdit(engine, {4, 48, ed::kKeepLength}));
+    assert(applyPatternEdit(engine, {8, 41, 2}));
+    const std::vector<TimedMidi> midi = playFrom(engine, controls, 0.0, 6 * 6000, 256);   // steps 0..5
+    assert(noteOnCount(midi, 48) == 1 && noteOnCount(midi, 43) == 0);
+    const std::vector<TimedMidi> later = playFrom(engine, controls, 2.0, 6000, 256);     // step 8
+    assert(noteOnCount(later, 41) == 1);
+
+    EngineState held = manualEngine(controls, {{0, 8, 36, 100}}, 16);
+    assert(firstNoteOnPitch(blockAt(held, controls, 0.0)) == 36);
+    assert(applyPatternEdit(held, {0, 0, ed::kRemove}));
+    assert(hasNoteOffFor(blockAt(held, controls, 256.0 / 24000.0), 36));
+    assert(held.activeNote == -1);
+}
+
+// Lock freezes the line: moved controls, New/Notes/Rhythm, Vary and a meter change leave it (and a grid
+// edit) alone; unlocking redraws nothing until a control moves.
+void testLockFreezesTheLine() {
+    namespace ed = downspout::bassgen::edit;
+    Controls controls;
+    controls.seed = 7u;
+    EngineState engine;
+    activate(engine, controls);
+    (void)refit(engine, controls);
+    controls.lock = true;
+    (void)refit(engine, controls);
+    const int freeStep = engine.pattern.patternSteps - 1;
+    (void)applyPatternEdit(engine, {freeStep, 60, 1});
+    const PatternState edited = engine.pattern;
+    assert(eventStartingAt(edited, freeStep) != nullptr && eventStartingAt(edited, freeStep)->note == 60);
+
+    controls.density = 0.9f;
+    controls.accent = 0.9f;
+    controls.genre = GenreId::acid;
+    assert(!patternsDiffer(refit(engine, controls), edited));
+    controls.actionNew += 1;
+    controls.actionNotes += 1;
+    controls.actionRhythm += 1;
+    assert(!patternsDiffer(refit(engine, controls), edited));
+
+    // Vary at full strength over three loops (16 beats each at 120 bpm, 48 kHz).
+    controls.vary = 1.0f;
+    EngineState unlocked = engine;
+    Controls unlockedControls = controls;
+    unlockedControls.lock = false;
+    unlocked.previousControls = unlockedControls;
+    (void)playFrom(unlocked, unlockedControls, 0.0, 3L * 16L * 24000L + 1000L, 256);
+    assert(patternsDiffer(unlocked.pattern, edited));   // the same play unlocked does vary the line
+    (void)playFrom(engine, controls, 0.0, 3L * 16L * 24000L + 1000L, 256);
+    assert(!patternsDiffer(engine.pattern, edited));
+
+    // A meter change is ignored while locked.
+    TransportSnapshot waltz = playingTransport(0.0);
+    waltz.beatsPerBar = 3.0;
+    waltz.meter = ::downspout::meterFromTimeSignature(3.0, 4.0);
+    (void)processBlock(engine, controls, waltz, 256, 48000.0);
+    assert(!patternsDiffer(engine.pattern, edited));
+
+    // Unlock: nothing is redrawn until a control moves; then the line follows the controls again.
+    controls.vary = 0.0f;
+    controls.lock = false;
+    assert(!patternsDiffer(refit(engine, controls), edited));
+    controls.density = 0.2f;
+    assert(patternsDiffer(refit(engine, controls), edited));
+
+    // Lock round-trips through the controls state.
+    controls.lock = true;
+    const auto back = deserializeControls(serializeControls(controls));
+    assert(back.has_value() && back->lock);
+    assert(!Controls {}.lock);
+}
+
 int main() {
     testDeterministicGeneration();
     testSubdivisionStepCounts();
@@ -2472,5 +2618,9 @@ int main() {
     testHouseAndElectroUseOctaves();
     testRandomiseChangesOnlyTheSound();
     testOffsetDelaysNoteOnset();
+    testCellEditCodecRoundTrips();
+    testCellEditShapesTheLine();
+    testPatternEditIsPlayed();
+    testLockFreezesTheLine();
     return 0;
 }

@@ -1,5 +1,6 @@
 #include "downspout/dpf/MagnetoKit.hpp"
 
+#include "melgen_edit.hpp"
 #include "melgen_randomise.hpp"
 #include "melgen_strip.hpp"
 #include "melgen_scale_names.hpp"
@@ -52,6 +53,8 @@ enum ParameterIndex : uint32_t {
     kParamStripLayout,
     kParamStrip0,
     kParamStripLast = kParamStrip0 + strip::kValueCount - 1,
+    kParamGridEdit,   // above MagnetoUI's mirrored values: sent directly, never drawn
+    kParamLock,       // above MagnetoUI's mirrored values: kept in lock_, drawn as the Lock button
     kParameterCount
 };
 
@@ -65,6 +68,7 @@ constexpr int kActionNotes = 2;
 constexpr int kActionRhythm = 3;
 constexpr int kActionRandomise = 4;
 constexpr int kActionDice = 5;
+constexpr int kActionLock = 6;
 
 // New/Notes/Rhythm are request counters, not triggers: DPF's VST3 bridge drops trigger writes.
 constexpr int kMaxCounter = 1048576;
@@ -113,6 +117,8 @@ struct Tables {
         set(kParamStripLayout, 0.0f, strip::kMaxLayoutValue, true, 0.0f);
         for (uint32_t i = kParamStrip0; i <= kParamStripLast; ++i)
             set(i, 0.0f, strip::kMaxPackedValue, true, 0.0f);
+        set(kParamGridEdit, 0.0f, downspout::melgen::edit::kMaxEditValue, true, 0.0f);
+        set(kParamLock, 0.0f, 1.0f, true, 0.0f);
     }
 };
 
@@ -164,12 +170,27 @@ protected:
         }
         if (index == kParamStripLayout)
             layout_ = strip::decodeLayout(value);
+        if (index == kParamLock) {
+            lock_ = value >= 0.5f;
+            repaint();
+            return;
+        }
         MagnetoUI::parameterChanged(index, value);
     }
 
     void onAction(const int id) override
     {
+        // Locked, the drawing actions would do nothing audible (the processor ignores them): they are greyed out.
+        if (lock_ && (id == kActionNew || id == kActionNotes || id == kActionRhythm || id == kActionRandomise))
+            return;
         switch (id) {
+        case kActionLock:
+            lock_ = !lock_;
+            editParameter(kParamLock, true);
+            setParameterValue(kParamLock, lock_ ? 1.0f : 0.0f);
+            editParameter(kParamLock, false);
+            repaint();
+            break;
         case kActionNew: bump(kParamActionNew); break;
         case kActionNotes: bump(kParamActionNotes); break;
         case kActionRhythm: bump(kParamActionRhythm); break;
@@ -184,9 +205,26 @@ protected:
 
     bool onMouse(const MouseEvent& ev) override
     {
-        if (ev.press && ev.button == 1 && handleDropdownMouse(static_cast<float>(ev.pos.getX()), static_cast<float>(ev.pos.getY())))
+        const float mx = static_cast<float>(ev.pos.getX());
+        const float my = static_cast<float>(ev.pos.getY());
+        if (ev.press && ev.button == 1 && handleDropdownMouse(mx, my))
+            return true;
+        if (!ev.press && drag_ != Drag::none) {
+            finishGridDrag();
+            return true;
+        }
+        if (ev.press && openDropdown_ < 0 && (ev.button == 1 || ev.button == 2) && pressGrid(mx, my, ev.button == 2))
             return true;
         return MagnetoUI::onMouse(ev);
+    }
+
+    bool onMotion(const MotionEvent& ev) override
+    {
+        if (drag_ != Drag::none) {
+            dragGrid(static_cast<float>(ev.pos.getX()), static_cast<float>(ev.pos.getY()));
+            return true;
+        }
+        return MagnetoUI::onMotion(ev);
     }
 
     // The wheel steps a closed drop-down list.
@@ -230,6 +268,7 @@ private:
     strip::Cells cells_ {};
     strip::Layout layout_ {};
     uint32_t diceState_ = 0x9e3779b9u;
+    bool lock_ = false;
 
     // A counter parameter: any change is one press of the action.
     void bump(const uint32_t parameter)
@@ -266,6 +305,108 @@ private:
         send(kParamSeed, static_cast<float>(r.seed));
     }
 
+    // ---- Grid editing ------------------------------------------------------------------------------------------
+    // Edits go to the processor as Grid Edit values (melgen_edit.hpp), addressed by strip cell; the strip it
+    // reports back shows them.
+
+    struct GridGeometry {
+        bool valid = false;
+        Rect area {};
+        int cells = 0;
+        int bottom = 0;
+        int top = 0;
+        float cellW = 1.0f;
+        float rowH = 1.0f;
+    };
+    enum class Drag { none, create, move };
+
+    GridGeometry grid_ {};
+    Drag drag_ = Drag::none;
+    int dragCell_ = 0;      // the cell the edited note starts in
+    int dragNote_ = 0;
+    int dragLength_ = 0;    // create: the length last sent, in cells
+    bool dragMoved_ = false;
+
+    [[nodiscard]] int gridCell(const float mx) const
+    {
+        return std::clamp(static_cast<int>(std::floor((mx - grid_.area.x) / grid_.cellW)), 0, grid_.cells - 1);
+    }
+
+    [[nodiscard]] int gridNote(const float my) const
+    {
+        return std::clamp(grid_.top - static_cast<int>(std::floor((my - grid_.area.y) / grid_.rowH)), grid_.bottom, grid_.top);
+    }
+
+    void sendGridEdit(const int cell, const int note, const int length)
+    {
+        setParameterValue(kParamGridEdit, downspout::melgen::edit::encode({cell, std::clamp(note, 0, 127), length}));
+    }
+
+    bool pressGrid(const float mx, const float my, const bool remove)
+    {
+        if (!grid_.valid || !grid_.area.contains(mx, my))
+            return false;
+        const int cell = gridCell(mx);
+        const int note = gridNote(my);
+        const std::uint8_t value = cells_[static_cast<std::size_t>(cell)];
+        const bool onNote = strip::cellNote(value) >= 0 && strip::cellNote(value) == note;
+        int onset = cell;
+        if (onNote) {   // the start of the run this cell belongs to
+            while (onset > 0 && !strip::cellOnset(cells_[static_cast<std::size_t>(onset)]) &&
+                   strip::cellNote(cells_[static_cast<std::size_t>(onset - 1)]) == note)
+                --onset;
+        }
+        if (remove) {
+            if (onNote) {
+                editParameter(kParamGridEdit, true);
+                sendGridEdit(onset, note, downspout::melgen::edit::kRemove);
+                editParameter(kParamGridEdit, false);
+            }
+            return true;
+        }
+        editParameter(kParamGridEdit, true);
+        dragMoved_ = false;
+        dragNote_ = note;
+        if (onNote) {
+            drag_ = Drag::move;
+            dragCell_ = onset;
+        } else {
+            drag_ = Drag::create;
+            dragCell_ = cell;
+            dragLength_ = 1;
+            sendGridEdit(cell, note, downspout::melgen::edit::kKeepLength);
+        }
+        repaint();
+        return true;
+    }
+
+    void dragGrid(const float mx, const float my)
+    {
+        if (drag_ == Drag::move) {
+            const int note = gridNote(my);
+            if (note != dragNote_) {
+                dragNote_ = note;
+                dragMoved_ = true;
+                sendGridEdit(dragCell_, note, downspout::melgen::edit::kKeepLength);
+            }
+        } else if (drag_ == Drag::create) {
+            const int length = std::max(1, gridCell(mx) - dragCell_ + 1);
+            if (length != dragLength_) {
+                dragLength_ = length;
+                sendGridEdit(dragCell_, dragNote_, length);
+            }
+        }
+    }
+
+    void finishGridDrag()
+    {
+        if (drag_ == Drag::move && !dragMoved_)
+            sendGridEdit(dragCell_, dragNote_, downspout::melgen::edit::kRemove);   // a click on a note removes it
+        drag_ = Drag::none;
+        editParameter(kParamGridEdit, false);
+        repaint();
+    }
+
     // ---- Melody strip ------------------------------------------------------------------------------------------
 
     void drawMelodyPanel(const Rect b)
@@ -279,28 +420,40 @@ private:
         char right[96];
         if (steps > 0) {
             const int phraseBars = intValue(kParamPhraseLength);
-            std::snprintf(right, sizeof(right), "%d beats, %d-bar phrases  |  %s", steps / perBeat, phraseBars,
-                          playing >= 0 ? "playing" : "stopped");
+            std::snprintf(right, sizeof(right), "%d beats, %d-bar phrases  |  %s%s", steps / perBeat, phraseBars,
+                          lock_ ? "locked  |  " : "", playing >= 0 ? "playing" : "stopped");
         } else {
             std::snprintf(right, sizeof(right), "no melody yet");
         }
         drawPanel(b, "MELODY", kMelodyAccent, right);
 
         const float buttonW = 112.0f;
-        const Rect roll {b.x + 14.0f, b.y + 44.0f, b.w - 28.0f - buttonW - 14.0f, b.h - 58.0f};
+        const Rect roll {b.x + 14.0f, b.y + 44.0f, b.w - 28.0f - buttonW - 14.0f, b.h - 74.0f};
         drawPlotFrame(roll);
-        if (cells <= 0)
+        grid_.valid = false;
+        if (cells <= 0) {
             label(roll.x + roll.w * 0.5f, roll.y + roll.h * 0.5f, "The melody appears once the plugin is running.", true, 12.0f,
                   ALIGN_CENTER | ALIGN_MIDDLE);
-        else
+        } else {
             drawRoll(roll, cells, stride, perBeat, perBar, playing);
+            label(roll.x, roll.y + roll.h + 5.0f,
+                  lock_ ? "Locked: controls, New and Vary leave the melody alone. Click empty grid: add a note, drag right to "
+                          "lengthen. Click a note: remove; drag it: re-pitch."
+                        : "Click empty grid: add a note, drag right to lengthen. Click a note: remove; drag it: re-pitch. "
+                          "Edits last until the melody is redrawn (Lock keeps them).",
+                  true, 10.5f);
+        }
 
+        // The button column runs past the roll into the hint row: New, New notes, New rhythm, Randomise, Lock.
         const float bx = roll.x + roll.w + 14.0f;
-        const float bh = 28.0f, pitch = (roll.h - bh) / 3.0f;
+        const float bh = 24.0f, pitch = (roll.h + 22.0f - bh) / 4.0f;
+        setDim(lock_);
         drawButton(kActionNew, "New", {bx, roll.y, buttonW, bh}, kMelodyAccent);
         drawButton(kActionNotes, "New notes", {bx, roll.y + pitch, buttonW, bh}, kMelodyAccent, false);
         drawButton(kActionRhythm, "New rhythm", {bx, roll.y + 2.0f * pitch, buttonW, bh}, kMelodyAccent, false);
         drawButton(kActionRandomise, "Randomise", {bx, roll.y + 3.0f * pitch, buttonW, bh}, kLineAccent);
+        setDim(false);
+        drawButton(kActionLock, lock_ ? "Locked" : "Lock", {bx, roll.y + 4.0f * pitch, buttonW, bh}, kFormAccent, lock_);
     }
 
     void drawRoll(const Rect roll, const int cells, const int stride, const int perBeat, const int perBar, const int playing)
@@ -318,15 +471,21 @@ private:
             low = 60;
             high = 72;
         }
+        // At least an octave, centred on the notes used; held still while a grid edit is dragged.
         const int span = std::max(12, high - low);
-        const int bottom = low - (span - (high - low)) / 2 - 1;
-        const int top = bottom + span + 2;
+        int bottom = std::max(0, low - (span - (high - low)) / 2 - 1);
+        int top = std::min(127, bottom + span + 2);
+        if (drag_ != Drag::none) {
+            bottom = grid_.bottom;
+            top = grid_.top;
+        }
 
         const float labelW = 34.0f;
         const Rect area {roll.x + labelW, roll.y + 6.0f, roll.w - labelW - 6.0f, roll.h - 12.0f};
         const float cellW = area.w / static_cast<float>(cells);
         const float rowH = area.h / static_cast<float>(top - bottom + 1);
         const auto yFor = [&](const int note) { return area.y + static_cast<float>(top - note) * rowH; };
+        grid_ = {true, area, cells, bottom, top, cellW, rowH};
         const int root = intValue(kParamRootNote);
 
         // A guide on every octave of the root, named.

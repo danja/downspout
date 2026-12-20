@@ -1,6 +1,7 @@
 #include "DistrhoPlugin.hpp"
 
 #include "bassgen_conductor.hpp"
+#include "bassgen_edit.hpp"
 #include "bassgen_engine.hpp"
 #include "bassgen_pattern.hpp"
 #include "bassgen_serialization.hpp"
@@ -51,6 +52,8 @@ enum ParameterIndex : uint32_t {
     kParamStripLayout,     // read-only output: pattern length and grid for the strip
     kParamStrip0,          // read-only outputs: the strip, 3 steps per value (bassgen_strip.hpp)
     kParamStripLast = kParamStrip0 + downspout::bassgen::strip::kValueCount - 1,
+    kParamGridEdit,        // appended: one edit from the panel's grid (bassgen_edit.hpp), 0 = none
+    kParamLock,            // appended: freeze the pattern against regeneration
     kParameterCount
 };
 
@@ -211,6 +214,22 @@ protected:
         }
 
         switch (index) {
+        case kParamGridEdit:
+            parameter.name = "Grid Edit";
+            parameter.symbol = "grid_edit";
+            parameter.hints |= kParameterIsInteger;
+            parameter.ranges.min = 0.0f;
+            parameter.ranges.max = downspout::bassgen::edit::kMaxEditValue;
+            parameter.ranges.def = 0.0f;
+            break;
+        case kParamLock:
+            parameter.name = "Lock";
+            parameter.symbol = "lock";
+            parameter.hints |= kParameterIsBoolean | kParameterIsInteger;
+            parameter.ranges.min = 0.0f;
+            parameter.ranges.max = 1.0f;
+            parameter.ranges.def = 0.0f;
+            break;
         case kParamRootNote:
             parameter.name = "Root Note";
             parameter.symbol = "root_note";
@@ -548,6 +567,8 @@ protected:
         case kParamKeyShift: return static_cast<float>(keyShift_);
         case kParamPlayStep: return static_cast<float>(playStep_);
         case kParamStripLayout: return stripLayout_;
+        case kParamGridEdit: return gridEdit_;
+        case kParamLock: return controls_.lock ? 1.0f : 0.0f;
         case kParamActionNew: return static_cast<float>(controls_.actionNew);
         case kParamActionNotes: return static_cast<float>(controls_.actionNotes);
         case kParamActionRhythm: return static_cast<float>(controls_.actionRhythm);
@@ -589,6 +610,15 @@ protected:
         case kParamActionNew: controls_.actionNew = static_cast<int>(value); break;
         case kParamActionNotes: controls_.actionNotes = static_cast<int>(value); break;
         case kParamActionRhythm: controls_.actionRhythm = static_cast<int>(value); break;
+        case kParamLock: controls_.lock = value >= 0.5f; break;
+        case kParamGridEdit:
+            // 0 is the processor's own reset (or a host restoring it): it never cancels an edit not yet applied.
+            gridEdit_ = value;
+            if (const auto edit = downspout::bassgen::edit::decode(value)) {
+                pendingEdit_ = *edit;
+                hasPendingEdit_ = true;
+            }
+            break;
         }
 
         controls_ = downspout::bassgen::clampControls(controls_);
@@ -672,6 +702,15 @@ protected:
             controls_ = downspout::bassgen::clampControls(controls_);
         }
 
+        bool edited = false;
+        if (hasPendingEdit_) {
+            hasPendingEdit_ = false;
+            edited = downspout::bassgen::applyPatternEdit(engine_, pendingEdit_);
+            // Back to "no edit", so a saved project does not replay the last edit onto a line redrawn since.
+            gridEdit_ = 0.0f;
+            requestParameterValueChange(kParamGridEdit, 0.0f);
+        }
+
         std::array<CoreInputMidiEvent, downspout::bassgen::kMaxInputMidiEvents> inputEvents {};
         const bool responseEnabled = (std::fabs(controls_.followDodge) > 0.001f && controls_.inputSensitivity > 0.001f) ||
             controls_.keyFollow;
@@ -699,7 +738,7 @@ protected:
         // Read-only outputs; DPF reports changed outputs to the host and UI after the block.
         keyShift_ = controls_.keyFollow ? engine_.keyTranspose : 0;
         playStep_ = downspout::bassgen::playingStep(engine_);
-        if (++stripBlock_ % 4u == 0u) {   // the strip is a display: every 4th block is plenty
+        if (++stripBlock_ % 4u == 0u || edited) {   // an edit shows at once   // the strip is a display: every 4th block is plenty
             stripValues_ = downspout::bassgen::strip::encodeCells(downspout::bassgen::stripCells(engine_));
             stripLayout_ = engine_.patternValid
                 ? downspout::bassgen::strip::encodeLayout({engine_.pattern.patternSteps, engine_.pattern.stepsPerBeat, engine_.pattern.stepsPerBar})
@@ -715,6 +754,9 @@ private:
     int playStep_ = -1;
     float stripLayout_ = 0.0f;
     downspout::bassgen::strip::Values stripValues_ {};
+    float gridEdit_ = 0.0f;
+    downspout::bassgen::edit::CellEdit pendingEdit_ {};
+    bool hasPendingEdit_ = false;
     uint32_t stripBlock_ = 0;
     int conductorScene_ = downspout::bassgen::conductor_scene::kDefaultEnabled ? 1 : 0;
 

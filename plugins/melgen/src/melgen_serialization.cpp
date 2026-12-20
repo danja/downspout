@@ -77,6 +77,7 @@ std::string serializeControls(const Controls& controls)
     out << "vary=" << controls.vary << '\n';
     out << "follow=" << controls.follow << '\n';
     out << "seed=" << controls.seed << '\n';
+    out << "lock=" << (controls.lock ? 1 : 0) << '\n';
     out << "actionNew=" << controls.actionNew << '\n';
     out << "actionNotes=" << controls.actionNotes << '\n';
     out << "actionRhythm=" << controls.actionRhythm << '\n';
@@ -193,6 +194,8 @@ std::optional<Controls> deserializeControls(const std::string& text)
             controls.follow = floatValue;
         } else if (key == "seed" && parseInteger(value, uintValue)) {
             controls.seed = uintValue;
+        } else if (key == "lock" && parseInteger(value, intValue)) {
+            controls.lock = intValue != 0;
         } else if (key == "actionNew" && parseInteger(value, intValue)) {
             controls.actionNew = intValue;
         } else if (key == "actionNotes" && parseInteger(value, intValue)) {

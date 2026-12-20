@@ -13336,7 +13336,7 @@ dsp:mosaic a trn:PluginProfile ;
     trn:audioInputs 0 ;
     trn:audioOutputs 2 ;
     trn:bundleName "mosaic.vst3" ;
-    trn:caution "Load at least one WAV sample through the native editor before expecting audio; sample paths persist in plugin state." ;
+    trn:caution "Load at least one WAV sample through the native editor before expecting audio; sample paths persist in plugin state. WAV PCM 8-32 bit or float 32/64 (plain or extensible), up to 60 s; a slot whose file fails to load says why on the panel (read-only slot_status output)." ;
     trn:fillsPart trn:DrumPart,
         trn:FxPart ;
     trn:midiInputs 1 ;
@@ -13388,6 +13388,14 @@ dsp:mosaic a trn:PluginProfile ;
             trn:default 2 ;
             trn:paramId 2095 ;
             trn:symbol "bend_range" ],
+        [ rdfs:label "Slot load status" ;
+            lv2:index 14 ;
+            lv2:maximum 4095 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:paramId 2096 ;
+            trn:readonly true ;
+            trn:symbol "slot_status" ],
         [ rdfs:label "Slice size" ;
             lv2:index 2 ;
             lv2:maximum 1 ;
@@ -36101,7 +36109,24 @@ dsp:bassgen a trn:PluginProfile ;
             lv2:portProperty lv2:integer ;
             trn:paramId 2178 ;
             trn:readonly true ;
-            trn:symbol "strip_64" ] ;
+            trn:symbol "strip_64" ],
+        [ rdfs:label "Grid Edit" ;
+            lv2:index 97 ;
+            lv2:maximum 8388608 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:default 0 ;
+            trn:paramId 2179 ;
+            trn:symbol "grid_edit" ],
+        [ rdfs:label "Lock" ;
+            lv2:index 98 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer,
+                lv2:toggled ;
+            trn:default 0 ;
+            trn:paramId 2180 ;
+            trn:symbol "lock" ] ;
     trn:produces trn:BassMidi,
         trn:Midi ;
     trn:reaperName "VST3: BassGen (danja)" ;
@@ -36165,6 +36190,10 @@ Repeat (repeat: Auto/Off/1 bar/2 bars, default Auto) loops a riff cell with a tu
 Riff genres map their note functions onto non-heptatonic scales by nearest tone. Randomise (panel) sets the sound only.
 Conductor CC changes are reported back to the host as parameter changes.
 Read-only outputs: key_shift, play_step, strip_layout and strip_1..strip_64 (the panel's pattern strip).
+The strip is editable: Grid Edit (grid_edit, appended after the outputs, 0 = no edit) carries one idempotent
+note edit from the panel (add, re-pitch, lengthen, remove); edits last until the line is regenerated.
+Lock (lock, appended, default off) freezes the pattern: moved controls, New/Notes/Rhythm, Vary and a meter
+change leave it alone, while grid edits and playback controls (Swing, Slide, Offset, Key Follow) still apply.
 Jazz mode outlines ii-V-I movement; Fugue mode uses subject/answer/episode shapes;
 Moroder mode produces short, bright, subdivided pulse lines.
 Descending mode walks one line down the scale to the root across the pattern; Color sets how much it wanders.""" ;
@@ -41827,7 +41856,26 @@ dsp:melgen a trn:PluginProfile ;
             trn:paramId 2176 ;
             trn:readonly true ;
             trn:symbol "strip_63" ;
-            rdfs:comment "Read-only (v0.2): the melody for the panel's piano-roll strip (loop length, grid and cell stride, then three one-byte cells per value), because DPF's VST3 bridge has no DSP-to-UI state path." ] ;
+            rdfs:comment "Read-only (v0.2): the melody for the panel's piano-roll strip (loop length, grid and cell stride, then three one-byte cells per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
+        [ rdfs:label "Grid Edit" ;
+            lv2:index 95 ;
+            lv2:maximum 8388608 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:default 0 ;
+            trn:paramId 2177 ;
+            trn:symbol "grid_edit" ;
+            rdfs:comment "Appended: one idempotent note edit from the panel's strip (add, re-pitch, lengthen, remove), addressed by strip cell (melgen_edit.hpp). The processor resets it to 0 once applied. Edits last until the melody is regenerated, unless Lock is on. Values: 0-8388608 (0 = no edit)." ],
+        [ rdfs:label "Lock" ;
+            lv2:index 96 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer,
+                lv2:toggled ;
+            trn:default 0 ;
+            trn:paramId 2178 ;
+            trn:symbol "lock" ;
+            rdfs:comment "Appended: freezes the melody. Moved controls, New/Notes/Rhythm, Vary and a meter change leave it alone; grid edits and Follow still apply. Unlocking redraws nothing until a control moves. Values: off/on (default off)." ] ;
     trn:produces trn:MelodyMidi,
         trn:Midi ;
     trn:reaperName "VST3: MelGen (danja)" ;

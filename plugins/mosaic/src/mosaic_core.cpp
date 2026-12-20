@@ -47,8 +47,110 @@ const std::uint32_t zcWindow=static_cast<std::uint32_t>(sample.sampleRate*0.003)
 const std::uint32_t snappedStart=snapToZeroCrossing(sample.data.data(),sample.channels,frames,start,zcWindow,!voice->reverse);
 voice->start=snappedStart;voice->end=std::min(frames,snappedStart+slice);voice->position=voice->reverse?voice->end-1:snappedStart;voice->increment=std::pow(2.0,transpose/12.0)*sample.sampleRate/std::max(1.0,sr);voice->envelope=0;voice->pan=(downspout::generative::randomUnit(iv(p,kSeed),serial+91)*2-1)*pv(p,kStereoSpread);voice->active=true;voice->releasing=false;voice->velocity=0.25f+0.75f*std::clamp(static_cast<float>(velocity)/127.0f,0.0f,1.0f);voice->channel=static_cast<std::uint8_t>(channel&15);}
 }
-LoadResult loadWav(const std::string&path){LoadResult out;std::ifstream f(path,std::ios::binary);if(!f){out.error="open failed";return out;}std::array<unsigned char,12>h{};f.read(reinterpret_cast<char*>(h.data()),h.size());if(f.gcount()!=12||std::memcmp(h.data(),"RIFF",4)||std::memcmp(h.data()+8,"WAVE",4)){out.error="not RIFF/WAVE";return out;}std::uint16_t format=0,channels=0,bits=0;std::uint32_t rate=0;std::vector<unsigned char>bytes;while(f){std::array<unsigned char,8>ch{};f.read(reinterpret_cast<char*>(ch.data()),8);if(f.gcount()!=8)break;const std::uint32_t size=u32(ch.data()+4);std::vector<unsigned char>data(size);f.read(reinterpret_cast<char*>(data.data()),size);if(std::memcmp(ch.data(),"fmt ",4)==0&&size>=16){format=u16(data.data());channels=u16(data.data()+2);rate=u32(data.data()+4);bits=u16(data.data()+14);}else if(std::memcmp(ch.data(),"data",4)==0)bytes=std::move(data);if(size&1)f.get();}
-if((format!=1&&format!=3)||channels<1||channels>2||rate<8000||rate>384000||(bits!=16&&!(format==3&&bits==32))||bytes.empty()){out.error="unsupported WAV";return out;}const std::uint32_t bps=bits/8,frames=bytes.size()/(bps*channels);if(frames>rate*60u){out.error="sample exceeds 60 seconds";return out;}out.sample.channels=channels;out.sample.sampleRate=rate;out.sample.data.resize(static_cast<std::size_t>(frames)*channels);for(std::uint32_t i=0;i<frames*channels;++i){if(format==1){const auto raw=static_cast<std::int16_t>(u16(bytes.data()+i*2));out.sample.data[i]=raw/32768.0f;}else{float v;std::memcpy(&v,bytes.data()+i*4,4);out.sample.data[i]=std::isfinite(v)?std::clamp(v,-1.0f,1.0f):0;}}return out;}
+// WAV reader: RIFF/WAVE with PCM 8 (unsigned), 16, 24 or 32 bit, or IEEE float 32 or 64 bit, including the
+// WAVE_FORMAT_EXTENSIBLE header that DAWs and converters write for 24-bit, float and multichannel files. Files
+// with more than two channels keep the first two (front left and right). A chunk size past the end of the file
+// (a streamed or truncated recording) reads what is there instead of allocating the claimed size.
+LoadResult loadWav(const std::string& path)
+{
+    LoadResult out;
+    const auto fail = [&out](const LoadStatus status, const char* message) {
+        out.status = status;
+        out.error = message;
+        return out;
+    };
+    std::ifstream f(path, std::ios::binary);
+    if (!f)
+        return fail(LoadStatus::openFailed, "open failed");
+    f.seekg(0, std::ios::end);
+    const auto fileSize = static_cast<std::uint64_t>(std::max<std::streamoff>(0, f.tellg()));
+    f.seekg(0, std::ios::beg);
+    std::array<unsigned char, 12> h {};
+    f.read(reinterpret_cast<char*>(h.data()), h.size());
+    if (f.gcount() != 12 || std::memcmp(h.data(), "RIFF", 4) != 0 || std::memcmp(h.data() + 8, "WAVE", 4) != 0)
+        return fail(LoadStatus::notWav, "not RIFF/WAVE");
+
+    std::uint16_t format = 0, channels = 0, bits = 0;
+    std::uint32_t rate = 0;
+    bool haveFormat = false;
+    std::vector<unsigned char> bytes;
+    while (f) {
+        std::array<unsigned char, 8> chunk {};
+        f.read(reinterpret_cast<char*>(chunk.data()), 8);
+        if (f.gcount() != 8)
+            break;
+        const auto here = static_cast<std::uint64_t>(f.tellg());
+        const std::uint64_t claimed = u32(chunk.data() + 4);
+        const std::uint64_t size = std::min(claimed, fileSize > here ? fileSize - here : 0);
+        const bool isFormat = std::memcmp(chunk.data(), "fmt ", 4) == 0;
+        const bool isData = std::memcmp(chunk.data(), "data", 4) == 0;
+        if (isFormat || isData) {
+            std::vector<unsigned char> data(static_cast<std::size_t>(size));
+            f.read(reinterpret_cast<char*>(data.data()), static_cast<std::streamsize>(size));
+            data.resize(static_cast<std::size_t>(std::max<std::streamsize>(0, f.gcount())));
+            if (isFormat && data.size() >= 16) {
+                format = u16(data.data());
+                channels = u16(data.data() + 2);
+                rate = u32(data.data() + 4);
+                bits = u16(data.data() + 14);
+                if (format == 0xfffe && data.size() >= 26)
+                    format = u16(data.data() + 24);   // the sub-format GUID starts with the plain format tag
+                haveFormat = true;
+            } else if (isData) {
+                bytes = std::move(data);
+            }
+        } else {
+            f.seekg(static_cast<std::streamoff>(size), std::ios::cur);
+        }
+        if (claimed & 1u)
+            f.get();
+    }
+
+    const bool pcm = format == 1 && (bits == 8 || bits == 16 || bits == 24 || bits == 32);
+    const bool ieee = format == 3 && (bits == 32 || bits == 64);
+    if (!haveFormat || !(pcm || ieee) || channels < 1 || rate < 8000 || rate > 384000)
+        return fail(LoadStatus::unsupported, "unsupported WAV");
+    const std::uint32_t bytesPerSample = bits / 8u;
+    const std::uint64_t frames = bytes.size() / (static_cast<std::uint64_t>(bytesPerSample) * channels);
+    if (frames == 0)
+        return fail(LoadStatus::unsupported, "no audio data");
+    if (frames > static_cast<std::uint64_t>(rate) * 60u)
+        return fail(LoadStatus::tooLong, "sample exceeds 60 seconds");
+
+    const std::uint32_t kept = std::min<std::uint32_t>(channels, 2u);
+    out.sample.channels = kept;
+    out.sample.sampleRate = rate;
+    out.sample.data.resize(static_cast<std::size_t>(frames) * kept);
+    for (std::uint64_t frame = 0; frame < frames; ++frame) {
+        for (std::uint32_t c = 0; c < kept; ++c) {
+            const unsigned char* q = bytes.data() + (frame * channels + c) * bytesPerSample;
+            float v = 0.0f;
+            if (format == 1) {
+                switch (bits) {
+                case 8: v = (static_cast<float>(q[0]) - 128.0f) / 128.0f; break;
+                case 16: v = static_cast<float>(static_cast<std::int16_t>(u16(q))) / 32768.0f; break;
+                case 24: {
+                    const std::int32_t raw = static_cast<std::int32_t>(static_cast<std::uint32_t>(q[0]) << 8 |
+                                                                       static_cast<std::uint32_t>(q[1]) << 16 |
+                                                                       static_cast<std::uint32_t>(q[2]) << 24) >> 8;
+                    v = static_cast<float>(raw) / 8388608.0f;
+                    break;
+                }
+                default: v = static_cast<float>(static_cast<double>(static_cast<std::int32_t>(u32(q))) / 2147483648.0); break;
+                }
+            } else if (bits == 32) {
+                std::memcpy(&v, q, 4);
+            } else {
+                double d = 0.0;
+                std::memcpy(&d, q, 8);
+                v = static_cast<float>(d);
+            }
+            out.sample.data[static_cast<std::size_t>(frame * kept + c)] = std::isfinite(v) ? std::clamp(v, -1.0f, 1.0f) : 0.0f;
+        }
+    }
+    out.status = LoadStatus::loaded;
+    return out;
+}
 void reset(State&s)noexcept{s={};}
 void process(State&s,const std::array<float,kParameterCount>&p,const Transport&t,std::uint32_t n,double sr,const Pool*pool,const MidiEvent*events,std::uint32_t count,float*l,float*r)noexcept{
  if(l)std::fill_n(l,n,0);

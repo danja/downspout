@@ -1,4 +1,5 @@
 add_library(downspout_melgen_core STATIC
+    src/melgen_edit.cpp
     src/melgen_engine.cpp
     src/melgen_pattern.cpp
     src/melgen_serialization.cpp

@@ -1,7 +1,12 @@
 #include "mosaic_core.hpp"
 #include "downspout/test_assert.h"
 #include <cmath>
+#include <cstdint>
 #include <cstring>
+#include <filesystem>
+#include <fstream>
+#include <string>
+#include <vector>
 
 using namespace downspout::mosaic;
 
@@ -226,6 +231,134 @@ static void testVelocityScalesSlice()
     assert(soft > 0.0f && loud > soft * 1.5f);
 }
 
+
+// ── WAV loading ─────────────────────────────────────────────────────────────
+
+// Writes a WAV whose frames hold `values` (per channel, the same value), in the given encoding.
+static std::string writeWav(const std::string& name, const int format, const int bits, const int channels,
+                            const std::vector<double>& values, const bool extensible, const std::uint32_t dataSizeOverride = 0)
+{
+    const auto put = [](std::vector<unsigned char>& b, const std::uint64_t v, const int n) {
+        for (int i = 0; i < n; ++i)
+            b.push_back(static_cast<unsigned char>((v >> (8 * i)) & 0xffu));
+    };
+    std::vector<unsigned char> audio;
+    for (const double v : values) {
+        for (int c = 0; c < channels; ++c) {
+            if (format == 3 && bits == 32) {
+                const float f = static_cast<float>(v);
+                std::uint32_t u;
+                std::memcpy(&u, &f, 4);
+                put(audio, u, 4);
+            } else if (format == 3) {
+                std::uint64_t u;
+                std::memcpy(&u, &v, 8);
+                put(audio, u, 8);
+            } else if (bits == 8) {
+                put(audio, static_cast<std::uint64_t>(std::lround(v * 127.0 + 128.0)), 1);
+            } else {
+                const double scale = std::ldexp(1.0, bits - 1) - 1.0;
+                put(audio, static_cast<std::uint64_t>(static_cast<std::int64_t>(std::lround(v * scale))), bits / 8);
+            }
+        }
+    }
+    std::vector<unsigned char> fmt;
+    put(fmt, extensible ? 0xfffeu : static_cast<unsigned>(format), 2);
+    put(fmt, static_cast<unsigned>(channels), 2);
+    put(fmt, 48000u, 4);
+    put(fmt, 48000u * static_cast<unsigned>(channels * bits / 8), 4);
+    put(fmt, static_cast<unsigned>(channels * bits / 8), 2);
+    put(fmt, static_cast<unsigned>(bits), 2);
+    if (extensible) {
+        put(fmt, 22u, 2);
+        put(fmt, static_cast<unsigned>(bits), 2);
+        put(fmt, 3u, 4);
+        put(fmt, static_cast<unsigned>(format), 2);   // the sub-format GUID starts with the plain tag
+        for (int i = 0; i < 14; ++i)
+            fmt.push_back(static_cast<unsigned char>(i));
+    }
+    std::vector<unsigned char> file {'R', 'I', 'F', 'F'};
+    put(file, 4 + 8 + fmt.size() + 8 + 8 + 4 + 8 + audio.size(), 4);
+    for (const char c : std::string("WAVE"))
+        file.push_back(static_cast<unsigned char>(c));
+    for (const char c : std::string("LIST"))   // an unknown chunk before the format is skipped
+        file.push_back(static_cast<unsigned char>(c));
+    put(file, 4, 4);
+    put(file, 0x6f666e49u, 4);
+    for (const char c : std::string("fmt "))
+        file.push_back(static_cast<unsigned char>(c));
+    put(file, fmt.size(), 4);
+    file.insert(file.end(), fmt.begin(), fmt.end());
+    for (const char c : std::string("data"))
+        file.push_back(static_cast<unsigned char>(c));
+    put(file, dataSizeOverride != 0 ? dataSizeOverride : audio.size(), 4);
+    file.insert(file.end(), audio.begin(), audio.end());
+    const std::string path = (std::filesystem::temp_directory_path() / name).string();
+    std::ofstream out(path, std::ios::binary);
+    assert(out.good());
+    out.write(reinterpret_cast<const char*>(file.data()), static_cast<std::streamsize>(file.size()));
+    return path;
+}
+
+// Every common WAV encoding loads with the right values: 8/16/24/32-bit PCM, 32/64-bit float, plain or
+// WAVE_FORMAT_EXTENSIBLE, mono to surround (the first two channels kept), and a streamed file whose data size
+// is 0xFFFFFFFF reads the audio that is there.
+static void testLoadsCommonWavFormats()
+{
+    const std::vector<double> values {0.0, 0.5, -0.5, 0.25, -0.999};
+    struct Case { const char* name; int format, bits, channels; bool extensible; double tolerance; };
+    const Case cases[] {
+        {"pcm8", 1, 8, 1, false, 1.0 / 64.0},
+        {"pcm16", 1, 16, 2, false, 1.0e-4},
+        {"pcm24", 1, 24, 2, false, 1.0e-6},
+        {"pcm24x", 1, 24, 2, true, 1.0e-6},
+        {"pcm32x", 1, 32, 1, true, 1.0e-6},
+        {"float32", 3, 32, 2, false, 1.0e-7},
+        {"float32x", 3, 32, 2, true, 1.0e-7},
+        {"float64x", 3, 64, 1, true, 1.0e-7},
+        {"surround6x", 1, 16, 6, true, 1.0e-4},
+    };
+    for (const Case& c : cases) {
+        const std::string path = writeWav(std::string("mosaic_test_") + c.name + ".wav", c.format, c.bits, c.channels, values, c.extensible);
+        const LoadResult r = loadWav(path);
+        std::filesystem::remove(path);
+        assert(r.status == LoadStatus::loaded && r.error.empty());
+        const std::uint32_t kept = c.channels > 2 ? 2u : static_cast<std::uint32_t>(c.channels);
+        assert(r.sample.channels == kept && r.sample.sampleRate == 48000.0);
+        assert(r.sample.data.size() == values.size() * kept);
+        for (std::size_t i = 0; i < r.sample.data.size(); ++i)
+            assert(std::fabs(r.sample.data[i] - values[i / kept]) <= c.tolerance);
+    }
+
+    const std::string streamed = writeWav("mosaic_test_streamed.wav", 1, 24, 2, values, true, 0xffffffffu);
+    const LoadResult s = loadWav(streamed);
+    std::filesystem::remove(streamed);
+    assert(s.status == LoadStatus::loaded && s.sample.data.size() == values.size() * 2);
+}
+
+// Failures say why, and the panel's packed slot status round-trips.
+static void testLoadFailuresAreReported()
+{
+    assert(loadWav((std::filesystem::temp_directory_path() / "mosaic_test_missing.wav").string()).status == LoadStatus::openFailed);
+    const std::string text = (std::filesystem::temp_directory_path() / "mosaic_test_text.wav").string();
+    {
+        std::ofstream out(text);
+        assert(out.good());
+        out << "not a wave file at all";
+    }
+    assert(loadWav(text).status == LoadStatus::notWav);
+    std::filesystem::remove(text);
+    const std::string adpcm = writeWav("mosaic_test_adpcm.wav", 2, 16, 1, {0.0, 0.1}, false);
+    assert(loadWav(adpcm).status == LoadStatus::unsupported);
+    std::filesystem::remove(adpcm);
+
+    const std::array<LoadStatus, kPoolSize> slots {LoadStatus::loaded, LoadStatus::tooLong, LoadStatus::empty, LoadStatus::unsupported};
+    const float packed = packSlotStatus(slots);
+    assert(packed >= 0.0f && packed <= kParameterSpecs[kSlotStatus].maximum && kParameterSpecs[kSlotStatus].output);
+    for (int i = 0; i < kPoolSize; ++i)
+        assert(slotStatus(packed, i) == slots[static_cast<std::size_t>(i)]);
+}
+
 int main()
 {
     testSmoke();
@@ -234,5 +367,7 @@ int main()
     testReversePositionAtEnd();
     testPitchBendIsPerChannel();
     testVelocityScalesSlice();
+    testLoadsCommonWavFormats();
+    testLoadFailuresAreReported();
     return 0;
 }

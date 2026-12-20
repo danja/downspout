@@ -16,5 +16,5 @@ dsp:mosaic a trn:PluginProfile ;
     trn:accepts trn:Midi, trn:ControlMidi ;
     trn:produces trn:Audio ;
     trn:requires trn:HostTransport ;
-    trn:caution "Load at least one WAV sample through the native editor before expecting audio; sample paths persist in plugin state." ;
+    trn:caution "Load at least one WAV sample through the native editor before expecting audio; sample paths persist in plugin state. WAV PCM 8-32 bit or float 32/64 (plain or extensible), up to 60 s; a slot whose file fails to load says why on the panel (read-only slot_status output)." ;
     pu:supportedPlatform pu:Windows, pu:MacOS, pu:Linux .

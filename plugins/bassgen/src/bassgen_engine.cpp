@@ -202,6 +202,12 @@ PatternUpdateResult updatePatternIfNeeded(EngineState& state,
 
     state.controls = fresh;
 
+    if (fresh.lock && state.patternValid) {
+        // Frozen: controls and action counters are taken as seen, so unlocking does not redraw on its own.
+        state.previousControls = fresh;
+        return result;
+    }
+
     if (!state.patternValid || triggerNew) {
         regeneratePattern(state.pattern, state.controls, targetMeter, true, true);
         state.patternValid = true;
@@ -456,7 +462,7 @@ void processBoundary(EngineState& state,
         clearActiveNote(state, result, frame);
     }
 
-    if (localStep == 0 && applyLoopVariation(state.pattern, state.variation, state.controls, meter, beatsPerBar)) {
+    if (localStep == 0 && !state.controls.lock && applyLoopVariation(state.pattern, state.variation, state.controls, meter, beatsPerBar)) {
         clearActiveNote(state, result, frame);
     }
 
@@ -529,6 +535,14 @@ void activate(EngineState& state, const Controls& controls) {
     }
 }
 
+bool applyPatternEdit(EngineState& state, const edit::CellEdit& edit) {
+    if (!state.patternValid || !applyCellEdit(state.pattern, edit)) {
+        return false;
+    }
+    state.patternEdited = true;
+    return true;
+}
+
 strip::Cells stripCells(const EngineState& state) {
     strip::Cells cells {};
     if (!state.patternValid) {
@@ -581,6 +595,8 @@ BlockResult processBlock(EngineState& state,
     const Controls freshControls = clampControls(controls);
     const ::downspout::Meter targetMeter = resolvedMeterFor(state, transport);
     const PatternUpdateResult patternUpdate = updatePatternIfNeeded(state, freshControls, targetMeter);
+    const bool edited = state.patternEdited;
+    state.patternEdited = false;
     if (std::fabs(state.controls.followDodge) <= 0.001f) {
         state.inputTriggerPending = false;
         state.inputTriggerVelocity = 0;
@@ -633,8 +649,8 @@ BlockResult processBlock(EngineState& state,
         // The resync covers the grid step the transport is in; the next boundary to play is the one after.
         state.lastProcessedBoundary = static_cast<std::int64_t>(std::floor(gridStart + 1e-9));
         state.hasProcessedBoundary = true;
-    } else if (patternUpdate.controlDriven) {
-        // A moved control (an Accent or Hold sweep, a conductor CC) leaves a note that should still be
+    } else if (patternUpdate.controlDriven || (edited && !patternUpdate.regenerated)) {
+        // A moved control (an Accent or Hold sweep, a conductor CC) or a panel edit leaves a note that should still be
         // sounding alone; only a different pitch, or a note that should have ended, is resynced.
         const double localStep = localStepFromAbsolute(state.pattern, gridStart);
         syncNoteStateToPosition(state, result, localStep);

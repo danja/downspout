@@ -19,6 +19,10 @@ Repeat (repeat: Auto/Off/1 bar/2 bars, default Auto) loops a riff cell with a tu
 Riff genres map their note functions onto non-heptatonic scales by nearest tone. Randomise (panel) sets the sound only.
 Conductor CC changes are reported back to the host as parameter changes.
 Read-only outputs: key_shift, play_step, strip_layout and strip_1..strip_64 (the panel's pattern strip).
+The strip is editable: Grid Edit (grid_edit, appended after the outputs, 0 = no edit) carries one idempotent
+note edit from the panel (add, re-pitch, lengthen, remove); edits last until the line is regenerated.
+Lock (lock, appended, default off) freezes the pattern: moved controls, New/Notes/Rhythm, Vary and a meter
+change leave it alone, while grid edits and playback controls (Swing, Slide, Offset, Key Follow) still apply.
 Jazz mode outlines ii-V-I movement; Fugue mode uses subject/answer/episode shapes;
 Moroder mode produces short, bright, subdivided pulse lines.
 Descending mode walks one line down the scale to the root across the pattern; Color sets how much it wanders.""" ;

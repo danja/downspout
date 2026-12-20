@@ -861,7 +861,197 @@ void testSerialsRoundTrip()
     assert(patternsEqual(refit, p));
 }
 
+// ---- Grid edits and Lock ---------------------------------------------------------------------------------------
+
+void testCellEditCodecRoundTrips()
+{
+    namespace ed = downspout::melgen::edit;
+    assert(!ed::decode(0.0f).has_value());
+    assert(!ed::decode(-1.0f).has_value());
+    for (const int cell : {0, 1, 95, 191}) {
+        for (const int note : {0, 60, 127}) {
+            for (const int length : {ed::kRemove, 1, 16, 192, ed::kKeepLength}) {
+                const float v = ed::encode({cell, note, length});
+                assert(v >= 1.0f && v <= ed::kMaxEditValue);
+                const double normalised = static_cast<double>(v) / ed::kMaxEditValue;
+                const auto back = ed::decode(static_cast<float>(normalised * ed::kMaxEditValue));
+                assert(back.has_value() && back->cell == cell && back->note == note && back->length == length);
+            }
+        }
+    }
+}
+
+PatternState editPattern(const int steps, std::initializer_list<NoteEvent> events)
+{
+    PatternState p;
+    p.patternSteps = steps;
+    p.stepsPerBeat = 4;
+    p.stepsPerBar = 16;
+    for (const NoteEvent& e : events)
+        p.events[static_cast<std::size_t>(p.eventCount++)] = e;
+    return p;
+}
+
+const NoteEvent* startingAt(const PatternState& p, const int step)
+{
+    for (int i = 0; i < p.eventCount; ++i)
+        if (p.events[i].startStep == step)
+            return &p.events[i];
+    return nullptr;
+}
+
+// One step per cell: set and remove keep a sorted monophonic line, clamp to the next note, and are idempotent.
+void testCellEditShapesTheLine()
+{
+    namespace ed = downspout::melgen::edit;
+    PatternState p = editPattern(16, {{0, 6, 60, 100}, {8, 2, 67, 80}, {12, 4, 65, 90}});
+    assert(applyCellEdit(p, {6, 62, ed::kKeepLength}));
+    assert(p.eventCount == 4 && p.events[1].startStep == 6 && p.events[1].note == 62);
+    assert(p.events[1].durationSteps == 1 && p.events[1].velocity == 90);
+    const PatternState once = p;
+    assert(!applyCellEdit(p, {6, 62, ed::kKeepLength}));
+    assert(patternsEqual(p, once));
+
+    p = editPattern(16, {{0, 6, 60, 100}, {8, 2, 67, 80}, {12, 4, 65, 90}});
+    assert(applyCellEdit(p, {3, 64, 10}));
+    assert(p.events[0].durationSteps == 3);
+    assert(startingAt(p, 3)->note == 64 && startingAt(p, 3)->durationSteps == 5);   // stops at the note on 8
+    assert(applyCellEdit(p, {8, 69, ed::kKeepLength}));
+    assert(startingAt(p, 8)->note == 69 && startingAt(p, 8)->durationSteps == 2 && startingAt(p, 8)->velocity == 80);
+    assert(applyCellEdit(p, {12, 64, 9}));
+    assert(startingAt(p, 12)->durationSteps == 4);                                  // the loop's end
+
+    assert(!applyCellEdit(p, {9, 0, ed::kRemove}));
+    assert(applyCellEdit(p, {8, 0, ed::kRemove}));
+    assert(startingAt(p, 8) == nullptr && !applyCellEdit(p, {8, 0, ed::kRemove}));
+    assert(!applyCellEdit(p, {16, 60, 1}));
+}
+
+// A loop longer than the strip: cells of two steps. A new note starts on the cell's first step and lengths are
+// whole cells; a note starting mid-cell is the cell's note; removing clears every note starting in the cell.
+void testCellEditOnALongLoop()
+{
+    namespace ed = downspout::melgen::edit;
+    PatternState p = editPattern(384, {{0, 4, 60, 100}, {21, 3, 67, 100}, {40, 2, 64, 100}, {41, 2, 65, 100}});
+    assert(applyCellEdit(p, {5, 62, ed::kKeepLength}));
+    assert(startingAt(p, 10)->durationSteps == 2);
+    assert(applyCellEdit(p, {5, 62, 3}));
+    assert(startingAt(p, 10)->durationSteps == 6);
+    assert(applyCellEdit(p, {10, 70, ed::kKeepLength}));                 // cell 10 = steps 20-21
+    assert(startingAt(p, 21)->note == 70 && startingAt(p, 21)->durationSteps == 3 && startingAt(p, 20) == nullptr);
+    assert(applyCellEdit(p, {20, 0, ed::kRemove}));                      // steps 40 and 41
+    assert(startingAt(p, 40) == nullptr && startingAt(p, 41) == nullptr);
+    assert(applyCellEdit(p, {191, 72, 4}));
+    assert(startingAt(p, 382)->durationSteps == 2);                       // clamped to the loop's end
+    assert(!applyCellEdit(p, {192, 72, 1}));
+}
+
+EngineState manualMelody(const Controls& controls, std::initializer_list<NoteEvent> events, const int steps)
+{
+    EngineState engine;
+    activate(engine, controls);
+    engine.pattern = editPattern(steps, events);
+    engine.patternValid = true;
+    return engine;
+}
+
+std::vector<int> noteOnsWhilePlaying(EngineState& engine, const Controls& controls, const double fromBeat, const double toBeat)
+{
+    std::vector<int> notes;
+    for (double beat = fromBeat; beat < toBeat; beat += 256.0 / 24000.0) {
+        const BlockResult r = processBlock(engine, controls, playingAt(beat), 256, 48000.0);
+        for (int i = 0; i < r.eventCount; ++i)
+            if (r.events[i].type == MidiEventType::noteOn)
+                notes.push_back(r.events[i].data1);
+    }
+    return notes;
+}
+
+// An edit is heard: a re-pitched note plays its new pitch, an added note plays, and removing the sounding note stops it.
+void testPatternEditIsPlayed()
+{
+    namespace ed = downspout::melgen::edit;
+    Controls controls;
+    EngineState engine = manualMelody(controls, {{0, 2, 60, 100}, {4, 2, 67, 100}}, 16);
+    assert(applyPatternEdit(engine, {4, 72, ed::kKeepLength}));
+    assert(applyPatternEdit(engine, {8, 65, 2}));
+    const std::vector<int> notes = noteOnsWhilePlaying(engine, controls, 0.0, 2.4);
+    assert(notes == (std::vector<int> {60, 72, 65}));
+
+    EngineState held = manualMelody(controls, {{0, 8, 60, 100}}, 16);
+    (void)processBlock(held, controls, playingAt(0.0), 256, 48000.0);
+    assert(held.activeNote == 60);
+    assert(applyPatternEdit(held, {0, 0, ed::kRemove}));
+    const BlockResult r = processBlock(held, controls, playingAt(256.0 / 24000.0), 256, 48000.0);
+    bool off60 = false;
+    for (int i = 0; i < r.eventCount; ++i)
+        off60 = off60 || (r.events[i].type == MidiEventType::noteOff && r.events[i].data1 == 60);
+    assert(off60 && held.activeNote == -1);
+}
+
+PatternState refitStopped(EngineState& engine, const Controls& controls)
+{
+    TransportSnapshot stopped;
+    stopped.valid = true;
+    (void)processBlock(engine, controls, stopped, 64, 48000.0);
+    return engine.pattern;
+}
+
+// Lock freezes the melody against moved controls, New/Notes/Rhythm, Vary and a meter change; unlocking redraws
+// nothing until a control moves.
+void testLockFreezesTheMelody()
+{
+    namespace ed = downspout::melgen::edit;
+    Controls controls;
+    controls.seed = 7u;
+    EngineState engine;
+    activate(engine, controls);
+    controls.lock = true;
+    (void)refitStopped(engine, controls);
+    const int lastCell = engine.pattern.patternSteps - 1;   // 16 beats of 1/16: one step per cell
+    (void)applyPatternEdit(engine, {lastCell, 84, 1});
+    const PatternState edited = engine.pattern;
+    assert(startingAt(edited, lastCell) != nullptr && startingAt(edited, lastCell)->note == 84);
+
+    controls.density = 0.9f;
+    controls.contour = ContourId::falling;
+    controls.scale = ScaleId::dorian;
+    assert(patternsEqual(refitStopped(engine, controls), edited));
+    controls.actionNew += 1;
+    controls.actionNotes += 1;
+    controls.actionRhythm += 1;
+    assert(patternsEqual(refitStopped(engine, controls), edited));
+
+    controls.vary = 1.0f;
+    EngineState unlocked = engine;
+    Controls unlockedControls = controls;
+    unlockedControls.lock = false;
+    unlocked.previousControls = unlockedControls;
+    (void)noteOnsWhilePlaying(unlocked, unlockedControls, 0.0, 3.0 * 16.0 + 0.1);
+    assert(!patternsEqual(unlocked.pattern, edited));   // the same play unlocked does vary the melody
+    (void)noteOnsWhilePlaying(engine, controls, 0.0, 3.0 * 16.0 + 0.1);
+    assert(patternsEqual(engine.pattern, edited));
+
+    TransportSnapshot waltz = playingAt(0.0);
+    waltz.beatsPerBar = 3.0;
+    waltz.meter = ::downspout::meterFromTimeSignature(3.0, 4.0);
+    (void)processBlock(engine, controls, waltz, 256, 48000.0);
+    assert(patternsEqual(engine.pattern, edited));
+
+    controls.vary = 0.0f;
+    controls.lock = false;
+    assert(patternsEqual(refitStopped(engine, controls), edited));
+    controls.density = 0.2f;
+    assert(!patternsEqual(refitStopped(engine, controls), edited));
+
+    controls.lock = true;
+    const auto back = deserializeControls(serializeControls(controls));
+    assert(back.has_value() && back->lock);
+    assert(!Controls {}.lock);
+}
+
 }  // namespace
+
 
 int main()
 {
@@ -888,5 +1078,10 @@ int main()
     testHarmonyDefaultIsInert();
     testHarmonyPutsBeatsOnTheChords();
     testPhrasesJoinNearTheLastNote();
+    testCellEditCodecRoundTrips();
+    testCellEditShapesTheLine();
+    testCellEditOnALongLoop();
+    testPatternEditIsPlayed();
+    testLockFreezesTheMelody();
     return 0;
 }

@@ -6,6 +6,11 @@ Format: what happened, root cause, prevention.
 
 ## Open
 
+## mosaic: most WAV files never loaded, and the panel hid it (2026-12-20)
+- **What happened:** a user loaded samples and Mosaic stayed silent, saying "One or more sample slots are empty". `loadWav` only accepted format tag 1 at 16 bit or tag 3 at 32 bit, so 24-bit, 32-bit int, 8-bit, 64-bit float and every `WAVE_FORMAT_EXTENSIBLE` file (what DAWs and ffmpeg write for 24-bit and float) failed. The slot still showed the file name, and the lamp's wording ("one or more empty") really meant "none loaded". A chunk size of 0xFFFFFFFF would also have allocated 4 GB in `setState`.
+- **Root cause:** the loader was only ever tested with in-memory samples; no test wrote a real WAV file, and the panel showed the path the UI chose rather than what the processor loaded.
+- **Prevention:** `testLoadsCommonWavFormats` writes each common encoding (plain and extensible, mono to 6 channels, a streamed size) and checks decoded values; load failures are reported per slot through the `slot_status` output and shown on the slot. Any plugin that loads user files should test real files in the formats users have, and show load failures.
+
 ## genie: Regenerate mostly offered the same variants (2026-12-18)
 - **What happened:** each breeding candidate's random stream was `seed + index`, so seed s + 1 shared 31 of seed s's 32 candidates. Regenerate moves to the next seed, so it mostly offered the variants already shown. Found when the new `genie_breed` CLI test checked that another seed gives other variants.
 - **Root cause:** the determinism test checked that one other seed (17 vs 18) changes the picks, which it did by one candidate, not that seeds give unrelated candidates. The Distance test then passed on one lucky seed.

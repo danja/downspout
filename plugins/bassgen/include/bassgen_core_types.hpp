@@ -125,6 +125,10 @@ struct Controls {
     // Key follow: transpose the pattern so Root follows the lowest note held on the guide channel
     // (-5..+6 semitones, latched when released). Playback-only, like Swing and Slide.
     bool keyFollow = false;
+    // Lock: the pattern is frozen. Moved controls, New/Notes/Rhythm, Vary and a meter change leave it alone
+    // (grid edits still apply). Unlocking redraws nothing until a control moves or an action is pressed,
+    // except that a host meter changed while locked redraws the line for the new meter.
+    bool lock = false;
     int listenChannel = 10;
     int listenNote = 36;
     InputMatchModeId inputMatchMode = InputMatchModeId::exact;
