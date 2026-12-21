@@ -1,4 +1,5 @@
 #include "genie_breeder.hpp"
+#include "genie_session.hpp"
 
 #include "genie_dsp.hpp"
 #include "genie_fft.hpp"
@@ -297,8 +298,8 @@ Genome mutate(const Genome& parent, float distance, Rng& rng, const std::vector<
     return g;
 }
 
-Genome crossbreed(const Genome& a, const Genome& b, float distance, Rng& rng,
-                  const std::vector<ModelRef>& catalog)
+static Genome recombine(const Genome& a, const Genome& b, float distance, Rng& rng,
+                  bool mutation)
 {
     const double d = std::clamp(static_cast<double>(distance), 0.0, 1.0);
 
@@ -322,6 +323,12 @@ Genome crossbreed(const Genome& a, const Genome& b, float distance, Rng& rng,
         g.*s.member = v;
     }
 
+    g.lineage = {genomeId(a), genomeId(b)};
+    if (!mutation) {
+        clampGenome(g);
+        return g;
+    }
+
     // Light per-gene mutation for variety among candidates.
     const double sigma = 0.3 + 0.7 * d;
     for (const GeneSpec& s : geneSpecs()) {
@@ -343,13 +350,32 @@ Genome crossbreed(const Genome& a, const Genome& b, float distance, Rng& rng,
         g.perturbations.push_back(p);
     }
 
-    // Lineage from both parents.
-    g.lineage.clear();
-    g.lineage.push_back(genomeId(a));
-    g.lineage.push_back(genomeId(b));
-
-    (void)catalog;  // reserved: could bias toward catalog models in a future revision
     clampGenome(g);
+    return g;
+}
+
+Genome crossbreed(const Genome& a, const Genome& b, float distance, Rng& rng,
+                  const std::vector<ModelRef>&)
+{
+    return recombine(a, b, distance, rng, true);
+}
+
+Genome BreedRequest::child(Rng& rng) const
+{
+    // Draw without replacement. Give a favourite as much weight as
+    // a whole population of neutral candidates.
+    auto draw = [&](const Member* exclude) {
+        std::vector<const Member*> tickets;
+        for (const Member& m : pool)
+            if (&m != exclude && m.vote >= 0)
+                tickets.insert(tickets.end(), m.vote ? pool.size() : 1, &m);
+        return tickets[rng.below(tickets.size())];
+    };
+    const Member* a = draw(nullptr);
+    const Member* b = draw(a);
+    const bool mutation = rng.uniform() < 0.15;
+    Genome g = recombine(a->sound, b->sound, distance, rng, mutation);
+    g.name = g.base.model + " #" + genomeId(g).substr(0, 6);
     return g;
 }
 

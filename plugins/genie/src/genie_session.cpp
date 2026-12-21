@@ -21,11 +21,11 @@ bool genomeFrom(const json& j, Genome& out)
 
 void Session::setCatalog(const std::vector<ModelRef>& installed)
 {
-    catalog_.clear();
+    std::vector<ModelRef> catalog;
     auto take = [&](const std::string& name) {
         for (const ModelRef& r : installed)
-            if (r.model == name && std::none_of(catalog_.begin(), catalog_.end(), [&](const ModelRef& c) { return c.model == name; }))
-                catalog_.push_back(r);
+            if (r.model == name && std::none_of(catalog.begin(), catalog.end(), [&](const ModelRef& c) { return c.model == name; }))
+                catalog.push_back(r);
     };
     for (const std::string& n : starterModels())
         take(n);
@@ -33,265 +33,172 @@ void Session::setCatalog(const std::vector<ModelRef>& installed)
         take(n);
     std::vector<ModelRef> rest;
     for (const ModelRef& r : installed)
-        if (std::none_of(catalog_.begin(), catalog_.end(), [&](const ModelRef& c) { return c.model == r.model; }))
+        if (std::none_of(catalog.begin(), catalog.end(), [&](const ModelRef& c) { return c.model == r.model; }))
             rest.push_back(r);
     std::sort(rest.begin(), rest.end(), [](const ModelRef& a, const ModelRef& b) { return a.model < b.model; });
-    catalog_.insert(catalog_.end(), rest.begin(), rest.end());
-    starterOffset_ = 0;
-    starters_ = starterWindow();
-}
-
-std::vector<Genome> Session::starterWindow() const
-{
-    std::vector<Genome> out;
-    const std::size_t n = catalog_.size();
-    for (std::size_t i = 0; i < std::min<std::size_t>(kSlots, n); ++i)
-        out.push_back(starterGenome(catalog_[(starterOffset_ + i) % n]));
-    return out;
+    catalog.insert(catalog.end(), rest.begin(), rest.end());
+    starters_ = {};
+    for (const auto& model : catalog)
+        starters_.pool.push_back({starterGenome(model)});
+    current_ = starters_;
+    history_.clear();
+    pending_.reset();
+    live_ = initial_ = slot(0) ? *slot(0) : Genome{};
 }
 
 const Genome* Session::slot(int i) const
 {
-    if (i < 0 || i >= kSlots)
+    if (i < 0 || i >= kSlots || offset() + i >= size())
         return nullptr;
-    const auto k = static_cast<std::size_t>(i);
-    if (view_ == View::Starters)
-        return k < starters_.size() ? &starters_[k] : nullptr;
-    if (k == 0)
-        return &parent_;
-    return k - 1 < variants_.size() ? &variants_[k - 1] : nullptr;
+    return &current_.pool[offset() + i].sound;
 }
 
-const Genome& Session::live() const
+int Session::vote(int i) const
 {
-    static const Genome empty;
-    if (hasParent_)
-        return parent_;
-    return starters_.empty() ? empty : starters_.front();
+    return slot(i) ? current_.pool[offset() + i].vote : 0;
 }
 
-void Session::requestBreed()
+void Session::rate(int i, int vote)
 {
-    variants_.clear();
-    breedPending_ = true;
-    pendingSeed_ = nextSeed_++;
-    ++requestId_;
+    if (!busy() && slot(i))
+        current_.pool[offset() + i].vote = std::clamp(vote, -1, 1);
 }
 
-void Session::choose(int i)
+void Session::page(int direction)
 {
-    const Genome* g = slot(i);
-    if (!g)
+    if (!size())
         return;
-    if (view_ == View::Starters) {
-        parent_ = *g;
-        crossParent_.reset();
-        hasParent_ = true;
-        history_.clear();
-        view_ = View::Breeding;
-        requestBreed();
-        return;
-    }
-    if (i == 0)
-        return;   // already the parent
-    const Genome chosen = *g;
-    history_.push_back({parent_, variants_});
+    if (direction > 0)
+        current_.offset = offset() + kSlots < size() ? offset() + kSlots : 0;
+    else
+        current_.offset = offset() ? offset() - kSlots : (size() - 1) / kSlots * kSlots;
+}
+
+void Session::select(int i)
+{
+    if (const Genome* g = slot(i))
+        live_ = *g;
+}
+
+bool Session::breed(float distance)
+{
+    if (busy() || std::count_if(current_.pool.begin(), current_.pool.end(),
+                                [](const Member& m) { return m.vote >= 0; }) < 2)
+        return false;
+    pending_ = BreedRequest{++requestId_, nextSeed_++, distance, current_.pool};
+    return true;
+}
+
+bool Session::applyBreed(std::uint64_t id, const std::vector<Genome>& children)
+{
+    if (!busy() || pending_->id != id)
+        return false;
+    pending_.reset();
+    if (children.size() < 2)
+        return true; // Screening failed. Keep the votes for a retry.
+    Generation next;
+    next.number = generation() + 1;
+    for (const Genome& g : children)
+        next.pool.push_back({g});
+    history_.push_back(std::move(current_));
     if (history_.size() > kMaxHistory)
         history_.erase(history_.begin());
-    parent_ = chosen;
-    crossParent_.reset();   // variants breed as single parents
-    requestBreed();
-}
-
-void Session::choosePair(int a, int b)
-{
-    if (view_ != View::Starters)
-        return;
-    const Genome* ga = slot(a);
-    const Genome* gb = slot(b);
-    if (!ga || !gb || a == b)
-        return;
-    // Parent is a 50/50 blend of the two starters, so it plays immediately.
-    parent_ = *ga;
-    parent_.blend = gb->base;
-    parent_.blendAmount = 0.5f;
-    parent_.name = ga->name + " x " + gb->name;
-    crossParent_ = *gb;
-    hasParent_ = true;
-    history_.clear();
-    view_ = View::Breeding;
-    requestBreed();
-}
-
-void Session::more()
-{
-    if (view_ != View::Starters || catalog_.empty())
-        return;
-    starterOffset_ = (starterOffset_ + kSlots) % catalog_.size();
-    starters_ = starterWindow();
-}
-
-void Session::prev()
-{
-    if (view_ != View::Starters || catalog_.empty())
-        return;
-    const std::size_t n = catalog_.size();
-    starterOffset_ = (starterOffset_ + n - kSlots % n) % n;
-    starters_ = starterWindow();
-}
-
-void Session::shuffle()
-{
-    if (view_ != View::Starters || catalog_.empty())
-        return;
-    // LCG-style hash of the seed counter for a reproducible pseudo-random jump.
-    const std::size_t hash = static_cast<std::size_t>(
-        nextSeed_ * 6364136223846793005ULL + 1442695040888963407ULL);
-    starterOffset_ = hash % catalog_.size();
-    ++nextSeed_;
-    starters_ = starterWindow();
-}
-
-void Session::regenerate()
-{
-    if (view_ == View::Breeding)
-        requestBreed();
+    current_ = std::move(next);
+    return true;
 }
 
 void Session::back()
 {
-    if (view_ != View::Breeding)
-        return;
-    breedPending_ = false;
-    ++requestId_;   // any breed still running is now stale
-    crossParent_.reset();
-    if (history_.empty()) {
-        view_ = View::Starters;   // the parent stays the live sound
-        variants_.clear();
-        return;
+    if (busy())
+        pending_.reset();
+    else if (!history_.empty()) {
+        current_ = std::move(history_.back());
+        history_.pop_back();
     }
-    parent_ = history_.back().parent;
-    variants_ = history_.back().variants;
-    history_.pop_back();
-}
-
-void Session::load(const Genome& g)
-{
-    if (view_ == View::Breeding && hasParent_) {
-        history_.push_back({parent_, variants_});
-        if (history_.size() > kMaxHistory)
-            history_.erase(history_.begin());
-    }
-    parent_ = g;
-    crossParent_.reset();   // a loaded preset breeds as a single parent
-    hasParent_ = true;
-    view_ = View::Breeding;
-    requestBreed();
-}
-
-std::optional<BreedRequest> Session::pendingBreed() const
-{
-    if (!breedPending_ || view_ != View::Breeding)
-        return std::nullopt;
-    return BreedRequest{requestId_, parent_, crossParent_, pendingSeed_};
-}
-
-bool Session::applyBreed(std::uint64_t id, const std::vector<Genome>& variants)
-{
-    if (!breedPending_ || id != requestId_ || view_ != View::Breeding)
-        return false;
-    variants_.assign(variants.begin(), variants.begin() + static_cast<std::ptrdiff_t>(std::min<std::size_t>(variants.size(), kSlots - 1)));
-    breedPending_ = false;
-    return true;
 }
 
 std::string Session::toJson() const
 {
-    json j;
-    j["format"] = "downspout.genie.session";
-    j["version"] = 1;
-    j["view"] = view_ == View::Breeding ? "breeding" : "starters";
-    j["starter_offset"] = starterOffset_;
-    j["next_seed"] = nextSeed_;
-    j["breed_pending"] = breedPending_;
-    j["pending_seed"] = pendingSeed_;
-    if (hasParent_)
-        j["parent"] = genomeObject(parent_);
-    if (crossParent_)
-        j["cross_parent"] = genomeObject(*crossParent_);
-    json vs = json::array();
-    for (const Genome& g : variants_)
-        vs.push_back(genomeObject(g));
-    j["variants"] = vs;
-    json hist = json::array();
-    for (const Generation& gen : history_) {
-        json h;
-        h["parent"] = genomeObject(gen.parent);
-        json hv = json::array();
-        for (const Genome& g : gen.variants)
-            hv.push_back(genomeObject(g));
-        h["variants"] = hv;
-        hist.push_back(h);
-    }
-    j["history"] = hist;
+    auto encode = [](const Generation& gen) {
+        json pool = json::array();
+        for (const Member& m : gen.pool)
+            pool.push_back({{"sound", genomeObject(m.sound)}, {"vote", m.vote}});
+        return json{{"pool", pool}, {"offset", gen.offset}, {"number", gen.number}};
+    };
+    json j = {{"format", "downspout.genie.session"}, {"version", 2},
+              {"current", encode(current_)}, {"next_seed", nextSeed_},
+              {"history", json::array()}};
+    for (const Generation& gen : history_)
+        j["history"].push_back(encode(gen));
+    if (pending_)
+        j["distance"] = pending_->distance;
     return j.dump();
 }
 
 bool Session::fromJson(const std::string& text)
-{
-    const json j = json::parse(text, nullptr, false);
-    if (j.is_discarded() || !j.is_object() || j.value("format", std::string()) != "downspout.genie.session"
-        || !j.contains("version") || !j["version"].is_number_integer() || j["version"].get<int>() > 1)
+try {
+    const json j = json::parse(text);
+    if (j.at("format") != "downspout.genie.session")
         return false;
-
-    Session s = *this;   // keeps the catalog
-    s.view_ = j.value("view", std::string()) == "breeding" ? View::Breeding : View::Starters;
-    s.starterOffset_ = 0;
-    if (j.contains("starter_offset") && j["starter_offset"].is_number_unsigned() && !s.catalog_.empty())
-        s.starterOffset_ = j["starter_offset"].get<std::size_t>() % s.catalog_.size();
-    s.starters_ = s.starterWindow();
-    s.nextSeed_ = j.contains("next_seed") && j["next_seed"].is_number_unsigned() ? j["next_seed"].get<std::uint64_t>() : 1;
-    s.hasParent_ = j.contains("parent") && genomeFrom(j["parent"], s.parent_);
-    if (!s.hasParent_)
-        s.view_ = View::Starters;
-    s.crossParent_.reset();
-    if (s.hasParent_ && j.contains("cross_parent")) {
-        Genome cp;
-        if (genomeFrom(j["cross_parent"], cp))
-            s.crossParent_ = std::move(cp);
-    }
-    auto readList = [](const json& arr, std::vector<Genome>& out) {
-        out.clear();
-        if (!arr.is_array())
-            return;
-        for (const json& e : arr) {
-            Genome g;
-            if (genomeFrom(e, g) && out.size() < kSlots - 1)
-                out.push_back(g);
+    const bool legacy = j.at("version") == 1;
+    if (!legacy && j.at("version") != 2)
+        return false;
+    Session s;
+    s.starters_ = starters_;
+    s.initial_ = initial_;
+    s.live_ = live_;
+    s.requestId_ = requestId_;
+    s.nextSeed_ = j.value("next_seed", std::uint64_t{1});
+    auto decode = [&](const json& item, Generation& gen) {
+        if (legacy) {
+            gen = starters_;
+            if (item.value("view", "breeding") == "breeding") {
+                std::vector<Member> old;
+                Genome g;
+                if (!genomeFrom(item.at("parent"), g))
+                    return false;
+                old.push_back({g});
+                for (const auto& v : item.at("variants"))
+                    if (genomeFrom(v, g))
+                        old.push_back({g});
+                gen.pool.insert(gen.pool.begin(), old.begin(), old.end());
+            } else if (!gen.pool.empty()) {
+                gen.offset = item.value("starter_offset", std::size_t{0}) % gen.pool.size() / kSlots * kSlots;
+            }
+            return true;
         }
+        if (!item.at("pool").is_array())
+            return false;
+        for (const auto& row : item.at("pool")) {
+            Member m;
+            if (!genomeFrom(row.at("sound"), m.sound))
+                return false;
+            m.vote = std::clamp(row.at("vote").get<int>(), -1, 1);
+            gen.pool.push_back(std::move(m));
+        }
+        gen.number = item.at("number").get<unsigned>();
+        gen.offset = item.at("offset").get<std::size_t>();
+        return gen.offset % kSlots == 0 && (gen.offset == 0 || gen.offset < gen.pool.size());
     };
-    s.variants_.clear();
-    if (j.contains("variants"))
-        readList(j["variants"], s.variants_);
-    s.history_.clear();
-    if (j.contains("history") && j["history"].is_array()) {
-        for (const json& h : j["history"]) {
-            Generation gen;
-            if (!h.is_object() || !h.contains("parent") || !genomeFrom(h["parent"], gen.parent))
-                continue;
-            if (h.contains("variants"))
-                readList(h["variants"], gen.variants);
-            s.history_.push_back(gen);
-        }
-        if (s.history_.size() > kMaxHistory)
-            s.history_.erase(s.history_.begin(), s.history_.end() - static_cast<std::ptrdiff_t>(kMaxHistory));
+    if (!decode(legacy ? j : j.at("current"), s.current_))
+        return false;
+    if (!j.at("history").is_array())
+        return false;
+    for (const auto& h : j.at("history")) {
+        Generation gen;
+        if (!decode(h, gen) || s.history_.size() >= kMaxHistory)
+            return false;
+        s.history_.push_back(std::move(gen));
     }
-    // A breed that was running when the session was saved is asked for again, with its seed.
-    s.breedPending_ = s.view_ == View::Breeding && j.value("breed_pending", false);
-    s.pendingSeed_ = j.contains("pending_seed") && j["pending_seed"].is_number_unsigned() ? j["pending_seed"].get<std::uint64_t>() : 0;
-    ++s.requestId_;
+    if (!legacy && j.contains("distance")) {
+        --s.nextSeed_;
+        if (!s.breed(j.at("distance").get<float>()))
+            return false;
+    }
     *this = std::move(s);
     return true;
+} catch (const json::exception&) {
+    return false;
 }
 
 } // namespace genie

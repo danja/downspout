@@ -8,13 +8,8 @@ group: synths
 role: Neural instrument breeder
 screenshot: /assets/plugins/genie.png
 capabilities: [MIDI input, audio output, presets]
-summary: Pick one of the pretrained DDSP neural instruments (violin, flute, trumpet, sax, voice and six more), then breed it, four variants per round, and save what you find as a preset.
+summary: Preview and rate neural instruments, breed the next generation and select a live MIDI sound to save as a preset.
 ---
-
-## Opinion
-
-Not yet auditioned in a host. Genie is a way of finding sounds by choosing rather than by turning knobs: you hear five instruments, pick one, and get four
-relatives of it; pick again and the family drifts. The sounds start from networks trained on real players, so even odd variants keep a sense of breath and bow.
 
 ## Functionality
 
@@ -24,13 +19,17 @@ ship inside the bundle (Apache-2.0).
 
 ### Breeding
 
-- **Starters**: five instruments at a time, **More** for the rest. Each card shows a spectrum fingerprint of a short phrase, with brightness, noisiness and attack.
-- **Preview** plays that phrase; **Choose** makes the sound live (MIDI plays it) and breeds four variants from it.
-- Each round renders 32 candidates, rejects broken, clipping, silent or too-similar ones, and keeps the four most different. **Distance** sets how far they stray.
-- **Regenerate** for four more, **Back** to undo a choice, **Save** / **Load** `.genie` presets (JSON).
+1. **Preview** plays a short phrase. Browse five candidates at a time with **Prev** and **Next**.
+2. Rate any candidates across the population. **+** favours a parent, **0** gives it normal
+   odds, and **−** excludes it. Leave at least two eligible.
+3. **Breed next** crosses pairs from the whole population. **Distance** controls the strength
+   of occasional mutations. **Back** restores the previous generation and its votes.
+4. **Select** any candidate to play it via MIDI. The live sound survives browsing, voting,
+   breeding and Back. **Save preset** writes that sound and its performance settings to a
+   `.genie` file. **Load preset** recalls it independently of the population.
 
 A variant can change the synthesis (spectral tilt, odd/even balance, formants, inharmonicity, air, noise), the network's conditioning (pitch shift, vibrato,
-loudness curve), blend in a second model, perturb the network's weights, or add tone, chorus and reverb. Each card says what moved most.
+loudness curve), blend in a second model, perturb the network's weights, or add tone, chorus and reverb.
 
 ### Parameters
 
@@ -50,8 +49,3 @@ loudness curve), blend in a second model, perturb the network's weights, or add 
 
 MIDI notes with velocity, pitch bend, sustain pedal (CC 64), CC 120 and 123. The envelope drives the network's loudness input, so a soft note is a different
 timbre, not just quieter. About 27 % of a core for eight voices. The breeding session is saved with the project.
-
-### Status
-
-Instrument mode is built and covered by 70 core tests (also under ASan/UBSan), including the decoder against reference outputs from the original models,
-every gene being audible, and deterministic breeding. Not yet validated in a host. An effect mode (audio in, pitch-tracked) is planned.

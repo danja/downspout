@@ -2026,127 +2026,74 @@ void testParamSpecsMatchDefaults()
     assert(genie::kParamSpecs[genie::kParamVoices].maximum == genie::kMaxVoices);
 }
 
-std::vector<genie::Genome> fakeVariants(const genie::Genome& parent, int n, const char* tag)
-{
-    std::vector<genie::Genome> v;
-    for (int i = 0; i < n; ++i) {
-        genie::Genome g = parent;
-        g.name = std::string(tag) + std::to_string(i);
-        g.tiltDbOct = static_cast<float>(i + 1);
-        v.push_back(g);
-    }
-    return v;
-}
-
 void testSessionFlow()
 {
     genie::Session s;
     s.setCatalog(catalog());
-    assert(s.view() == genie::Session::View::Starters && !s.hasParent());
-    const char* first[] = {"violin", "flute", "trumpet", "saxophone", "vowels"};
-    for (int i = 0; i < 5; ++i) assert(s.slot(i) && s.slot(i)->base.model == first[i]);
-    assert(!s.slot(5) && !s.slot(-1));
-    assert(s.live().base.model == "violin");
-    assert(!s.pendingBreed());
-
-    // More: the next five, then wrapping round the eleven.
-    s.more();
-    const char* second[] = {"bassoon", "clarinet", "trombone", "tuba", "melodica"};
-    for (int i = 0; i < 5; ++i) assert(s.slot(i)->base.model == second[i]);
-    s.more();
-    assert(s.slot(0)->base.model == "sitar" && s.slot(1)->base.model == "violin" && s.slot(4)->base.model == "saxophone");
-    {
-        genie::Session w;   // the window keeps moving by five round the eleven: offset 15 mod 11 = 4
-        w.setCatalog(catalog());
-        w.more(); w.more(); w.more();
-        assert(w.slot(0)->base.model == "vowels" && w.slot(1)->base.model == "bassoon");
+    assert(s.size() == 11 && s.live().base.model == "violin");
+    assert(!s.slot(-1) && !s.slot(5));
+    s.rate(0, 1);
+    s.rate(1, -1);
+    s.page(1);
+    assert(s.slot(0)->base.model == "bassoon" && s.live().base.model == "violin");
+    s.select(1);
+    const auto chosen = s.live();
+    assert(chosen.base.model == "clarinet" && !s.busy());
+    s.page(1);
+    assert(s.slot(0)->base.model == "sitar" && !s.slot(1));
+    s.page(1);
+    assert(s.vote(0) == 1 && s.vote(1) == -1);
+    assert(s.breed(0.5f));
+    const auto request = *s.pendingBreed();
+    int favoured = 0, mutations = 0;
+    genie::Rng rng(123);
+    std::vector<genie::Genome> children;
+    for (int i = 0; i < 100; ++i) {
+        auto g = request.child(rng);
+        assert(g.lineage.size() == 2 && g.lineage[0] != g.lineage[1]);
+        assert(g.base.model != "flute" && g.blend.model != "flute");
+        favoured += g.base.model == "violin" || g.blend.model == "violin";
+        const auto plain = genie::starterGenome(g.base);
+        for (const auto& spec : genie::geneSpecs())
+            if (std::abs(g.*spec.member - plain.*spec.member) > 0.0001f) {
+                ++mutations;
+                break;
+            }
+        children.push_back(g);
     }
-
-    // Choose a starter: it becomes the parent and a breed is requested.
-    s.choose(4);   // saxophone in this window
-    assert(s.view() == genie::Session::View::Breeding && s.hasParent());
-    assert(s.live().base.model == "saxophone" && s.slot(0)->base.model == "saxophone");
-    for (int i = 1; i < 5; ++i) assert(!s.slot(i));
-    auto req = s.pendingBreed();
-    assert(req && req->parent == s.live());
-    const auto firstReq = *req;
-
-    // Regenerate before the result arrives: the first result is stale and ignored.
-    s.regenerate();
-    req = s.pendingBreed();
-    assert(req && req->id != firstReq.id && req->seed != firstReq.seed);
-    assert(!s.applyBreed(firstReq.id, fakeVariants(firstReq.parent, 4, "old")));
-    assert(s.applyBreed(req->id, fakeVariants(req->parent, 4, "a")));
-    assert(!s.pendingBreed() && !s.applyBreed(req->id, fakeVariants(req->parent, 4, "again")));
-    assert(s.slot(1)->name == "a0" && s.slot(4)->name == "a3");
-
-    // Choose variant 2: it becomes the parent; the old generation goes on the history.
-    s.choose(2);
-    assert(s.live().name == "a1" && s.historyDepth() == 1 && !s.slot(1));
-    req = s.pendingBreed();
-    assert(s.applyBreed(req->id, fakeVariants(req->parent, 3, "b")));   // screening let three through
-    assert(s.slot(3) && !s.slot(4));
-    s.choose(0);   // the parent: nothing happens
-    assert(s.historyDepth() == 1 && !s.pendingBreed());
-
-    // Back restores the previous generation exactly (no new breed); then back to the starters
-    // with the parent still the live sound.
+    assert(favoured > 60 && mutations > 0 && mutations < 35);
     s.back();
-    assert(s.live().base.model == "saxophone" && s.slot(2)->name == "a1" && !s.pendingBreed() && s.historyDepth() == 0);
+    assert(s.breed(0.5f) && !s.applyBreed(request.id, children));
+    children.resize(genie::kPopulation);
+    assert(s.applyBreed(s.pendingBreed()->id, children));
+    assert(s.generation() == 2 && s.vote(0) == 0 && *s.slot(0) == children.front());
+    assert(s.live() == chosen);
+    s.select(2);
     s.back();
-    assert(s.view() == genie::Session::View::Starters && s.live().base.model == "saxophone");
-    s.regenerate();   // no effect in the starters view
-    assert(!s.pendingBreed());
-
-    // Back while a breed runs makes its result stale.
-    s.choose(0);
-    req = s.pendingBreed();
-    s.back();
-    assert(!s.applyBreed(req->id, fakeVariants(req->parent, 4, "late")));
-
-    // Loading a preset makes it the parent (pushing the current generation when breeding).
-    genie::Genome preset = randomGenome(8);
-    preset.base = library().ref("tuba");
-    s.load(preset);
-    assert(s.view() == genie::Session::View::Breeding && s.live() == preset && s.pendingBreed());
-    s.load(randomGenome(9));
-    assert(s.historyDepth() == 1);
+    assert(s.live() == children[2] && s.vote(0) == 1 && s.vote(1) == -1);
+    s.load(chosen);
+    assert(s.live() == chosen && !s.busy() && s.vote(0) == 1);
 }
 
 void testSessionJsonRoundTrip()
 {
     genie::Session s;
     s.setCatalog(catalog());
-    s.more();
-    s.choose(1);
-    auto req = s.pendingBreed();
-    s.applyBreed(req->id, fakeVariants(req->parent, 4, "x"));
-    s.choose(4);
-    req = s.pendingBreed();   // left pending: a reopened session asks again with the same seed
-
+    s.page(1);
+    s.rate(3, -1);
+    assert(s.breed(0.25f));
     genie::Session t;
     t.setCatalog(catalog());
-    assert(t.fromJson(s.toJson()));
-    assert(t.view() == s.view() && t.live() == s.live() && t.historyDepth() == 1);
-    for (int i = 0; i < 5; ++i) assert((t.slot(i) == nullptr) == (s.slot(i) == nullptr) && (!t.slot(i) || *t.slot(i) == *s.slot(i)));
-    auto again = t.pendingBreed();
-    assert(again && again->seed == req->seed && again->parent == req->parent);
-    assert(t.toJson() == s.toJson());
-    t.back();
-    assert(t.slot(4)->name == "x3" && t.live().base.model == "clarinet");
-
-    // Malformed input changes nothing.
-    const std::string before = t.toJson();
-    assert(!t.fromJson("nope") && !t.fromJson("{\"format\":\"other\"}")
-           && !t.fromJson("{\"format\":\"downspout.genie.session\",\"version\":2}"));
-    assert(t.toJson() == before);
-    // A starters-view session without a parent.
-    genie::Session u;
-    u.setCatalog(catalog());
-    u.more();
-    genie::Session v;
-    v.setCatalog(catalog());
-    assert(v.fromJson(u.toJson()) && v.slot(0)->base.model == "bassoon" && !v.hasParent() && !v.pendingBreed());
+    t.select(2);
+    assert(t.fromJson(s.toJson()) && t.toJson() == s.toJson());
+    assert(t.live().base.model == "trumpet" && t.vote(3) == -1);
+    assert(t.pendingBreed()->seed == s.pendingBreed()->seed);
+    assert(t.pendingBreed()->distance == 0.25f);
+    assert(!t.fromJson("nope") && !t.fromJson("{}") && t.toJson() == s.toJson());
+    const auto legacy = std::string(R"({"format":"downspout.genie.session","version":1,"parent":)")
+                      + genie::genomeToJson(*s.slot(0)) + R"(,"variants":[],"history":[]})";
+    assert(t.fromJson(legacy) && *t.slot(0) == *s.slot(0));
+    assert(t.live().base.model == "trumpet" && !t.busy());
 }
 
 struct Case { const char* name; void (*fn)(); };

@@ -27,12 +27,9 @@ namespace {
 
 constexpr kit::Accent kTargetAccent {120, 98, 160};   // violet
 constexpr kit::Accent kBreedAccent {176, 120, 52};    // amber
-constexpr kit::Accent kMutateAccent {80, 148, 164};   // steel blue
 constexpr kit::Accent kSlotAccent {72, 126, 150};     // teal
 constexpr kit::Accent kParentAccent {168, 82, 70};    // red: the live sound
 constexpr kit::Accent kPlayAccent {82, 132, 100};     // green
-
-constexpr int kCandidates = 32;
 
 struct Tables {
     std::array<kit::Range, genie::kParamCount> ranges {};
@@ -73,39 +70,6 @@ const char* character(const std::string& model)
     return it != kinds.end() ? it->second : "neural instrument";
 }
 
-// A gene's JSON key as a short label: "noise_tilt_db_oct" -> "noise tilt".
-std::string geneLabel(const char* key)
-{
-    std::string k = key;
-    for (const char* unit : {"_db_oct", "_db", "_st", "_hz", "_ms", "_s"}) {
-        const std::string u = unit;
-        if (k.size() > u.size() && k.compare(k.size() - u.size(), u.size(), u) == 0) {
-            k.erase(k.size() - u.size());
-            break;
-        }
-    }
-    std::replace(k.begin(), k.end(), '_', ' ');
-    return k;
-}
-
-// Genes that moved from parent to child, most-moved first (in mutation steps), as labels.
-std::vector<std::string> changes(const genie::Genome& parent, const genie::Genome& child)
-{
-    std::vector<std::pair<float, const char*>> moved;
-    for (const auto& s : genie::geneSpecs()) {
-        const float d = std::fabs(child.*s.member - parent.*s.member) / s.step;
-        if (d > 0.05f)
-            moved.push_back({d, s.key});
-    }
-    std::sort(moved.begin(), moved.end(), [](const auto& a, const auto& b) { return a.first > b.first; });
-    std::vector<std::string> out;
-    for (const auto& m : moved)
-        out.push_back(geneLabel(m.second));
-    if (child.perturbations.size() > parent.perturbations.size())
-        out.insert(out.begin(), "new weights");
-    return out;
-}
-
 std::string ms(float v) { return v >= 1000.0f ? fmt("%.2f s", v / 1000.0) : fmt("%.0f ms", v); }
 
 }  // namespace
@@ -144,8 +108,9 @@ public:
 
 protected:
     enum Action {
-        kMore = 1, kRegenerate, kBack, kSave, kLoad, kShuffle, kPrev, kMutate,
-        kChoose0 = 10,
+        kMore = 1, kBreed, kBack, kSave, kLoad, kPrev,
+        kSelect0 = 10,
+        kVote0 = 30,
         kPreview0 = 20,
     };
 
@@ -156,7 +121,9 @@ protected:
             if (!v.empty() && v != lastSessionJson_ && session_.fromJson(v))
                 lastSessionJson_ = v;
         } else if (std::strcmp(key, genie::kStateSound) == 0) {
-            lastSoundJson_ = v;
+            genie::Genome sound = session_.initial();
+            if (v.empty() || genie::genomeFromJson(v, sound, nullptr))
+                session_.load(sound);
         }
         repaint();
     }
@@ -166,51 +133,44 @@ protected:
         setParameterValue(parameter, v);
     }
 
+    // MagnetoUI registers only 16 actions. Track all 25 card buttons locally.
+    bool onMouse(const MouseEvent& ev) override
+    {
+        if (ev.press && ev.button == 1) {
+            for (const auto& [id, bounds] : cardButtons_) {
+                if (bounds.contains(ev.pos.getX(), ev.pos.getY())) {
+                    onAction(id);
+                    return true;
+                }
+            }
+        }
+        return MagnetoUI::onMouse(ev);
+    }
+
     void onAction(const int id) override
     {
         message_.clear();
-        if (id >= kChoose0 && id < kChoose0 + genie::kSlots) {
-            const int slot = id - kChoose0;
-            if (session_.view() == genie::Session::View::Starters) {
-                if (crossFirstSlot_ < 0) {
-                    // First click: select as primary; wait for confirmation or cross-partner.
-                    crossFirstSlot_ = slot;
-                } else if (crossFirstSlot_ == slot) {
-                    // Second click on the same slot: single-parent breed.
-                    session_.choose(slot);
-                    crossFirstSlot_ = -1;
-                } else {
-                    // Second click on a different slot: cross-breed.
-                    session_.choosePair(crossFirstSlot_, slot);
-                    crossFirstSlot_ = -1;
-                }
-            } else {
-                session_.choose(slot);
-            }
+        if (id >= kVote0 && id < kVote0 + 3 * genie::kSlots) {
+            session_.rate((id - kVote0) / 3, 1 - (id - kVote0) % 3);
+        } else if (id >= kSelect0 && id < kSelect0 + genie::kSlots) {
+            session_.select(id - kSelect0);
+            sendSound();
         } else if (id >= kPreview0 && id < kPreview0 + genie::kSlots) {
             preview(id - kPreview0);
         } else {
             switch (id) {
-            case kMore: session_.more(); crossFirstSlot_ = -1; break;
-            case kPrev: session_.prev(); crossFirstSlot_ = -1; break;
-            case kShuffle: session_.shuffle(); crossFirstSlot_ = -1; break;
-            case kRegenerate: session_.regenerate(); break;
-            case kBack: session_.back(); crossFirstSlot_ = -1; break;
+            case kMore: session_.page(1); break;
+            case kPrev: session_.page(-1); break;
+            case kBreed:
+                if (!session_.breed(value(genie::kParamDistance)))
+                    message_ = "Keep at least two candidates rated + or 0.";
+                break;
+            case kBack:
+                session_.back();
+                cancel_.store(true);
+                break;
             case kSave: browse(true); break;
             case kLoad: browse(false); break;
-            case kMutate: {
-                if (session_.hasParent()) {
-                    std::vector<genie::ModelRef> catalog;
-                    for (const genie::LibraryEntry& e : library_.entries())
-                        catalog.push_back(e.ref);
-                    genie::Rng rng(nextMutateSeed_++);
-                    genie::Genome mutated = genie::mutate(session_.live(),
-                                                          value(genie::kParamDistance),
-                                                          rng, catalog);
-                    session_.load(mutated);
-                }
-                break;
-            }
             default: break;
             }
         }
@@ -226,9 +186,8 @@ protected:
             for (auto& r : breedDone_) {
                 for (const auto& [gid, d] : r.descriptors)
                     descriptors_[gid] = d;
-                if (!r.error.empty())
+                if (session_.applyBreed(r.id, r.variants) && !r.error.empty())
                     message_ = "Cannot breed: " + r.error;
-                session_.applyBreed(r.id, r.variants);
             }
             for (auto& [gid, d] : described_)
                 descriptors_[gid] = d;
@@ -261,11 +220,12 @@ protected:
             genie::Genome g = session_.live();
             g.name = std::filesystem::path(path).stem().string();
             g.performance = currentPerformance();
-            message_ = genie::saveGenomeFile(path, g, &error) ? "Saved " + path : "Cannot save: " + error;
+            message_ = genie::saveGenomeFile(path, g, &error) ? "Saved " + std::filesystem::path(path).filename().string() : "Cannot save: " + error;
         } else {
             genie::Genome g;
             if (genie::loadGenomeFile(path, g, &error)) {
                 session_.load(g);
+                sendSound();
                 float v[genie::kParamCount];
                 for (std::uint32_t i = 0; i < genie::kParamCount; ++i)
                     v[i] = value(i);
@@ -285,14 +245,15 @@ protected:
     {
         const float width = static_cast<float>(getWidth());
         beginFrame();
+        cardButtons_.clear();
         drawHeader("Genie", "DDSP instrument breeder",
-                   "Pick a neural instrument, then breed it: each round offers four variants of the sound you choose.");
+                   "Preview and rate candidates, then breed the next generation. Select any sound to play it live.");
         const float x = 24.0f, w = width - 48.0f;
-        constexpr float kMutateW = 192.0f;
-        const float breedW = w - 312.0f - 12.0f - kMutateW;
+        constexpr float kLiveW = 252.0f;
+        const float breedW = w - 312.0f - 12.0f - kLiveW;
         drawTargetPanel({x, 108.0f, 300.0f, 116.0f});
         drawBreedPanel({x + 312.0f, 108.0f, breedW, 116.0f});
-        drawMutatePanel({x + 312.0f + breedW + 12.0f, 108.0f, kMutateW, 116.0f});
+        drawLivePanel({x + 312.0f + breedW + 12.0f, 108.0f, kLiveW, 116.0f});
         const float gap = 12.0f;
         const float cw = (w - gap * (genie::kSlots - 1)) / genie::kSlots;
         for (int i = 0; i < genie::kSlots; ++i)
@@ -318,16 +279,14 @@ private:
         return genie::performanceFromParams(v);
     }
 
-    // Sends the live sound when it changed, and saves the session.
+    void sendSound()
+    {
+        const auto sound = genie::genomeToJson(session_.live());
+        setState(genie::kStateSound, sound.c_str());
+    }
+
     void sync()
     {
-        if (session_.hasParent()) {
-            const std::string sound = genie::genomeToJson(session_.live());
-            if (sound != lastSoundJson_) {
-                lastSoundJson_ = sound;
-                setState(genie::kStateSound, sound.c_str());
-            }
-        }
         const std::string s = session_.toJson();
         if (s != lastSessionJson_) {
             lastSessionJson_ = s;
@@ -371,10 +330,10 @@ private:
     void submitJobs()
     {
         std::lock_guard<std::mutex> lock(mutex_);
-        if (auto req = session_.pendingBreed(); req && req->id != submittedBreed_) {
+        if (const auto& req = session_.pendingBreed(); req && req->id != submittedBreed_) {
             submittedBreed_ = req->id;
             breedJob_ = *req;
-            breedDistance_ = value(genie::kParamDistance);
+            progress_.store(0);
             cancel_.store(true);   // stops a breed that is still running; the worker resets it
         }
         for (int i = 0; i < genie::kSlots; ++i) {
@@ -395,7 +354,6 @@ private:
         for (;;) {
             std::optional<genie::BreedRequest> breed;
             std::optional<genie::Genome> describe;
-            float distance = 0.5f;
             {
                 std::unique_lock<std::mutex> lock(mutex_);
                 cv_.wait(lock, [this] { return quit_ || breedJob_ || !describeJobs_.empty(); });
@@ -404,38 +362,37 @@ private:
                 if (breedJob_) {
                     breed = std::move(breedJob_);
                     breedJob_.reset();
-                    distance = breedDistance_;
                     cancel_.store(false);
                     progress_.store(0);
-                    breeding_.store(true);
                 } else {
                     describe = describeJobs_.front();
                     describeJobs_.pop_front();
                 }
             }
             if (breed) {
-                genie::BreedOptions o;
-                o.distance = distance;
-                o.seed = breed->seed;
-                o.candidates = kCandidates;
-                o.cancel = &cancel_;
-                o.progress = &progress_;
-                // crossParent must outlive the breed() call; store it here on the stack.
-                std::optional<genie::Genome> crossParentCopy = breed->crossParent;
-                o.secondParent = crossParentCopy ? &(*crossParentCopy) : nullptr;
-                const genie::BreedResult r = genie::breed(breed->parent, library_, o);
-                breeding_.store(false);
-                if (!r.ok && r.error == "cancelled")
-                    continue;
                 BreedOutcome out;
                 out.id = breed->id;
-                out.error = r.error;
-                if (r.ok) {
-                    out.variants = r.variants();
-                    out.descriptors.push_back({genie::genomeId(breed->parent), r.parent});
-                    for (std::size_t i : r.chosen)
-                        out.descriptors.push_back({genie::genomeId(r.candidates[i].genome), r.candidates[i].descriptor});
+                genie::Rng rng(breed->seed);
+                for (int attempt = 0; attempt < 2 * genie::kPopulation && !cancel_.load(); ++attempt) {
+                    auto child = breed->child(rng);
+                    genie::ResolvedSound sound;
+                    if (!genie::resolve(child, library_, sound, &out.error))
+                        continue;
+                    auto d = genie::describe(genie::renderProbe(sound, 32000.0));
+                    if (!d.finite || d.peak > 1.0 || d.levelDb < -60.0)
+                        continue;
+                    out.descriptors.emplace_back(genie::genomeId(child), d);
+                    out.variants.push_back(std::move(child));
+                    progress_.store(static_cast<int>(out.variants.size()));
+                    if (out.variants.size() == genie::kPopulation)
+                        break;
                 }
+                if (cancel_.load())
+                    continue;
+                if (out.variants.size() >= 2)
+                    out.error.clear();
+                else if (out.error.empty())
+                    out.error = "Too few sounds passed screening. Try different ratings.";
                 std::lock_guard<std::mutex> lock(mutex_);
                 breedDone_.push_back(std::move(out));
             } else if (describe) {
@@ -479,133 +436,88 @@ private:
 
     void drawBreedPanel(const Rect b)
     {
-        const bool starters = session_.view() == genie::Session::View::Starters;
-        const bool effectMode = value(genie::kParamTarget) >= 0.5f;
-        drawPanel(b, "BREED", kBreedAccent, starters ? "choose a starting instrument" : "choose a variant to breed from it");
-        const float x = b.x + 14.0f, y = b.y + 42.0f;
+        const auto first = session_.size() ? session_.offset() + 1 : 0;
+        const auto last = std::min(session_.size(), session_.offset() + genie::kSlots);
+        const auto range = "Generation " + std::to_string(session_.generation()) + "    /    "
+                         + std::to_string(first) + " - " + std::to_string(last)
+                         + " of " + std::to_string(session_.size());
+        drawPanel(b, "POPULATION", kBreedAccent, range.c_str());
+        const float x = b.x + 14, y = b.y + 44;
         const float d = value(genie::kParamDistance);
-        const char* feel = d < 0.25f ? "subtle" : d < 0.6f ? "moderate" : d < 0.85f ? "bold" : "wild";
-        drawSlider(genie::kParamDistance, "Distance", fmt("%.2f  ", d).append(feel).c_str(), {x, y, 160.0f, 34.0f}, kBreedAccent);
+        drawSlider(genie::kParamDistance, "Distance", fmt("%.0f %%", d * 100).c_str(),
+                   {x, y, 142, 34}, kBreedAccent);
+        drawButton(kPrev, "< Prev", {x + 160, y, 72, 28}, kSlotAccent);
+        drawButton(kMore, "Next >", {x + 238, y, 72, 28}, kSlotAccent);
+        if (session_.canGoBack())
+            drawButton(kBack, session_.busy() ? "Cancel" : "Back", {x + 326, y, 76, 28}, kBreedAccent);
+        if (!session_.busy())
+            drawButton(kBreed, "Breed next", {x + 410, y, 138, 28}, kBreedAccent, true);
 
-        float bx = x + 180.0f;
-        const float by = y + 2.0f, bh = 28.0f;
-        if (starters) {
-            drawButton(kPrev, "< Prev", {bx, by, 68.0f, bh}, kBreedAccent);
-            bx += 76.0f;
-            drawButton(kMore, "More >", {bx, by, 68.0f, bh}, kBreedAccent);
-            bx += 76.0f;
-            drawButton(kShuffle, "Shuffle", {bx, by, 76.0f, bh}, kBreedAccent);
-        } else {
-            drawButton(kRegenerate, "Regenerate", {bx, by, 104.0f, bh}, kBreedAccent);
-            bx += 112.0f;
-            drawButton(kBack, session_.historyDepth() > 0 ? "Back" : "Starters", {bx, by, 86.0f, bh}, kBreedAccent, false);
-        }
-        const float right = b.x + b.w - 14.0f;
-        drawButton(kLoad, "Load", {right - 72.0f, by, 72.0f, bh}, kBreedAccent, false);
-        drawButton(kSave, "Save", {right - 152.0f, by, 72.0f, bh}, kBreedAccent, false);
-
-        std::string status;
+        std::string status = "+ Favour   0 Neutral   - Exclude   /   Distance = mutation size";
+        if (!session_.size())
+            status = "No models found. Install Genie's models with the plugin.";
         if (!message_.empty())
             status = message_;
-        else if (session_.pendingBreed())
-            status = fmt("Breeding: %.0f of ", progress_.load()) + std::to_string(kCandidates) + " candidates rendered and screened...";
-        else if (starters) {
-            if (crossFirstSlot_ >= 0 && session_.slot(crossFirstSlot_)) {
-                const std::string first = session_.slot(crossFirstSlot_)->name;
-                status = first + " selected. Click it again to breed from it alone, or click another to cross-breed.";
-            } else {
-                if (library_.entries().empty()) {
-                    status = "No models found: install Genie's models with the plugin.";
-                } else {
-                    const std::size_t total = session_.catalogSize();
-                    const std::size_t first = session_.starterOffset() + 1;
-                    const std::size_t last = std::min(session_.starterOffset() + genie::kSlots, total);
-                    status = std::to_string(first) + "–" + std::to_string(last) + " of "
-                           + std::to_string(total) + " models.  Click to select; click again or click two to cross-breed.";
-                }
-            }
-        }
-        else if (effectMode)
-            status = "Effect mode: audio in is re-synthesised as " + session_.live().name + ". Adjust Dry/Wet in the Target panel.";
-        else
-            status = "Live sound: " + session_.live().name + ". Regenerate for four others; Back undoes a choice.";
-        label(x, b.y + b.h - 26.0f, status.c_str(), message_.empty(), 12.0f);
-        if (value(genie::kParamSoundStatus) > 1.5f)
-            label(right, b.y + b.h - 26.0f, "the live sound could not be loaded", false, 11.0f, ALIGN_RIGHT | ALIGN_TOP);
+        if (session_.busy())
+            status = "Breeding and screening     " + std::to_string(progress_.load()) + " / "
+                   + std::to_string(genie::kPopulation) + " accepted";
+        label(x, b.y + 88, status.c_str(), false, 12);
     }
 
-    void drawMutatePanel(const Rect b)
+    void drawLivePanel(const Rect b)
     {
-        drawPanel(b, "MUTATE", kMutateAccent, "one-step variation");
-        const float x = b.x + 14.0f, w = b.w - 28.0f;
-        const bool canMutate = session_.hasParent();
-        if (canMutate) {
-            const std::string name = session_.live().name;
-            label(x, b.y + 50.0f, ("From: " + name).c_str(), true, 11.0f);
-            label(x, b.y + 63.0f, "Uses the Distance setting.", true, 11.0f);
-        } else {
-            label(x, b.y + 56.0f, "Choose a sound to", false, 11.0f);
-            label(x, b.y + 69.0f, "enable mutation.", false, 11.0f);
-        }
-        if (canMutate)
-            drawButton(kMutate, "Mutate", {x, b.y + 80.0f, w, 28.0f}, kMutateAccent);
+        drawPanel(b, "LIVE SOUND", kParentAccent);
+        const float x = b.x + 14;
+        const auto name = session_.live().name;
+        const auto title = name.size() > 25 ? name.substr(0, 22) + "..." : name;
+        label(x, b.y + 43, value(genie::kParamSoundStatus) > 1.5f ? "Sound unavailable" : title.c_str(), false, 15);
+        if (!session_.live().base.empty())
+            drawButton(kSave, "Save preset", {x, b.y + 74, 108, 28}, kParentAccent);
+        drawButton(kLoad, "Load preset", {x + 116, b.y + 74, 108, 28}, kParentAccent);
+    }
+
+    void cardButton(int id, const char* name, Rect bounds, kit::Accent accent, bool filled)
+    {
+        cardButtons_.emplace_back(id, bounds);
+        drawButton(id, name, bounds, accent, filled);
     }
 
     void drawSlot(int i, const Rect b)
     {
         const auto& t = theme();
-        const bool starters = session_.view() == genie::Session::View::Starters;
-        const bool parent = !starters && i == 0;
-        const bool crossFirst = starters && i == crossFirstSlot_;
         const genie::Genome* g = session_.slot(i);
-        const std::string title = starters ? "STARTER " + std::to_string(i + 1) : parent ? "PARENT (LIVE)" : "VARIANT " + std::to_string(i);
-        const kit::Accent accent = (parent || crossFirst) ? kParentAccent : kSlotAccent;
-        drawPanel(b, title.c_str(), accent);
-        const float x = b.x + 12.0f, w = b.w - 24.0f;
-        if (!g) {
-            const char* why = session_.pendingBreed() ? "breeding..." : "no variant passed screening";
-            label(b.x + b.w * 0.5f, b.y + b.h * 0.5f, why, true, 12.0f, ALIGN_CENTER | ALIGN_MIDDLE);
+        if (!g)
             return;
-        }
+        const bool selected = genie::genomeId(*g) == genie::genomeId(session_.live());
+        const auto title = "CANDIDATE " + std::to_string(session_.offset() + i + 1);
+        const kit::Accent accent = selected ? kParentAccent : kSlotAccent;
+        drawPanel(b, title.c_str(), accent, selected ? "LIVE" : nullptr);
+        const float x = b.x + 12.0f, w = b.w - 24.0f;
         fc(t.textPrimary);
         fontSize(15.0f);
         textAlign(ALIGN_LEFT | ALIGN_TOP);
         text(x, b.y + 42.0f, g->name.c_str(), nullptr);
-        std::string lineage = starters ? character(g->base.model) : modelName(g->base.model);
+        std::string lineage = g->blend.empty() ? character(g->base.model) : modelName(g->base.model);
         if (!g->blend.empty())
             lineage += fmt(" + %.0f%% ", g->blendAmount * 100.0) + modelName(g->blend.model);
         label(x, b.y + 62.0f, lineage.c_str(), true, 11.0f);
-        if (!starters && !parent) {
-            // As many changed genes as fit the card, most-moved first.
-            const auto moved = changes(*session_.slot(0), *g);
-            std::string detail;
-            fontSize(10.0f);
-            for (const std::string& m : moved) {
-                const std::string next = (detail.empty() ? "changed: " : detail + ", ") + m;
-                Rectangle<float> bounds;
-                textBounds(0.0f, 0.0f, next.c_str(), nullptr, bounds);
-                if (bounds.getWidth() > w)
-                    break;
-                detail = next;
-            }
-            if (!detail.empty())
-                label(x, b.y + 76.0f, detail.c_str(), true, 10.0f);
+        drawFingerprint(*g, {x, b.y + 82, w, 130}, accent);
+        static constexpr const char* votes[] = {"+", "0", "-"};
+        const kit::Accent colors[] = {kPlayAccent, kSlotAccent, kParentAccent};
+        const float voteWidth = (w - 12) / 3;
+        for (int j = 0; j < 3; ++j) {
+            const Rect box{x + j * (voteWidth + 6), b.y + 222, voteWidth, 28};
+            if (!session_.busy())
+                cardButton(kVote0 + 3 * i + j, votes[j], box, colors[j], session_.vote(i) == 1 - j);
+            else if (session_.vote(i) == 1 - j)
+                label(box.x + voteWidth / 2, box.y + 14, votes[j], false, 14, ALIGN_CENTER | ALIGN_MIDDLE);
         }
-
-        const Rect plot {x, b.y + 94.0f, w, 150.0f};
-        drawFingerprint(*g, plot, accent);
 
         const float by = b.y + b.h - 40.0f;
         const float bw = (w - 8.0f) * 0.5f;
         const bool playing = shownPlaying_ && previewSlot_ == i && previewGenomeId_ == genie::genomeId(*g);
-        drawButton(kPreview0 + i, playing ? "Playing" : "Preview", {x, by, bw, 28.0f}, kPlayAccent, playing);
-        if (!parent) {
-            const char* chooseLabel = crossFirst ? "Choose" : (crossFirstSlot_ >= 0 && starters ? "Cross with" : "Choose");
-            drawButton(kChoose0 + i, chooseLabel, {x + bw + 8.0f, by, bw, 28.0f}, accent);
-        } else {
-            label(x + bw + 8.0f + bw * 0.5f, by + 14.0f, session_.hasCrossParent() ? "cross-breeding" : "breeding from this",
-                  true, 11.0f, ALIGN_CENTER | ALIGN_MIDDLE);
-        }
+        cardButton(kPreview0 + i, playing ? "Playing" : "Preview", {x, by, bw, 28.0f}, kPlayAccent, playing);
+        cardButton(kSelect0 + i, selected ? "Selected" : "Select", {x + bw + 8, by, bw, 28}, accent, selected);
     }
 
     // Eight log bands (100 Hz - 12 kHz) of the probe render, plus brightness, noise and attack.
@@ -692,12 +604,11 @@ private:
     genie::ModelLibrary library_;
     std::map<std::string, std::string> displayNames_;
     genie::Session session_;
-    std::string lastSessionJson_, lastSoundJson_, message_;
+    std::vector<std::pair<int, Rect>> cardButtons_;
+    std::string lastSessionJson_, message_;
     std::map<std::string, genie::Descriptor> descriptors_;
     std::map<std::string, bool> queued_;
     int previewNonce_ = 0, previewSlot_ = -1;
-    int crossFirstSlot_ = -1;   // starters view: index of the first-chosen slot for a cross
-    std::uint64_t nextMutateSeed_ = 1;
     std::string previewGenomeId_;
     bool savingPreset_ = false;
     std::string presetDir_, defaultName_;
@@ -709,14 +620,12 @@ private:
     std::condition_variable cv_;
     bool quit_ = false;
     std::optional<genie::BreedRequest> breedJob_;
-    float breedDistance_ = 0.5f;
     std::uint64_t submittedBreed_ = 0;
     std::deque<genie::Genome> describeJobs_;
     std::vector<BreedOutcome> breedDone_;
     std::vector<std::pair<std::string, genie::Descriptor>> described_;
     std::atomic<bool> cancel_ {false};
     std::atomic<int> progress_ {0};
-    std::atomic<bool> breeding_ {false};
 };
 
 UI* createUI() { return new GenieUI(); }

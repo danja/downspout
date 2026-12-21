@@ -1,16 +1,9 @@
 # Genie design notes
 
-Status: phases 0–4 done. The models are verified and committed. The portable core (DSP,
-decoder, polyphonic instrument engine, genome and `.genie` presets, variation layers L1–L4,
-effect stage, breeder) is tested and built from the root `CMakeLists.txt`
-(`DOWNSPOUT_BUILD_GENIE`). There is no DPF wrapper or UI yet.
-
 ## Purpose
 
-Genie is a breeder for sounds that have a neural network at their core. The user picks a target
-(**Instrument** or **Effect**), auditions five starting points, chooses one, and Genie generates
-four variants of it. Choosing again breeds from the new choice, and the loop repeats until the
-user saves the result as a preset.
+Genie evolves a population of neural instruments using listener ratings. The selected MIDI
+sound is independent of the population.
 
 The network and synthesis come from DDSP (`~/github/ddsp`, magenta/ddsp, Apache-2.0). The
 starting points are DDSP-VST's pretrained instrument models (see *Phase 0 findings*).
@@ -110,28 +103,26 @@ runtime (Conv2D, MaxPool, folded batch-norm). YIN becomes a fallback only if the
 
 ## User flow
 
-1. **Target.** Choose Instrument or Effect. Switching target starts a new population, so it is
-   confirmed in the panel.
-2. **Starters.** Five slots show starting genomes, one base model each. The default five are
-   Violin, Flute, Trumpet, Saxophone and Vowels (one bowed, one breathy, one brass, one reed and
-   one voice-like). **More** cycles the other six (Bassoon, Clarinet, Trombone, Tuba, Melodica,
-   Sitar) into the slots. Each slot has **Preview** and **Choose**.
-3. **Breed.** Choose moves the slot to the *parent* position and fills four *variant* slots.
-   Each slot keeps Preview and Choose. **Regenerate** gives four fresh variants of the same
-   parent; **Back** returns to the previous generation; a **Distance** knob sets how far the
-   variants stray.
-4. **Play and save.** The parent is the live sound: MIDI (Instrument) or audio input (Effect)
-   plays it. **Save** writes a `.genie` preset; **Load** restores one into the parent slot.
+1. **Preview** plays a short phrase. Browse five candidates at a time with **Prev** and **Next**.
+2. Rate any candidates across the population. **+** favours a parent, **0** gives it normal
+   odds, and **−** excludes it. Leave at least two eligible.
+3. **Breed next** crosses pairs from the whole population. **Distance** controls the strength
+   of occasional mutations. **Back** restores the previous generation and its votes.
+4. **Select** any candidate to play it via MIDI. The live sound survives browsing, voting,
+   breeding and Back. **Save preset** writes that sound and its performance settings to a
+   `.genie` file. **Load preset** recalls it independently of the population.
 
-**Preview.** Instrument mode renders a fixed probe phrase (a few notes across the model's
-range, at two dynamics). Effect mode renders a short clip of captured input, or a built-in clip
-until something has been captured. Renders run on a worker thread, are cached per genome, and
-play through the output. A preview never touches the live voices.
+The initial population contains all installed models in starter order. Each favourite has
+as many tickets as the population size, each neutral one has one. Draw two distinct members
+per child. Recombine the model pair and interpolate the scalar genes. Each child has a 15%
+chance of additional mutation. Screen up to 40 attempts for 20 children, rejecting non-finite,
+clipping and silent probes. With fewer than two survivors, retain the previous population.
+Votes reset to neutral on a successful round.
 
 ## Breeding from the command line
 
 `genie_breed` (`tools/genie_breed.cpp`, built with the plugin's core, not installed) does the
-panel's breeding without a host, so an agent or a script can pick a sound for a song part. It
+single-parent or two-parent breeding without a host, so an agent or a script can pick a sound for a song part. It
 writes `.genie` presets, each with a WAV of the probe phrase beside it (48 kHz, 32-bit float), and
 prints a JSON report.
 
@@ -142,7 +133,7 @@ genie_breed breed DIR/flute.genie --out DIR --seed 5 --distance 0.6 [--with OTHE
 genie_breed render PRESET.genie --out FILE.wav       # the probe phrase of any preset
 ```
 
-`breed` calls `breed()` exactly as the panel does (32 candidates, four picks, the panel's probe
+`breed` calls `breed()` directly (32 candidates, four picks, the panel's probe
 rate for screening; `--candidates` and `--pick` change the counts) and names the files
 `<parent>-s<seed>-<n>`. The report gives, for each variant, its distance from the parent, its
 timbre descriptor (level, centroid, flatness, bands, attack, tail, width), its blend and the genes
@@ -184,7 +175,7 @@ mutation step and enables the deeper layers progressively.
 | L4 weights | Seeded low-rank perturbation `W += σ·‖W‖_F·u·vᵀ/√(mn)` on the output stack and final Dense first; the GRU only at high Distance | Stored as `(layer, seed, rank, σ)`, so presets stay tiny and regenerate exactly. Gives genuinely new timbres, with the highest risk of noise or silence (hence screening). |
 | L5 latent (future) | Train a multi-instrument DDSP autoencoder with a 16-d `z` (`gin/models/ae.gin`) on NSynth; variants sample a neighbourhood of `z`, crossover slerps | The most principled generative route, but it needs training. Not on the critical path. |
 
-**Selecting four** (`genie_breeder.hpp`). For each request, generate 32 candidates from the
+**Selecting four (CLI)** (`genie_breeder.hpp`). For each request, generate 32 candidates from the
 parent and render a 2.4-second probe phrase for each off the audio thread: four notes, MIDI 55–72
 at velocities 50–120, then a tail, at 32 kHz. Then:
 - **Descriptor:** level, spectral centroid, spectral flatness in dB (bins floored 60 dB below
@@ -266,18 +257,16 @@ a newer `version` refuses to load.
 **Plugin state** (as built, phase 5). `WANT_STATE` + `WANT_FULL_STATE`, three keys:
 - `sound`: the live genome as preset JSON. The DSP builds a rig from it; empty means the first
   installed starter (status output `Default`).
-- `session`: `genie::Session::toJson()` (view, starter window, parent, variants, Back history up
-  to 32 generations, seeds). Saved with the project, so a reopened project or editor resumes
-  mid-breeding; a breed that was running is re-requested with the same seed. Not UI-only, because
-  a UI-only key is not saved while the editor is closed.
+- `session`: version 2 stores the population, votes, page, generation, up to 32 previous
+  rounds and the next seed. A pending round resumes with the same seed and Distance.
+  Version 1 parents and variants join the installed starters with neutral votes. The
+  separate `sound` key supplies the selection regardless of state delivery order.
 - `preview`: `"<nonce>\n<genome json>"`, `kStateIsOnlyForDSP`, never saved (`getState` returns "").
   The nonce makes a repeated preview of the same slot a new value.
 
-The buttons (Preview, Choose, More, Regenerate, Back, Save, Load) are UI actions, not parameters:
-they change the UI-owned session and then send `sound`/`session`/`preview` state, so DPF's
-trigger-write problem does not arise. Performance controls (output, ADSR, loudness, velocity,
-tune, bend, glide, voices) and Distance are automatable parameters; Target is a parameter held at
-Instrument until phase 6. Outputs: sound status, preview playing, active voices, peak dBFS.
+Only Select and Load publish a live sound. Preview sends a separate probe request.
+Performance controls (output, ADSR, loudness, velocity,
+tune, bend, glide, voices) and Distance are automatable parameters; Target switches between Instrument and Effect. Outputs: sound status, preview playing, active voices, peak dBFS.
 Performance parameters are the truth while playing; they are copied into `genome.performance` on
 Save and committed back on Load.
 
@@ -294,7 +283,7 @@ models directory, so new instruments can be added without a rebuild.
   `preview`, and publishes each with `std::atomic_store` of a `shared_ptr`. Superseded objects are
   parked in a graveyard until the audio thread releases them (the NAM pattern). Building a rig
   loads models (cached), so a sound change costs tens of ms on the host's main thread.
-- UI worker thread: breeding (32 candidates, ≈ 4 s, cancellable; progress shown) and descriptor
+- UI worker thread: breeding (up to 20 accepted children, cancellable; progress shown) and descriptor
   renders for the slot fingerprints. Results are handed back under a mutex and applied in
   `uiIdle()`; `Session::applyBreed` rejects results for a superseded request. The UI keeps its own
   `ModelLibrary`, so breeding never touches the DSP's objects.

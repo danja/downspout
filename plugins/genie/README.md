@@ -8,29 +8,27 @@ bands, which a harmonic oscillator bank and a filtered-noise source turn into so
 
 ## Using it
 
-1. **Choose a starter.** Five slots show five instruments, each with a spectrum fingerprint.
-   **Preview** plays a short phrase; **More** shows the next five. **Choose** makes one the live
-   sound, the one MIDI plays.
-2. **Breed.** Genie renders 32 candidate variants of the live sound, throws out broken ones
-   (non-finite, clipping, silent, or too close to the parent) and offers the four that differ most
-   from the parent and from each other. **Distance** sets how far they may stray, from subtle to wild.
-3. **Repeat.** Preview the variants, **Choose** one to breed from it, **Regenerate** for four more,
-   **Back** to undo a choice.
-4. **Save / Load** a `.genie` preset (JSON) at any point; presets default to
-   `~/.config/downspout/genie/presets/`.
+1. **Preview** plays a short phrase. Browse five candidates at a time with **Prev** and **Next**.
+2. Rate any candidates across the population. **+** favours a parent, **0** gives it normal
+   odds, and **−** excludes it. Leave at least two eligible.
+3. **Breed next** crosses pairs from the whole population. **Distance** controls the strength
+   of occasional mutations. **Back** restores the previous generation and its votes.
+4. **Select** any candidate to play it via MIDI. The live sound survives browsing, voting,
+   breeding and Back. **Save preset** writes that sound and its performance settings to a
+   `.genie` file. **Load preset** recalls it independently of the population.
+   The default directory is `~/.config/downspout/genie/presets/`.
 
 A variant can differ in its synthesis adapter (spectral tilt, odd/even balance, formant warp,
 inharmonicity, harmonic limit, air, noise level and tilt), its network conditioning (pitch shift,
 vibrato, loudness offset and curve), a blend with a second model, seeded low-rank perturbations of
-the network weights, and an effect stage (tone, chorus, reverb). Each card names the genes that
-moved most from the parent.
+the network weights, and an effect stage (tone, chorus, reverb).
 
-The breeding session (parent, variants, Back history) is saved with the project.
+The project stores the population, votes, page, history and live sound.
 
 ## Ports and controls
 
 - MIDI in: notes with velocity, pitch bend (**Bend range**), sustain pedal (CC 64), CC 120/123.
-- Stereo out. No audio input yet: **Target** = Effect is reserved for a later phase.
+- Stereo out. Set **Target** to Instrument for live MIDI or Effect for audio input.
 - Performance: Output, Attack, Decay, Sustain, Release (envelope into the network's loudness
   input), Loudness, Velocity, Tune, Bend range, Glide, Voices (1 = mono legato, up to 8).
 - Breeding: Distance, Target.
@@ -52,6 +50,4 @@ in `~/.vst3/genie-data/models` appear as more starters.
 
 ## Status
 
-Instrument mode is built: core (70 tests, ASan/UBSan clean), DPF wrapper, UI with a breeding
-worker thread. Not yet validated in a host. Effect mode (audio in, pitch tracking) is phase 6.
 Design and decisions: [docs/design.md](docs/design.md).

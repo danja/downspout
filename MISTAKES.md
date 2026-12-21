@@ -1,5 +1,11 @@
 # Mistakes log
 
+## Genie card actions
+
+The last candidates ignored clicks because MagnetoUI registers only 16 actions per frame.
+Genie now tracks its own card rectangles. Exercise the last card with XTEST and check
+the live sound and preview indicators whenever a panel adds many buttons.
+
 New, unresolved entries only. Resolved lessons are promoted to `AGENTS.md` and removed from here.
 
 Format: what happened, root cause, prevention.
