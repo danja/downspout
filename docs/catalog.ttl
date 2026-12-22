@@ -15204,6 +15204,354 @@ oppose=0.000000
     rdfs:comment "Transport-aware probabilistic stereo gate that creates evolving switching and rhythmic dropouts. Inputs 1-2: main stereo. Inputs 3-4: dedicated Sidechain aux bus for Oppose, exposed to VST3/CLAP hosts with kAudioPortIsSidechain rather than as a second main input bus." ;
     foaf:homepage <https://danja.github.io/downspout/plugins/p_mix/> .
 
+dsp:paddy a trn:PluginProfile ;
+    rdfs:label "Paddy" ;
+    pu:supportedPlatform pu:Linux,
+        pu:MacOS,
+        pu:Windows ;
+    trn:accepts trn:Midi ;
+    trn:audioInputs 0 ;
+    trn:audioOutputs 2 ;
+    trn:bundleName "paddy.vst3" ;
+    trn:fillsPart trn:LeadPart,
+        trn:MelodyPart ;
+    trn:midiInputs 1 ;
+    trn:midiOutputs 0 ;
+    trn:parameter [ rdfs:label "Rise" ;
+            lv2:index 0 ;
+            lv2:maximum 32 ;
+            lv2:minimum 0 ;
+            trn:default 3 ;
+            trn:paramId 2082 ;
+            trn:symbol "rise" ;
+            trn:unit "s" ;
+            rdfs:comment "Rise (s)" ],
+        [ rdfs:label "Ring" ;
+            lv2:index 1 ;
+            lv2:maximum 90 ;
+            lv2:minimum 5e-02 ;
+            lv2:portProperty pprops:logarithmic ;
+            trn:default 9 ;
+            trn:paramId 2083 ;
+            trn:symbol "ring" ;
+            trn:unit "s" ;
+            rdfs:comment "Ring (s)" ],
+        [ rdfs:label "Damping" ;
+            lv2:index 10 ;
+            lv2:maximum 18000 ;
+            lv2:minimum 200 ;
+            lv2:portProperty pprops:logarithmic ;
+            trn:default 4000 ;
+            trn:paramId 2092 ;
+            trn:symbol "damping" ;
+            trn:unit "Hz" ;
+            rdfs:comment "Damping (Hz)" ],
+        [ rdfs:label "Release" ;
+            lv2:index 11 ;
+            lv2:maximum 30 ;
+            lv2:minimum 1e-02 ;
+            lv2:portProperty pprops:logarithmic ;
+            trn:default 1.5e+00 ;
+            trn:paramId 2093 ;
+            trn:symbol "release" ;
+            trn:unit "s" ;
+            rdfs:comment "Release (s)" ],
+        [ rdfs:label "Output" ;
+            lv2:index 12 ;
+            lv2:maximum 12 ;
+            lv2:minimum -60 ;
+            trn:default -12 ;
+            trn:paramId 2094 ;
+            trn:symbol "output" ;
+            trn:unit "dB" ;
+            rdfs:comment "Output (dB)" ],
+        [ rdfs:label "Transpose" ;
+            lv2:index 13 ;
+            lv2:maximum 48 ;
+            lv2:minimum -48 ;
+            lv2:portProperty lv2:integer ;
+            trn:default 0 ;
+            trn:paramId 2095 ;
+            trn:symbol "transpose" ;
+            trn:unit "st" ;
+            rdfs:comment "Transpose (st)" ],
+        [ rdfs:label "Velocity" ;
+            lv2:index 14 ;
+            lv2:maximum 100 ;
+            lv2:minimum 0 ;
+            trn:default 100 ;
+            trn:paramId 2096 ;
+            trn:symbol "velocity" ;
+            trn:unit "%" ;
+            rdfs:comment "Velocity (%)" ],
+        [ rdfs:label "Gate" ;
+            lv2:index 15 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:default 0 ;
+            trn:paramId 2097 ;
+            trn:symbol "gate" ;
+            rdfs:comment "Gate" ],
+        [ rdfs:label "Hum level" ;
+            lv2:index 16 ;
+            lv2:maximum 400 ;
+            lv2:minimum 0 ;
+            trn:default 60 ;
+            trn:paramId 2098 ;
+            trn:symbol "hum_level" ;
+            trn:unit "%" ;
+            rdfs:comment "Hum level (%)" ],
+        [ rdfs:label "Hum tune" ;
+            lv2:index 17 ;
+            lv2:maximum 2400 ;
+            lv2:minimum -2400 ;
+            trn:default 0 ;
+            trn:paramId 2099 ;
+            trn:symbol "hum_tune" ;
+            trn:unit "ct" ;
+            rdfs:comment "Hum tune (ct)" ],
+        [ rdfs:label "Hum decay" ;
+            lv2:index 18 ;
+            lv2:maximum 800 ;
+            lv2:minimum 1 ;
+            lv2:portProperty pprops:logarithmic ;
+            trn:default 100 ;
+            trn:paramId 2100 ;
+            trn:symbol "hum_decay" ;
+            trn:unit "%" ;
+            rdfs:comment "Hum decay (%)" ],
+        [ rdfs:label "Prime level" ;
+            lv2:index 19 ;
+            lv2:maximum 400 ;
+            lv2:minimum 0 ;
+            trn:default 100 ;
+            trn:paramId 2101 ;
+            trn:symbol "prime_level" ;
+            trn:unit "%" ;
+            rdfs:comment "Prime level (%)" ],
+        [ rdfs:label "Focus" ;
+            lv2:index 2 ;
+            lv2:maximum 100 ;
+            lv2:minimum 0 ;
+            trn:default 65 ;
+            trn:paramId 2084 ;
+            trn:symbol "focus" ;
+            trn:unit "%" ;
+            rdfs:comment "Focus (%)" ],
+        [ rdfs:label "Prime tune" ;
+            lv2:index 20 ;
+            lv2:maximum 2400 ;
+            lv2:minimum -2400 ;
+            trn:default 0 ;
+            trn:paramId 2102 ;
+            trn:symbol "prime_tune" ;
+            trn:unit "ct" ;
+            rdfs:comment "Prime tune (ct)" ],
+        [ rdfs:label "Prime decay" ;
+            lv2:index 21 ;
+            lv2:maximum 800 ;
+            lv2:minimum 1 ;
+            lv2:portProperty pprops:logarithmic ;
+            trn:default 100 ;
+            trn:paramId 2103 ;
+            trn:symbol "prime_decay" ;
+            trn:unit "%" ;
+            rdfs:comment "Prime decay (%)" ],
+        [ rdfs:label "Tierce level" ;
+            lv2:index 22 ;
+            lv2:maximum 400 ;
+            lv2:minimum 0 ;
+            trn:default 38 ;
+            trn:paramId 2104 ;
+            trn:symbol "tierce_level" ;
+            trn:unit "%" ;
+            rdfs:comment "Tierce level (%)" ],
+        [ rdfs:label "Tierce tune" ;
+            lv2:index 23 ;
+            lv2:maximum 2400 ;
+            lv2:minimum -2400 ;
+            trn:default 0 ;
+            trn:paramId 2105 ;
+            trn:symbol "tierce_tune" ;
+            trn:unit "ct" ;
+            rdfs:comment "Tierce tune (ct)" ],
+        [ rdfs:label "Tierce decay" ;
+            lv2:index 24 ;
+            lv2:maximum 800 ;
+            lv2:minimum 1 ;
+            lv2:portProperty pprops:logarithmic ;
+            trn:default 100 ;
+            trn:paramId 2106 ;
+            trn:symbol "tierce_decay" ;
+            trn:unit "%" ;
+            rdfs:comment "Tierce decay (%)" ],
+        [ rdfs:label "Quint level" ;
+            lv2:index 25 ;
+            lv2:maximum 400 ;
+            lv2:minimum 0 ;
+            trn:default 23 ;
+            trn:paramId 2107 ;
+            trn:symbol "quint_level" ;
+            trn:unit "%" ;
+            rdfs:comment "Quint level (%)" ],
+        [ rdfs:label "Quint tune" ;
+            lv2:index 26 ;
+            lv2:maximum 2400 ;
+            lv2:minimum -2400 ;
+            trn:default 0 ;
+            trn:paramId 2108 ;
+            trn:symbol "quint_tune" ;
+            trn:unit "ct" ;
+            rdfs:comment "Quint tune (ct)" ],
+        [ rdfs:label "Quint decay" ;
+            lv2:index 27 ;
+            lv2:maximum 800 ;
+            lv2:minimum 1 ;
+            lv2:portProperty pprops:logarithmic ;
+            trn:default 100 ;
+            trn:paramId 2109 ;
+            trn:symbol "quint_decay" ;
+            trn:unit "%" ;
+            rdfs:comment "Quint decay (%)" ],
+        [ rdfs:label "Nominal level" ;
+            lv2:index 28 ;
+            lv2:maximum 400 ;
+            lv2:minimum 0 ;
+            trn:default 32 ;
+            trn:paramId 2110 ;
+            trn:symbol "nominal_level" ;
+            trn:unit "%" ;
+            rdfs:comment "Nominal level (%)" ],
+        [ rdfs:label "Nominal tune" ;
+            lv2:index 29 ;
+            lv2:maximum 2400 ;
+            lv2:minimum -2400 ;
+            trn:default 0 ;
+            trn:paramId 2111 ;
+            trn:symbol "nominal_tune" ;
+            trn:unit "ct" ;
+            rdfs:comment "Nominal tune (ct)" ],
+        [ rdfs:label "Strike" ;
+            lv2:index 3 ;
+            lv2:maximum 300 ;
+            lv2:minimum 0 ;
+            trn:default 25 ;
+            trn:paramId 2085 ;
+            trn:symbol "strike" ;
+            trn:unit "%" ;
+            rdfs:comment "Strike (%)" ],
+        [ rdfs:label "Nominal decay" ;
+            lv2:index 30 ;
+            lv2:maximum 800 ;
+            lv2:minimum 1 ;
+            lv2:portProperty pprops:logarithmic ;
+            trn:default 100 ;
+            trn:paramId 2112 ;
+            trn:symbol "nominal_decay" ;
+            trn:unit "%" ;
+            rdfs:comment "Nominal decay (%)" ],
+        [ rdfs:label "Audition" ;
+            lv2:index 31 ;
+            lv2:maximum 65535 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:default 0 ;
+            trn:paramId 2113 ;
+            trn:symbol "audition" ;
+            rdfs:comment "Audition" ],
+        [ rdfs:label "Voices" ;
+            lv2:index 32 ;
+            lv2:maximum 16 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:paramId 2114 ;
+            trn:readonly true ;
+            trn:symbol "voices" ;
+            rdfs:comment "Output: Voices" ],
+        [ rdfs:label "Peak" ;
+            lv2:index 33 ;
+            lv2:maximum 0 ;
+            lv2:minimum -90 ;
+            trn:paramId 2115 ;
+            trn:readonly true ;
+            trn:symbol "peak" ;
+            trn:unit "dB" ;
+            rdfs:comment "Output: Peak (dB)" ],
+        [ rdfs:label "Position" ;
+            lv2:index 34 ;
+            lv2:maximum 100 ;
+            lv2:minimum 0 ;
+            trn:paramId 2116 ;
+            trn:readonly true ;
+            trn:symbol "position" ;
+            trn:unit "%" ;
+            rdfs:comment "Output: Position (%)" ],
+        [ rdfs:label "Hardness" ;
+            lv2:index 4 ;
+            lv2:maximum 100 ;
+            lv2:minimum 0 ;
+            trn:default 60 ;
+            trn:paramId 2086 ;
+            trn:symbol "hardness" ;
+            trn:unit "%" ;
+            rdfs:comment "Hardness (%)" ],
+        [ rdfs:label "Colour" ;
+            lv2:index 5 ;
+            lv2:maximum 24 ;
+            lv2:minimum -36 ;
+            trn:default -3 ;
+            trn:paramId 2087 ;
+            trn:symbol "colour" ;
+            trn:unit "dB/oct" ;
+            rdfs:comment "Colour (dB/oct)" ],
+        [ rdfs:label "Beating" ;
+            lv2:index 6 ;
+            lv2:maximum 1200 ;
+            lv2:minimum 0 ;
+            trn:default 100 ;
+            trn:paramId 2088 ;
+            trn:symbol "beating" ;
+            trn:unit "%" ;
+            rdfs:comment "Beating (%)" ],
+        [ rdfs:label "Width" ;
+            lv2:index 7 ;
+            lv2:maximum 100 ;
+            lv2:minimum 0 ;
+            trn:default 65 ;
+            trn:paramId 2089 ;
+            trn:symbol "width" ;
+            trn:unit "%" ;
+            rdfs:comment "Width (%)" ],
+        [ rdfs:label "Space" ;
+            lv2:index 8 ;
+            lv2:maximum 100 ;
+            lv2:minimum 0 ;
+            trn:default 18 ;
+            trn:paramId 2090 ;
+            trn:symbol "space" ;
+            trn:unit "%" ;
+            rdfs:comment "Space (%)" ],
+        [ rdfs:label "Room decay" ;
+            lv2:index 9 ;
+            lv2:maximum 60 ;
+            lv2:minimum 1e-01 ;
+            lv2:portProperty pprops:logarithmic ;
+            trn:default 4 ;
+            trn:paramId 2091 ;
+            trn:symbol "room_decay" ;
+            trn:unit "s" ;
+            rdfs:comment "Room decay (s)" ] ;
+    trn:produces trn:Audio ;
+    trn:reaperName "VST3i: Paddy (danja)" ;
+    trn:role trn:Instrument ;
+    trn:sidechainInputs 0 ;
+    trn:vendor "danja" ;
+    trn:version "0.1.0" ;
+    trn:vstClassId "2046504473616C637964645070536E44" ;
+    rdfs:comment "Polyphonic reverse and forward modal bells with stereo ambience." ;
+    foaf:homepage <https://danja.github.io/downspout/plugins/paddy/> .
+
 dsp:padseq a trn:PluginProfile ;
     rdfs:label "PadSeq" ;
     pu:supportedPlatform pu:Linux,

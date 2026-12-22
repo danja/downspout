@@ -1,5 +1,23 @@
 # Mistakes log
 
+## Paddy input and host tests
+
+The right-click reset used X11 button numbering. DGL remaps buttons, so use its
+named constant and check the value after a real click. Carla's VST3 parameter API
+also expects normalised inputs. Passing cents directly clamped the test to 1.
+
+## Paddy catalog
+
+An rg filename heading was copied into the Turtle profile. Strip search headings
+before reusing text and parse the result before the catalog build.
+
+## Paddy stereo pairs
+
+The first render put the higher prime on the left because the side sign was inverted.
+The mid/side conversion also lacked equal-power normalisation. A control test then
+compared Velocity at its default maximum against itself. Use the opposite endpoint.
+Verify each channel against the measured frequency and damping with the pair hard panned.
+
 ## Genie card actions
 
 The last candidates ignored clicks because MagnetoUI registers only 16 actions per frame.

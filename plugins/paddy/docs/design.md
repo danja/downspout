@@ -14,19 +14,28 @@ MIDI notes one Rise interval earlier.
 
 | Control | Range | Default | What to listen for |
 |---|---|---|---|
-| Rise | 0–16 s | 3 s | Time from note-on to impact. Zero plays the forward bell alone. |
-| Ring | 0.25–40 s | 9 s | Time for the longest hum mode to fall by 60 dB after impact. |
+| Rise | 0–32 s | 3 s | Time from note-on to impact. Zero plays the forward bell alone. |
+| Ring | 0.05–90 s | 9 s | Time for the longest hum mode to fall by 60 dB after impact. |
 | Focus | 0–100% | 65% | How tightly the modes converge in phase at impact. |
-| Strike | 0–100% | 25% | Level of the short clapper accent. Zero leaves the modal crest. |
-| Colour | −12 to +6 dB/oct | −3 | Spectral tilt above the prime. |
-| Beating | 0–250% | 100% | Separation within each pair. Zero merges the pair. |
+| Strike | 0–300% | 25% | Level of the short clapper accent. Zero leaves the modal crest. |
+| Colour | −36 to +24 dB/oct | −3 | Spectral tilt above the prime. |
+| Beating | 0–1200% | 100% | Separation within each pair. Zero merges the pair. |
 | Width | 0–100% | 65% | Opposing pan of the two members of each pair. |
-| Space | 0–60% | 18% | Wet mix of a shared diffuse stereo tail. |
+| Space | 0–100% | 18% | Wet mix of a shared diffuse stereo tail. |
 | Gate | One shot / Held | One shot | Held lets key release damp a swell or ringing note. |
-| Release | 20 ms–8 s | 1.5 s | Additional 60 dB fade in Held mode. |
-| Output | −48 to +6 dB | −12 dB | Final stereo gain. |
+| Release | 10 ms–30 s | 1.5 s | Additional 60 dB fade in Held mode. |
+| Output | −60 to +12 dB | −12 dB | Final stereo gain. |
+| Hardness | 0–100% | 60% | Opens the clapper low-pass filter with velocity. |
+| Transpose | −48 to +48 st | 0 | Whole instrument pitch in semitones. |
+| Velocity | 0–100% | 100% | Blends maximum strength into played velocity. |
+| Room decay | 0.1–60 s | 4 s | Low-frequency reverb decay time. |
+| Damping | 200–18000 Hz | 4000 Hz | Room feedback low-pass cutoff. |
+| Pair level | 0–400% | See below | Each pair has a separate gain. |
+| Pair tune | ±2400 ct | 0 | Offset from the measured ratio. |
+| Pair decay | 1–800% | 100% | Scales each mode's T60 on both sides. |
 
-Use exponential time controls with a separate zero detent for Rise. Latch the
+Rise is linear down to zero. Ring, Release, Room decay and pair decay use
+logarithmic sliders. Latch the
 gesture, timbre and gate settings at note-on. Smooth Width, Space and Output
 over 20 ms for continuous playing. Release is sampled when damping begins.
 
@@ -55,7 +64,7 @@ second reference. [Paper](../../../docs/reference/bells.pdf) · [Reverse bells](
 Start with the experimental Witlockx small bell. Use the measured frequencies
 directly because some printed ratios disagree with the Hz columns. Divide by
 2894.95 Hz, the mean of the prime pair, to put the prime at the MIDI pitch.
-Damping is a percentage in the paper. Pair gains are proposed musical settings.
+Damping is a percentage in the paper. Pair gains are musical settings.
 
 | Pair | Measured Hz | Damping % | Pair gain |
 |---|---|---|---|
@@ -97,20 +106,21 @@ per-mode offset in ±π/2 scaled by (1 − Focus). The oscillator retraces its
 path through the same phase at the crest. Emit the crest once. This gives
 an exact time mirror for equal Rise and Ring outside the fade and accent.
 Unequal times stretch the envelopes while preserving pitch. Use bounded
-envelopes and unit-magnitude phasors with periodic renormalisation.
+envelopes and double-precision phasors reset at the strike. Recompute rising
+levels every 64 samples to recover from inaudibly small initial values.
+Limit the positive spectral tilt contribution to 24 dB per mode.
 
 For impact use a single 0.3 ms half-sine raised to 3/2, a simplified contact
 pulse inspired by the Hertz exponent in equations 10–11. Remove DC and
-low-pass the accent, with cutoff rising from 2 to 9 kHz with velocity.
-Render at 4× and decimate with anti-alias filtering. Compensate filter delay
-in the prepared pulse. The pulse is an artistic addition. The paper's modal
+low-pass the accent at 200 Hz plus 16 kHz times hardness times strength.
+Generate four sub-samples and average them per output sample. The paper's modal
 masses, strike projections and radiation gains are unavailable for a full
 reconstruction. Keep the ten measured components exposed in the dry sound.
 
 Feed one stereo room after the voice sum. Start with an eight-line orthogonal
 feedback delay network, 31–79 ms mutually distinct delays, 4 s low-frequency
 decay and 4 kHz damping. Keep the direct crest audible and the wet return
-decorrelated. Budget headroom for coherent peaks when a whole chord arrives.
+decorrelated. A final tanh soft clipper bounds coherent peaks. Heavy drive produces additional harmonics.
 
 ## Panel and integration
 
@@ -125,7 +135,7 @@ Use Genie's instrument path as a DPF reference. One MIDI input, zero audio
 inputs, stereo output. A portable C++ core owns the mode table, sample-offset
 event processing, 16 preallocated voices and room. Steal the quietest fading
 voice first, otherwise the lowest current level with oldest as tie-breaker.
-Fade a stolen voice over 5 ms. Allocate all buffers at prepare time.
+A stolen voice drops 60 dB in 5 ms. Allocate all buffers at prepare time.
 
 DPF exposes ordinary automatable parameters and read-only outputs for voice
 count, peak and playhead. Audition uses a parameter counter that fires once

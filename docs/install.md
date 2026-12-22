@@ -91,6 +91,7 @@ The CMake install declarations currently cover 109 VST3 bundles; the authoritati
 - `e_mix.vst3` with UI
 - `energise.vst3` with UI
 - `genie.vst3` with UI (DDSP models in `Contents/Resources/models`)
+- `paddy.vst3` with UI (modal bell instrument)
 - `fathom.vst3` with UI
 - `floozy.vst3` with UI
 - `flues_synth_driver.vst3` with UI

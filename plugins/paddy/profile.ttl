@@ -1,0 +1,161 @@
+@prefix trn:  <http://purl.org/stuff/transmissions/> .
+@prefix lv2:  <http://lv2plug.in/ns/lv2core#> .
+@prefix dsp:  <http://purl.org/stuff/transmissions/plugins/downspout/> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix foaf: <http://xmlns.com/foaf/0.1/> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+@prefix pu:   <http://purl.org/stuff/plugin-universe/> .
+
+dsp:paddy a trn:PluginProfile ;
+    rdfs:label "Paddy" ;
+    rdfs:comment "Polyphonic reverse and forward modal bells with stereo ambience." ;
+    trn:bundleName "paddy.vst3" ;
+    trn:vendor "danja" ;
+    foaf:homepage <https://danja.github.io/downspout/plugins/paddy/> ;
+    trn:role trn:Instrument ;
+    trn:fillsPart trn:LeadPart, trn:MelodyPart ;
+    trn:accepts trn:Midi ;
+    trn:produces trn:Audio ;
+    pu:supportedPlatform pu:Windows, pu:MacOS, pu:Linux .
+
+dsp:paddy trn:parameter [
+    trn:symbol "rise" ; rdfs:label "Rise" ;
+    lv2:minimum 0.00 ; lv2:maximum 32.00 ; trn:default 3.00 ;
+    rdfs:comment "Rise (s)"
+], [
+    trn:symbol "ring" ; rdfs:label "Ring" ;
+    lv2:minimum 0.05 ; lv2:maximum 90.00 ; trn:default 9.00 ;
+    rdfs:comment "Ring (s)"
+], [
+    trn:symbol "focus" ; rdfs:label "Focus" ;
+    lv2:minimum 0.00 ; lv2:maximum 100.00 ; trn:default 65.00 ;
+    rdfs:comment "Focus (%)"
+], [
+    trn:symbol "strike" ; rdfs:label "Strike" ;
+    lv2:minimum 0.00 ; lv2:maximum 300.00 ; trn:default 25.00 ;
+    rdfs:comment "Strike (%)"
+], [
+    trn:symbol "hardness" ; rdfs:label "Hardness" ;
+    lv2:minimum 0.00 ; lv2:maximum 100.00 ; trn:default 60.00 ;
+    rdfs:comment "Hardness (%)"
+], [
+    trn:symbol "colour" ; rdfs:label "Colour" ;
+    lv2:minimum -36.00 ; lv2:maximum 24.00 ; trn:default -3.00 ;
+    rdfs:comment "Colour (dB/oct)"
+], [
+    trn:symbol "beating" ; rdfs:label "Beating" ;
+    lv2:minimum 0.00 ; lv2:maximum 1200.00 ; trn:default 100.00 ;
+    rdfs:comment "Beating (%)"
+], [
+    trn:symbol "width" ; rdfs:label "Width" ;
+    lv2:minimum 0.00 ; lv2:maximum 100.00 ; trn:default 65.00 ;
+    rdfs:comment "Width (%)"
+], [
+    trn:symbol "space" ; rdfs:label "Space" ;
+    lv2:minimum 0.00 ; lv2:maximum 100.00 ; trn:default 18.00 ;
+    rdfs:comment "Space (%)"
+], [
+    trn:symbol "room_decay" ; rdfs:label "Room decay" ;
+    lv2:minimum 0.10 ; lv2:maximum 60.00 ; trn:default 4.00 ;
+    rdfs:comment "Room decay (s)"
+], [
+    trn:symbol "damping" ; rdfs:label "Damping" ;
+    lv2:minimum 200.00 ; lv2:maximum 18000.00 ; trn:default 4000.00 ;
+    rdfs:comment "Damping (Hz)"
+], [
+    trn:symbol "release" ; rdfs:label "Release" ;
+    lv2:minimum 0.01 ; lv2:maximum 30.00 ; trn:default 1.50 ;
+    rdfs:comment "Release (s)"
+], [
+    trn:symbol "output" ; rdfs:label "Output" ;
+    lv2:minimum -60.00 ; lv2:maximum 12.00 ; trn:default -12.00 ;
+    rdfs:comment "Output (dB)"
+], [
+    trn:symbol "transpose" ; rdfs:label "Transpose" ;
+    lv2:minimum -48.00 ; lv2:maximum 48.00 ; trn:default 0.00 ;
+    rdfs:comment "Transpose (st)"
+], [
+    trn:symbol "velocity" ; rdfs:label "Velocity" ;
+    lv2:minimum 0.00 ; lv2:maximum 100.00 ; trn:default 100.00 ;
+    rdfs:comment "Velocity (%)"
+], [
+    trn:symbol "gate" ; rdfs:label "Gate" ;
+    lv2:minimum 0.00 ; lv2:maximum 1.00 ; trn:default 0.00 ;
+    rdfs:comment "Gate"
+], [
+    trn:symbol "hum_level" ; rdfs:label "Hum level" ;
+    lv2:minimum 0.00 ; lv2:maximum 400.00 ; trn:default 60.00 ;
+    rdfs:comment "Hum level (%)"
+], [
+    trn:symbol "hum_tune" ; rdfs:label "Hum tune" ;
+    lv2:minimum -2400.00 ; lv2:maximum 2400.00 ; trn:default 0.00 ;
+    rdfs:comment "Hum tune (ct)"
+], [
+    trn:symbol "hum_decay" ; rdfs:label "Hum decay" ;
+    lv2:minimum 1.00 ; lv2:maximum 800.00 ; trn:default 100.00 ;
+    rdfs:comment "Hum decay (%)"
+], [
+    trn:symbol "prime_level" ; rdfs:label "Prime level" ;
+    lv2:minimum 0.00 ; lv2:maximum 400.00 ; trn:default 100.00 ;
+    rdfs:comment "Prime level (%)"
+], [
+    trn:symbol "prime_tune" ; rdfs:label "Prime tune" ;
+    lv2:minimum -2400.00 ; lv2:maximum 2400.00 ; trn:default 0.00 ;
+    rdfs:comment "Prime tune (ct)"
+], [
+    trn:symbol "prime_decay" ; rdfs:label "Prime decay" ;
+    lv2:minimum 1.00 ; lv2:maximum 800.00 ; trn:default 100.00 ;
+    rdfs:comment "Prime decay (%)"
+], [
+    trn:symbol "tierce_level" ; rdfs:label "Tierce level" ;
+    lv2:minimum 0.00 ; lv2:maximum 400.00 ; trn:default 38.00 ;
+    rdfs:comment "Tierce level (%)"
+], [
+    trn:symbol "tierce_tune" ; rdfs:label "Tierce tune" ;
+    lv2:minimum -2400.00 ; lv2:maximum 2400.00 ; trn:default 0.00 ;
+    rdfs:comment "Tierce tune (ct)"
+], [
+    trn:symbol "tierce_decay" ; rdfs:label "Tierce decay" ;
+    lv2:minimum 1.00 ; lv2:maximum 800.00 ; trn:default 100.00 ;
+    rdfs:comment "Tierce decay (%)"
+], [
+    trn:symbol "quint_level" ; rdfs:label "Quint level" ;
+    lv2:minimum 0.00 ; lv2:maximum 400.00 ; trn:default 23.00 ;
+    rdfs:comment "Quint level (%)"
+], [
+    trn:symbol "quint_tune" ; rdfs:label "Quint tune" ;
+    lv2:minimum -2400.00 ; lv2:maximum 2400.00 ; trn:default 0.00 ;
+    rdfs:comment "Quint tune (ct)"
+], [
+    trn:symbol "quint_decay" ; rdfs:label "Quint decay" ;
+    lv2:minimum 1.00 ; lv2:maximum 800.00 ; trn:default 100.00 ;
+    rdfs:comment "Quint decay (%)"
+], [
+    trn:symbol "nominal_level" ; rdfs:label "Nominal level" ;
+    lv2:minimum 0.00 ; lv2:maximum 400.00 ; trn:default 32.00 ;
+    rdfs:comment "Nominal level (%)"
+], [
+    trn:symbol "nominal_tune" ; rdfs:label "Nominal tune" ;
+    lv2:minimum -2400.00 ; lv2:maximum 2400.00 ; trn:default 0.00 ;
+    rdfs:comment "Nominal tune (ct)"
+], [
+    trn:symbol "nominal_decay" ; rdfs:label "Nominal decay" ;
+    lv2:minimum 1.00 ; lv2:maximum 800.00 ; trn:default 100.00 ;
+    rdfs:comment "Nominal decay (%)"
+], [
+    trn:symbol "audition" ; rdfs:label "Audition" ;
+    lv2:minimum 0.00 ; lv2:maximum 65535.00 ; trn:default 0.00 ;
+    rdfs:comment "Audition"
+], [
+    trn:symbol "voices" ; rdfs:label "Voices" ;
+    lv2:minimum 0.00 ; lv2:maximum 16.00 ; trn:default 0.00 ;
+    rdfs:comment "Output: Voices"
+], [
+    trn:symbol "peak" ; rdfs:label "Peak" ;
+    lv2:minimum -90.00 ; lv2:maximum 0.00 ; trn:default -90.00 ;
+    rdfs:comment "Output: Peak (dB)"
+], [
+    trn:symbol "position" ; rdfs:label "Position" ;
+    lv2:minimum 0.00 ; lv2:maximum 100.00 ; trn:default 0.00 ;
+    rdfs:comment "Output: Position (%)"
+] .

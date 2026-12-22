@@ -111,6 +111,7 @@ prose and example chains see `docs/summary.md`; for scale tables see `docs/scale
 | quartet | quartet.vst3 | instrument (FM) | 0/2 | yes/no | no |
 | monochord | monochord.vst3 | instrument (string) | 0/2 | yes/no | no |
 | genie | genie.vst3 | instrument (DDSP neural breeder) | 0/2 | yes/no | no |
+| paddy | paddy.vst3 | instrument (reverse bells) | 0/2 | yes/no | no |
 | nam | nam.vst3 | audio effect (neural amp + cab IR) | 2/2 | no/no | no |
 | guardian | guardian.vst3 | audio utility (clip interpolater + limiter) | 2/2 | no/no | no |
 | harmonic-atlas | harmonic_atlas.vst3 | MIDI generator | 0/2 | yes/yes | yes |
@@ -948,6 +949,10 @@ through. Intended order `t-mix -> loopdelay -> lightverb -> guardian`.
 Fixed-cost stereo feedback-delay-network reverb, low CPU, usable as insert or 100% wet
 send. Fixed CC 32 Wet mix and CC 33 Space; same CC 19 lifecycle, channel isolation and
 MIDI-through behaviour as loopdelay.
+
+### paddy
+
+Paddy plays 16 voices of modal bells with a reverse swell, a clapper strike and a forward ring. MIDI note and velocity input, CC64 sustain in Held mode, CC123 release and CC120 panic. Stereo output. Rise schedules the strike, Ring sets the hum decay, and each pair has level, cents and decay controls. Space feeds a stereo room.
 
 ### genie
 DDSP neural instrument breeder (ports Google Magenta's DDSP; the pretrained DDSP-VST models ship in the bundle under Apache-2.0). MIDI in (velocity, pitch bend over

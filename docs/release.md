@@ -90,6 +90,7 @@ downspout-<version>-<platform>-vst3.zip
 ├── padseq.vst3/
 ├── energise.vst3/
 ├── genie.vst3/
+├── paddy.vst3/
 ├── pratt.vst3/
 ├── retune.vst3/
 ├── sprout.vst3/
