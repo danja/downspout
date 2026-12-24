@@ -106,6 +106,7 @@ std::vector<std::string> labelsFor(const std::size_t index)
     case ParamId::advance: take(kAdvanceNames.data(), kAdvanceNames.size()); break;
     case ParamId::step: take(kStepNames.data(), kStepNames.size()); break;
     case ParamId::midiCh: take(kMidiChannelNames.data(), kMidiChannelNames.size()); break;
+    case ParamId::voice: take(kVoiceNames.data(), kVoiceNames.size()); break;
     case ParamId::monotone:
     case ParamId::phonetic:
     case ParamId::loop: take(kOffOnNames.data(), kOffOnNames.size()); break;
@@ -221,7 +222,8 @@ json buildToolsList()
          {"inputSchema", schema()}},
 
         {{"name", "set_voice"},
-         {"description", "Apply one of the six SAM manual voices (sets speed, pitch, mouth and throat together)."},
+         {"description", "Apply one of the six SAM manual voices (sets speed, pitch, mouth and throat together). "
+                         "The engine that speaks (SAM or Gecko) is the separate `voice` parameter."},
          {"inputSchema", schema({{"preset", {{"type", "string"}, {"enum", presets}, {"description", "Voice name"}}}}, {"preset"})}},
 
         {{"name", "get_status"},

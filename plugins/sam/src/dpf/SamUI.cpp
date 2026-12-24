@@ -224,7 +224,7 @@ protected:
 
         beginFrame();
         drawHeader("Sam", "software automatic mouth",
-                   "a 1982 formant speech synthesiser: play it from MIDI, or let the transport read your text aloud.");
+                   "a 1982 formant speech synthesiser, with Gecko as a second voice: play it from MIDI, or let the transport read your text aloud.");
 
         drawTextPanel({24.0f, 108.0f, width - 48.0f, 248.0f}, keysMode);
 
@@ -396,6 +396,8 @@ private:
         label(b.x + 252.0f, b.y + 40.0f, "Read it as", true, 11.0f);
         static constexpr const char* kReadNames[2] = {"English", "Phonemes"};
         drawSegments(P(core::ParamId::phonetic), kReadNames, 2, {b.x + 252.0f, b.y + 56.0f, 190.0f, 28.0f}, kTextAccent);
+        label(b.x + 460.0f, b.y + 40.0f, "Spoken by", true, 11.0f);
+        drawSegments(P(core::ParamId::voice), core::kVoiceNames.data(), 2, {b.x + 460.0f, b.y + 56.0f, 170.0f, 28.0f}, kTextAccent);
         drawButton(kActionClear, "Clear", {b.x + b.w - 96.0f, b.y + 56.0f, 82.0f, 28.0f}, kTextAccent, false);
         const Rect speak {b.x + b.w - 190.0f, b.y + 56.0f, 82.0f, 28.0f};
         drawButton(kActionSpeak, "Speak", speak, kTextAccent, !keysMode);
@@ -414,10 +416,12 @@ private:
             ? "Each note speaks the next word at the pitch you play. Advance chooses how a note picks its word."
             : "One word per step from the Start bar, in time with the host. Speak plays it once without the transport.";
         label(b.x + 14.0f, b.y + 216.0f, hint, true, 11.0f);
+        const bool gecko = intValue(P(core::ParamId::voice)) != 0;
         label(b.x + 14.0f, b.y + 231.0f,
               intValue(P(core::ParamId::phonetic)) != 0
                   ? "Phonemes: /HEH3LOW2 WER4LD  - digits 1-8 are stress, / starts a breath, . ? , - punctuate."
-                  : "English is spelled out by SAM's own rules. Punctuation shapes the pitch: . falls, ? rises.",
+                  : gecko ? "Gecko reads whole sentences ($5, Dr., 1984 too); each word keeps its place in the melody."
+                          : "English is spelled out by SAM's own rules. Punctuation shapes the pitch: . falls, ? rises.",
               true, 11.0f);
     }
 
@@ -524,7 +528,8 @@ private:
 
     void drawVoicePanel(const Rect b)
     {
-        drawPanel(b, "VOICE", kVoiceAccent, "SAM's four controls");
+        const bool gecko = intValue(P(core::ParamId::voice)) != 0;
+        drawPanel(b, "VOICE", kVoiceAccent, gecko ? "Gecko: Geckospeach by Dan Brickley" : "SAM's four controls");
         label(b.x + 14.0f, b.y + 40.0f, "Presets from the SAM manual", true, 11.0f);
 
         const int speed = intValue(P(core::ParamId::speed)), pitch = intValue(P(core::ParamId::pitch));
@@ -543,9 +548,13 @@ private:
         std::snprintf(buffer, sizeof(buffer), "%d", speed);
         drawSlider(P(core::ParamId::speed), "Speed (lower is faster)", buffer, {b.x + 14.0f, b.y + 126.0f, b.w - 28.0f, 34.0f}, kVoiceAccent);
         std::snprintf(buffer, sizeof(buffer), "%d", mouth);
-        drawSlider(P(core::ParamId::mouth), "Mouth (vowel colour)", buffer, {b.x + 14.0f, b.y + 168.0f, b.w - 28.0f, 34.0f}, kVoiceAccent);
+        drawSlider(P(core::ParamId::mouth), gecko ? "Mouth (SAM voice only)" : "Mouth (vowel colour)", buffer, {b.x + 14.0f, b.y + 168.0f, b.w - 28.0f, 34.0f}, kVoiceAccent);
         std::snprintf(buffer, sizeof(buffer), "%d", throat);
-        drawSlider(P(core::ParamId::throat), "Throat (voice size)", buffer, {b.x + 14.0f, b.y + 210.0f, b.w - 28.0f, 34.0f}, kVoiceAccent);
+        drawSlider(P(core::ParamId::throat), gecko ? "Throat (SAM voice only)" : "Throat (voice size)", buffer, {b.x + 14.0f, b.y + 210.0f, b.w - 28.0f, 34.0f}, kVoiceAccent);
+        if (gecko) {
+            // Gecko is a model of one man's voice: Speed and Pitch apply, Mouth and Throat are SAM's alone.
+            veil({b.x + 8.0f, b.y + 164.0f, b.w - 16.0f, 84.0f});
+        }
     }
 
     // Fades a part of the panel that does nothing in the current mode. The controls underneath stay

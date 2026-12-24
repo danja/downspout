@@ -45,11 +45,11 @@ claude mcp add --transport http sam http://localhost:7230/mcp
 | `say` | `text`, `phonetic?` | Replace the text and speak it once now, in either mode, whatever the host transport is doing |
 | `set_text` | `text`, `phonetic?` | Replace the text without speaking it |
 | `get_text` | | The loaded text and its word slots |
-| `check_text` | `text?`, `phonetic?` | Dry run: what SAM reads per token, whether it accepts it, how long it lasts |
+| `check_text` | `text?`, `phonetic?` | Dry run: what SAM reads per token, whether it accepts it, how long it lasts (the SAM voice's reading, also when Voice is Gecko) |
 | `set_parameter` | `name`, `value` | One parameter, by symbol or panel name; number, boolean or option label |
 | `set_parameters` | `values` (object) | Several, in order; stops at the first error and reports what was applied |
 | `get_parameters` | | Every parameter: value, range, default, unit, options |
-| `set_voice` | `preset` | SAM, Elf, Robot, Stuffy, Old Lady or Alien (speed, pitch, throat, mouth together) |
+| `set_voice` | `preset` | SAM, Elf, Robot, Stuffy, Old Lady or Alien (speed, pitch, throat, mouth together). Not the engine: that is the `voice` parameter |
 | `get_status` | | Mode, text, `current_word` (1-based, 0 = silent), port |
 | `get_port` | | The bound port |
 
@@ -63,6 +63,7 @@ set_parameter  {"name": "mode", "value": "Transport"}
 set_parameter  {"name": "step", "value": "1/8"}
 set_parameters {"values": {"speed": 90, "loop": false}}
 set_voice      {"preset": "Robot"}
+set_parameter  {"name": "voice", "value": "Gecko"}     # Geckospeach speaks; say waits for its score
 ```
 
 ### Behaviour worth knowing

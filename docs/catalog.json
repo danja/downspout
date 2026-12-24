@@ -62989,7 +62989,7 @@
    "label": "Sam",
    "bundle": "sam.vst3",
    "version": "0.1.0",
-   "description": "Software Automatic Mouth, the 1982 formant speech synthesiser, as an instrument: typed text is spoken either one word per MIDI note, sung at the pitch of the key, or one word per step from a start bar, locked to the host transport.",
+   "description": "Software Automatic Mouth, the 1982 formant speech synthesiser, as an instrument: typed text is spoken either one word per MIDI note, sung at the pitch of the key, or one word per step from a start bar, locked to the host transport. A second voice, Gecko, is Geckospeach by Dan Brickley (danbri.org): a model of the vocal tract driven by neural networks, which reads whole sentences.",
    "reaper": {
     "fx_name": "VST3i: Sam (danja)",
     "vst3_categories": "Instrument|Synth",
@@ -63024,7 +63024,7 @@
     "VocalPart"
    ],
    "cautions": [
-    "Embeds an unauthenticated MCP server on 127.0.0.1:7230-7239 (tools: say, set_text, get_text, check_text, set_parameter, set_parameters, get_parameters, set_voice, get_status, get_port); started at first activation, disabled by DOWNSPOUT_SAM_MCP=0. Transport mode is silent while the host is stopped (use Speak to audition) and when the host gives no bar and beat position. Keys mode ignores the transport. SAM is vendored with no licence (abandonware); see plugins/sam/third_party/sam/SAM-LICENSE.md."
+    "Embeds an unauthenticated MCP server on 127.0.0.1:7230-7239 (tools: say, set_text, get_text, check_text, set_parameter, set_parameters, get_parameters, set_voice, get_status, get_port); started at first activation, disabled by DOWNSPOUT_SAM_MCP=0. Transport mode is silent while the host is stopped (use Speak to audition) and when the host gives no bar and beat position. Keys mode ignores the transport. SAM is vendored with no licence (abandonware); see plugins/sam/third_party/sam/SAM-LICENSE.md. Gecko is vendored from github.com/danbri/glitchcan-minigam (no licence file; used with the author's permission as recorded in plugins/sam/third_party/geckospeach/README.md) and adds about 3 MB of embedded voice data. With Gecko a change of text, Speed, Pitch or Phonetic is heard after its score is rebuilt on a worker thread (tens of ms for a sentence); words started meanwhile are silent, and Speak waits for it."
    ],
    "state": {
     "text": {
@@ -63075,7 +63075,7 @@
      "automatable": true,
      "host_index": 2083,
      "default_normalized": 0.288889,
-     "note": "SAM speed; lower is faster. Default 72."
+     "note": "SAM speed; lower is faster. Default 72. Gecko: rate 1.3 x 72 / Speed (0.45-3)."
     },
     {
      "index": 2,
@@ -63092,7 +63092,7 @@
      "automatable": true,
      "host_index": 2084,
      "default_normalized": 0.200837,
-     "note": "SAM pitch byte, used in Transport mode only (Keys mode takes pitch from the key). Lower is higher in pitch: with Monotone on, f0 is 6805.56 / Pitch Hz. Default 64, about 106 Hz.",
+     "note": "SAM pitch byte, used in Transport mode only (Keys mode takes pitch from the key). Lower is higher in pitch: with Monotone on, f0 is 6805.56 / Pitch Hz. Default 64, about 106 Hz. Gecko: scales the melody of the sentence by 0.8 x 64 / Pitch (0.35-2.2); Monotone sings at the same 6805.56 / Pitch Hz.",
      "lowers": [
       "Register"
      ]
@@ -63112,7 +63112,7 @@
      "automatable": true,
      "host_index": 2085,
      "default_normalized": 0.501961,
-     "note": "SAM mouth formant scaling, which colours vowels. Default 128."
+     "note": "SAM mouth formant scaling, which colours vowels. Default 128. No effect on the Gecko voice."
     },
     {
      "index": 4,
@@ -63129,7 +63129,7 @@
      "automatable": true,
      "host_index": 2086,
      "default_normalized": 0.501961,
-     "note": "SAM throat formant scaling, which sets the voice's size. Default 128."
+     "note": "SAM throat formant scaling, which sets the voice's size. Default 128. No effect on the Gecko voice."
     },
     {
      "index": 5,
@@ -63485,6 +63485,33 @@
      "automatable": false,
      "host_index": 2100,
      "note": "Read-only: TCP port of this instance's embedded MCP server (7230-7239), 0 when it is not listening. The panel uses it to follow text set over MCP."
+    },
+    {
+     "index": 19,
+     "symbol": "voice",
+     "name": "Voice",
+     "output": false,
+     "default": 0,
+     "minimum": 0,
+     "maximum": 1,
+     "integer": true,
+     "toggle": false,
+     "logarithmic": false,
+     "trigger": false,
+     "automatable": true,
+     "values": [
+      {
+       "value": 0,
+       "label": "SAM"
+      },
+      {
+       "value": 1,
+       "label": "Gecko"
+      }
+     ],
+     "host_index": 2101,
+     "default_normalized": 0.0,
+     "note": "Which engine speaks. SAM: the 1982 formant synthesiser. Gecko: Geckospeach by Dan Brickley (danbri.org), a physical model of the vocal tract; it plans whole sentences (numbers, $5, Dr., 1984 are read out) and plays each word's part of the sentence when SAM would speak it. Keys sing at the key's pitch with either voice. Gecko has 4 voices of polyphony, SAM 8. Appended after the read-only outputs, so older projects keep their parameter indices. Default SAM. Values: SAM, Gecko."
     }
    ]
   },

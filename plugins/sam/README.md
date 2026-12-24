@@ -8,6 +8,11 @@ locked to the bars and beats). See `docs/design.md`.
 SAM's code is vendored in `third_party/sam` and **has no licence** (abandonware; see
 `third_party/sam/SAM-LICENSE.md`). It carries local fixes, listed in `third_party/sam/PATCHES.md`.
 
+**Gecko**, the second voice, is **Geckospeach by Dan Brickley** ([danbri.org](https://danbri.org)), ported to C++
+from github.com/danbri/glitchcan-minigam: a physical model of the vocal tract driven by small neural networks, which
+reads whole sentences, numbers and abbreviations included. **Spoken by** (the `voice` parameter) picks SAM or Gecko.
+Source, commit and licence note: `third_party/geckospeach/README.md`. How Sam plays it: `docs/gecko.md`.
+
 No audio input. Stereo output (the voice is mono, sent to both channels). One MIDI input.
 
 ## Modes
@@ -41,6 +46,7 @@ Words are the whitespace-separated pieces of the text. A lone `_` is a rest and 
 | Speak | trigger | |
 | Tone | 1-12 kHz low-pass, top is open | 8000 Hz |
 | Level | 0-1 | 0.70 |
+| Voice (Spoken by) | SAM / Gecko | SAM |
 | Current Word | read-only status: slot being spoken, 0 when idle | |
 | MCP Port | read-only status: port of this instance's MCP server, 0 when off | |
 
@@ -48,7 +54,7 @@ The panel also has the six voices from the SAM manual (SAM, Elf, Robot, Stuffy, 
 presets of Speed, Pitch, Throat and Mouth.
 
 MIDI: note on/off (velocity scales level), pitch bend (+-2 semitones), CC 120 and 123 release
-everything. Eight voices, the oldest is stolen.
+everything. Eight voices (Gecko: four), the oldest is stolen.
 
 The text is saved with the project as the `text` state (up to 2000 characters, 512 words); every other
 setting is a parameter.
@@ -72,6 +78,11 @@ speak them now, and move the parameters while the host plays. From a shell:
   more. Nothing is allocated.
 - **Limits.** One word is at most 48 characters. A word that runs past its step is cut by the next
   one, with a few milliseconds of fade.
+- **Gecko.** Each word is played as its part of the whole sentence, so it keeps the sentence's timing
+  and melody; keys and Monotone sing it at one pitch instead. Speed and Pitch apply, Mouth and Throat
+  do not. After a change of text, Speed, Pitch or Phonetic the sentence is planned again on a worker
+  thread (tens of ms); words started meanwhile are silent, and Speak waits. One voice costs a few
+  percent of a core. See `docs/gecko.md`.
 
 ## Build
 
@@ -82,4 +93,7 @@ cmake --build build --target sam-vst3
 ctest --test-dir build -R sam
 ```
 
-Run `env -u DISPLAY scripts/capture-plugin-screenshots.sh sam` for the catalogue image.
+Run `scripts/capture-plugin-screenshots.sh sam` for the catalogue image.
+
+The Gecko tests compare the port with the original JavaScript through `tests/gecko_golden.hpp`. After changing the
+vendored JavaScript, regenerate it with `python3 plugins/sam/tools/gecko-golden.py` (needs Node 18 or later).

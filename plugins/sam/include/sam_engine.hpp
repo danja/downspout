@@ -1,5 +1,6 @@
 #pragma once
 
+#include "gecko_voices.hpp"
 #include "sam_params.hpp"
 #include "sam_speech.hpp"
 
@@ -44,6 +45,7 @@ public:
     static constexpr std::size_t kVoices = 8;
 
     Engine();
+    ~Engine();
 
     // ── Main thread ────────────────────────────────────────────────────────
     void setText(const std::string& text);
@@ -56,6 +58,9 @@ public:
     [[nodiscard]] std::string text() const;
     void setParameter(std::uint32_t index, float value);
     [[nodiscard]] float getParameter(std::uint32_t index) const;
+    // Waits until the Gecko voice's score for the current text and settings is made (it is made on a worker thread
+    // while Voice is Gecko). For tests and offline rendering; a host never needs it.
+    void waitForGecko();
 
     // ── Audio thread ───────────────────────────────────────────────────────
     // Clears what is playing and where the playhead was. Parameters and text stay.
@@ -97,6 +102,7 @@ private:
         bool loop = true;
         float toneHz = 8000.0f;
         float level = 0.7f;
+        int voiceKind = 0;  // 0 SAM, 1 Gecko
     };
 
     struct Event {
@@ -118,8 +124,10 @@ private:
     void apply(const Snapshot& s, const Event& event);
     void renderRange(const Snapshot& s, std::uint32_t begin, std::uint32_t end, float* outL, float* outR);
 
-    void startWord(const Snapshot& s, std::size_t slot, bool sing, double pitchRatio, float gain, int note,
+    // hz: the pitch it is sung at (Gecko), with pitchRatio the part of it SAM makes up by resampling.
+    void startWord(const Snapshot& s, std::size_t slot, bool sing, double pitchRatio, double hz, float gain, int note,
                    int channel, double seekSeconds);
+    [[nodiscard]] bool geckoWaiting(const Snapshot& s) const noexcept;
     [[nodiscard]] Voice& takeVoice();
     void releaseVoices(float milliseconds, int note, int channel, bool matchNote);
     [[nodiscard]] float tick(Voice& voice);
@@ -148,6 +156,7 @@ private:
     float bend_ = 1.0f;
     std::size_t nextSlot_ = 0;
     int lastMode_ = -1;
+    int lastVoice_ = -1;
     bool hostWasPlaying_ = false;
 
     // transport scheduler
@@ -159,6 +168,10 @@ private:
     std::int64_t currentSlot_ = -1;
 
     std::atomic<int> outWord_ {0};
+
+    // The Gecko voice. Last, so its worker thread stops before anything it reads is gone.
+    std::atomic<double> geckoRate_ {0.0};
+    std::unique_ptr<GeckoBank> gecko_;
 };
 
 }  // namespace downspout::sam

@@ -64,12 +64,13 @@ protected:
     const char* getDescription() const override
     {
         return "Software Automatic Mouth: the 1982 formant speech synthesiser as a MIDI instrument that "
-               "speaks a word per note, or as text-to-speech with words locked to the host transport.";
+               "speaks a word per note, or as text-to-speech with words locked to the host transport. "
+               "A second voice, Gecko, is Geckospeach by Dan Brickley (danbri.org): a model of the vocal tract.";
     }
 
     const char* getMaker() const override { return "danja"; }
     const char* getHomePage() const override { return "https://danja.github.io/downspout/"; }
-    const char* getLicense() const override { return "MIT (SAM itself: abandonware, see plugins/sam/third_party/sam)"; }
+    const char* getLicense() const override { return "MIT (SAM itself: abandonware, see plugins/sam/third_party/sam; Gecko: plugins/sam/third_party/geckospeach)"; }
 
     uint32_t getVersion() const override
     {
@@ -126,6 +127,9 @@ protected:
             break;
         case core::ParamId::midiCh:
             setEnumeration(parameter, core::kMidiChannelNames.data(), core::kMidiChannelNames.size());
+            break;
+        case core::ParamId::voice:
+            setEnumeration(parameter, core::kVoiceNames.data(), core::kVoiceNames.size());
             break;
         case core::ParamId::monotone:
         case core::ParamId::phonetic:

@@ -37,6 +37,25 @@ Engine::Engine()
         voice.data.assign(kMaxRenderSamples, 128);
     script_ = std::make_unique<Script>(parseScript(kDefaultText));
     pendingText_ = script_->text;
+    // The worker asks for a score only while Gecko is the voice; SAM users pay nothing for it.
+    gecko_ = std::make_unique<GeckoBank>([this](GeckoRequest& request) {
+        const auto geti = [this](const ParamId id) { return static_cast<int>(std::lround(params_[paramIndex(id)].load())); };
+        if (geti(ParamId::voice) != 1)
+            return false;
+        request.text = text();
+        request.phonetic = geti(ParamId::phonetic) != 0;
+        request.speed = geti(ParamId::speed);
+        request.pitch = geti(ParamId::pitch);
+        request.fs = geckoRate_.load();
+        return true;
+    });
+}
+
+Engine::~Engine() = default;
+
+void Engine::waitForGecko()
+{
+    gecko_->waitUntilBuilt();
 }
 
 // ── Main thread ────────────────────────────────────────────────────────────
@@ -104,6 +123,9 @@ float Engine::getParameter(const std::uint32_t index) const
 void Engine::activate(const double sampleRate)
 {
     sampleRate_ = sampleRate > 0.0 ? sampleRate : 48000.0;
+    gecko_->prepare(sampleRate_);  // allocates only when the rate changes
+    gecko_->clear();
+    geckoRate_.store(sampleRate_);
     for (Voice& voice : voices_) {
         voice.active = false;
         voice.releasing = false;
@@ -115,6 +137,7 @@ void Engine::activate(const double sampleRate)
     bend_ = 1.0f;
     nextSlot_ = 0;
     lastMode_ = -1;
+    lastVoice_ = -1;
     hostWasPlaying_ = false;
     wasLive_ = false;
     audition_ = false;
@@ -132,7 +155,7 @@ std::size_t Engine::activeVoices() const noexcept
     std::size_t count = 0;
     for (const Voice& voice : voices_)
         count += voice.active ? 1 : 0;
-    return count;
+    return count + gecko_->activeVoices();
 }
 
 void Engine::pollScript()
@@ -171,6 +194,7 @@ Engine::Snapshot Engine::snapshot() const
     s.loop = geti(ParamId::loop) != 0;
     s.toneHz = get(ParamId::tone);
     s.level = get(ParamId::level);
+    s.voiceKind = geti(ParamId::voice) != 0 ? 1 : 0;
     return s;
 }
 
@@ -245,6 +269,9 @@ void Engine::scheduleTransport(const Snapshot& s, const Transport& t, const std:
         wasLive_ = false;
         return;
     }
+    // A Speak press or a say() with the Gecko voice waits for its score, so the first words are not lost.
+    if (!live && geckoWaiting(s))
+        return;
 
     const double songBeat = live ? t.bar * beatsPerBar + t.barBeat : auditionBeat_;
     const float stepValue = kStepBeats[static_cast<std::size_t>(s.step)];
@@ -340,7 +367,7 @@ void Engine::apply(const Snapshot& s, const Event& event)
         sung.voice.sing = true;
         sung.voice.pitch = pitchByte;
         const float gain = 0.25f + 0.75f * static_cast<float>(velocity) / 127.0f;
-        startWord(sung, slot, true, hz / actualHz, gain, note, channel, 0.0);
+        startWord(sung, slot, true, hz / actualHz, hz, gain, note, channel, 0.0);
         break;
     }
     case Event::Kind::noteOff:
@@ -353,10 +380,12 @@ void Engine::apply(const Snapshot& s, const Event& event)
         releaseVoices(kStopMilliseconds, 0, 0, false);
         break;
     case Event::Kind::word:
-        startWord(s, static_cast<std::size_t>(event.a), s.voice.sing, 1.0, 1.0f, -1, 0, event.seek);
+        startWord(s, static_cast<std::size_t>(event.a), s.voice.sing, 1.0,
+                  kPitchConstant / static_cast<double>(std::max(1, s.voice.pitch)), 1.0f, -1, 0, event.seek);
         break;
     case Event::Kind::bend:
         bend_ = static_cast<float>(std::exp2(static_cast<double>(event.a) / 8192.0 * 2.0 / 12.0));
+        gecko_->setBend(bend_);
         break;
     }
 }
@@ -380,8 +409,13 @@ Engine::Voice& Engine::takeVoice()
     return *chosen;
 }
 
+bool Engine::geckoWaiting(const Snapshot& s) const noexcept
+{
+    return s.voiceKind == 1 && script_ && gecko_->scoreFor(script_->text) == nullptr;
+}
+
 void Engine::startWord(const Snapshot& s, const std::size_t slot, const bool sing, const double pitchRatio,
-                       const float gain, const int note, const int channel, const double seekSeconds)
+                       const double hz, const float gain, const int note, const int channel, const double seekSeconds)
 {
     if (!script_ || slot >= script_->size())
         return;
@@ -389,6 +423,12 @@ void Engine::startWord(const Snapshot& s, const std::size_t slot, const bool sin
     const Token& token = script_->tokens[slot];
     if (token.rest)
         return;
+    if (s.voiceKind == 1) {
+        // Silent until the score of this text is made (tens of ms after a change).
+        if (const GeckoScore* score = gecko_->scoreFor(script_->text))
+            gecko_->start(*score, slot, sing ? hz : 0.0, gain, note, channel, seekSeconds);
+        return;
+    }
     char word[kMaxWordChars + 1];
     const std::size_t wordLength = cleanWord(token.word, s.voice.phonetic, word);
     if (wordLength == 0)
@@ -427,6 +467,7 @@ void Engine::startWord(const Snapshot& s, const std::size_t slot, const bool sin
 void Engine::releaseVoices(const float milliseconds, const int note, const int channel, const bool matchNote)
 {
     const float samples = std::max(1.0f, static_cast<float>(sampleRate_ * 0.001) * milliseconds);
+    gecko_->release(samples, note, channel, matchNote);
     for (Voice& voice : voices_) {
         if (!voice.active || voice.releasing)
             continue;
@@ -485,6 +526,7 @@ void Engine::renderRange(const Snapshot& s, const std::uint32_t begin, const std
             if (voice.active)
                 sum += tick(voice);
         }
+        sum += gecko_->tick();
         if (toneOn) {
             tone1_ += coefficient * (sum - tone1_);
             tone2_ += coefficient * (tone1_ - tone2_);
@@ -505,6 +547,7 @@ void Engine::process(const Transport& transport, const MidiEvent* midi, const st
         return;
 
     pollScript();
+    gecko_->poll();
     const Snapshot s = snapshot();
     eventCount_ = 0;
 
@@ -516,6 +559,12 @@ void Engine::process(const Transport& transport, const MidiEvent* midi, const st
         wasLive_ = false;
         audition_ = false;
         currentSlot_ = -1;
+    }
+    if (s.voiceKind != lastVoice_) {
+        // Switching voices: the other voice lets go of its words.
+        if (lastVoice_ >= 0)
+            releaseVoices(kStopMilliseconds, 0, 0, false);
+        lastVoice_ = s.voiceKind;
     }
 
     const bool hostPlaying = transport.valid && transport.playing;

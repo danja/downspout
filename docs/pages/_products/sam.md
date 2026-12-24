@@ -8,7 +8,7 @@ group: sources
 role: Speech synthesiser
 screenshot: /assets/plugins/sam.png
 capabilities: [audio output, MIDI note input, host transport, MCP remote control]
-summary: The 1982 Software Automatic Mouth speech synthesiser. Type text, then play it from MIDI, one word per note sung at the key's pitch, or let the host transport read it aloud, one word per step.
+summary: The 1982 Software Automatic Mouth speech synthesiser, with Gecko (Geckospeach by Dan Brickley) as a second voice. Type text, then play it from MIDI, one word per note sung at the key's pitch, or let the host transport read it aloud, one word per step.
 ---
 
 ## Opinion
@@ -50,6 +50,17 @@ The current word is highlighted in the box while it plays.
 
 The text is saved with the project. A word is rendered on the audio thread when it starts (a short one
 takes about 40 microseconds), so nothing is allocated and the timing is sample-accurate.
+
+## The Gecko voice
+
+**Spoken by** switches to a second voice, **Gecko**: Geckospeach by
+[Dan Brickley](https://danbri.org), ported from its JavaScript
+([glitchcan-minigam](https://github.com/danbri/glitchcan-minigam)). Where SAM joins stored formant frames,
+Gecko models a vocal tract, a tube with a nose and vocal folds, moved by small neural networks trained on
+one speaker. It reads the whole text as sentences, with numbers, money, times and titles read out, and
+plays each word's part of the sentence when SAM would have spoken it, so the words keep their natural
+timing and melody. Keys and Monotone sing each word at one pitch instead. Speed and Pitch apply; Mouth
+and Throat are SAM's alone.
 
 ## Remote control
 

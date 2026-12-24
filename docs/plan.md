@@ -426,7 +426,10 @@ Progress as of 2026-05-27:
   state. SAM was hardened against the out-of-bounds accesses, divide by zero and infinite loop
   found by fuzzing (`plugins/sam/third_party/sam/PATCHES.md`). **SAM has no licence**: whether
   the bundle may ship in public releases is an open decision. Host validation in REAPER and
-  listening tests remain. See `plugins/sam/docs/design.md`.
+  listening tests remain. See `plugins/sam/docs/design.md`. A second voice, **Gecko**, is a C++ port of
+  Geckospeach by Dan Brickley (danbri.org; vendored in `plugins/sam/third_party/geckospeach`), checked against
+  its JavaScript to 1e-12: it plans the whole text on a worker thread and plays each word's part of that score
+  (`plugins/sam/docs/gecko.md`).
 - `thumper`, `snatch` and `tops` are portable-core drum generators (kick, snare, hi-hat/cymbal) with thin DPF
   wrappers, core tests and `profile.ttl`, with Magneto-look panels (`MagnetoKit`). A Preset is a one-shot applied by
   the UI (it sends its sound values as ordinary parameters), not by the DSP, so a reloaded project keeps its saved

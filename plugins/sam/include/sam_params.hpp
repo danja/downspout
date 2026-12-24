@@ -8,8 +8,9 @@ namespace downspout::sam {
 
 // ── Parameters ─────────────────────────────────────────────────────────────
 //
-// Seventeen host-writable parameters and two read-only status parameters. The
-// text itself is not a parameter: it travels as the "text" state.
+// Seventeen host-writable parameters, two read-only status parameters, then Voice
+// (appended later, so it stays after the outputs and old projects keep their
+// indices). The text itself is not a parameter: it travels as the "text" state.
 
 enum class ParamId : std::uint32_t {
     // Source
@@ -37,9 +38,11 @@ enum class ParamId : std::uint32_t {
     // Read-only status
     outWord,
     mcpPort,
+    // Which speech engine says the words: SAM, or Gecko (Geckospeach, see docs/gecko.md)
+    voice,
 };
 
-inline constexpr std::size_t kParameterCount = 19;
+inline constexpr std::size_t kParameterCount = 20;
 inline constexpr std::size_t kInputParameterCount = 17;
 
 struct ParamSpec {
@@ -81,6 +84,8 @@ inline constexpr std::array<ParamSpec, kParameterCount> kParameterSpecs = {{
     // TCP port of this instance's MCP server, 0 while it is not listening. The panel reads it to
     // find the in-process channel its server writes text changes to (see sam_ui_bridge.hpp).
     {"mcp_port", "MCP Port", "", 0.0f, 65535.0f, 0.0f, true, true, false},
+
+    {"voice", "Voice", "", 0.0f, 1.0f, 0.0f, true, false, false},
 }};
 
 [[nodiscard]] constexpr std::uint32_t paramIndex(const ParamId id) noexcept
@@ -91,6 +96,8 @@ inline constexpr std::array<ParamSpec, kParameterCount> kParameterSpecs = {{
 // ── Enumerated value tables ────────────────────────────────────────────────
 
 inline constexpr std::array<const char*, 2> kModeNames = {{"Keys", "Transport"}};
+
+inline constexpr std::array<const char*, 2> kVoiceNames = {{"SAM", "Gecko"}};
 
 inline constexpr std::array<const char*, 2> kAdvanceNames = {{"Next word", "Key = word"}};
 
