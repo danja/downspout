@@ -429,7 +429,7 @@ Progress as of 2026-05-27:
   listening tests remain. See `plugins/sam/docs/design.md`. A second voice, **Gecko**, is a C++ port of
   Geckospeach by Dan Brickley (danbri.org; vendored in `plugins/sam/third_party/geckospeach`), checked against
   its JavaScript to 1e-12: it plans the whole text on a worker thread and plays each word's part of that score
-  (`plugins/sam/docs/gecko.md`).
+  (`plugins/sam/docs/gecko.md`). Mouth and Throat reshape its vocal tract, which gives it six voices of its own.
 - `thumper`, `snatch` and `tops` are portable-core drum generators (kick, snare, hi-hat/cymbal) with thin DPF
   wrappers, core tests and `profile.ttl`, with Magneto-look panels (`MagnetoKit`). A Preset is a one-shot applied by
   the UI (it sends its sound values as ordinary parameters), not by the DSP, so a reloaded project keeps its saved

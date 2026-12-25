@@ -24820,7 +24820,7 @@ dsp:sam a trn:PluginProfile ;
             trn:default 128 ;
             trn:paramId 2085 ;
             trn:symbol "mouth" ;
-            rdfs:comment "SAM mouth formant scaling, which colours vowels. Default 128. No effect on the Gecko voice." ],
+            rdfs:comment "SAM mouth formant scaling, which colours vowels. Default 128. Gecko: how open the mouth is (higher raises the first resonance), heard from the next word." ],
         [ rdfs:label "Throat" ;
             lv2:index 4 ;
             lv2:maximum 255 ;
@@ -24829,7 +24829,7 @@ dsp:sam a trn:PluginProfile ;
             trn:default 128 ;
             trn:paramId 2086 ;
             trn:symbol "throat" ;
-            rdfs:comment "SAM throat formant scaling, which sets the voice's size. Default 128. No effect on the Gecko voice." ],
+            rdfs:comment "SAM throat formant scaling, which sets the voice's size. Default 128. Gecko: the length of the vocal tract, 1.41 (0, big) to 0.71 (255, small) times its own, heard from the next word." ],
         [ rdfs:label "Monotone" ;
             lv2:index 5 ;
             lv2:maximum 1 ;

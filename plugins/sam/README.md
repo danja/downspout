@@ -51,7 +51,8 @@ Words are the whitespace-separated pieces of the text. A lone `_` is a rest and 
 | MCP Port | read-only status: port of this instance's MCP server, 0 when off | |
 
 The panel also has the six voices from the SAM manual (SAM, Elf, Robot, Stuffy, Old Lady, Alien) as
-presets of Speed, Pitch, Throat and Mouth.
+presets of Speed, Pitch, Throat and Mouth. With Gecko they are replaced by six voices of its own: Gecko (Geckospeach
+as it is), Lady, Kid, Giant, Cartoon and Zombie. In Keys mode the key sets the pitch, so a preset changes the rest.
 
 MIDI: note on/off (velocity scales level), pitch bend (+-2 semitones), CC 120 and 123 release
 everything. Eight voices (Gecko: four), the oldest is stolen.
@@ -79,8 +80,8 @@ speak them now, and move the parameters while the host plays. From a shell:
 - **Limits.** One word is at most 48 characters. A word that runs past its step is cut by the next
   one, with a few milliseconds of fade.
 - **Gecko.** Each word is played as its part of the whole sentence, so it keeps the sentence's timing
-  and melody; keys and Monotone sing it at one pitch instead. Speed and Pitch apply, Mouth and Throat
-  do not. After a change of text, Speed, Pitch or Phonetic the sentence is planned again on a worker
+  and melody; keys and Monotone sing it at one pitch instead. Throat sets the size of the
+  head (higher is smaller) and Mouth how open the mouth is, from the next word on. After a change of text, Speed, Pitch or Phonetic the sentence is planned again on a worker
   thread (tens of ms); words started meanwhile are silent, and Speak waits. One voice costs a few
   percent of a core. See `docs/gecko.md`.
 

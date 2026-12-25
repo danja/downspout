@@ -363,6 +363,10 @@ void testEveryControlHasAnEffect()
     assert(differs(ParamId::speed, 72.0f, 110.0f, 1));
     assert(differs(ParamId::pitch, 64.0f, 40.0f, 1));
     assert(differs(ParamId::monotone, 0.0f, 1.0f, 1));
+    for (const int mode : {0, 1}) {
+        assert(differs(ParamId::mouth, 128.0f, 180.0f, mode));
+        assert(differs(ParamId::throat, 128.0f, 180.0f, mode));
+    }
     assert(differs(ParamId::level, 0.7f, 0.3f, 1));
     assert(differs(ParamId::tone, 12000.0f, 2000.0f, 1));
     assert(differs(ParamId::transpose, 0.0f, 5.0f, 0));
@@ -411,11 +415,114 @@ void testGeckoLoudnessIsNearSam()
     pass("testGeckoLoudnessIsNearSam");
 }
 
+// Where the first resonance of a held vowel is, in Hz: the spectrum of the voice's own tube with its mouth held still,
+// at 25 Hz steps.
+double firstResonance(const char* vowel, const int mouth, const int throat)
+{
+    const auto made = buildGeckoScore({std::string("/H") + vowel + "5D", true, 120, 64, kSampleRate});
+    gecko::Score score = made->spoken.score;
+    double middle = 0.0;
+    for (const gecko::Segment& s : made->spoken.segments)
+        if (s.p == vowel)
+            middle = 0.5 * (s.t0 + s.t1);
+    assert(middle > 0.0);
+    for (std::vector<float>& track : score.tracks)
+        track.assign(100, std::vector<float>(track)[static_cast<std::size_t>(middle / gecko::kStep)]);
+    score.steps = 100;
+    score.stops.clear();
+    score.times.clear();
+    for (int k = 0; k < 40; ++k)
+        score.times.push_back(0.04 * k);
+    score.slack.assign(40, 0.5f);
+    score.level.assign(40, gecko::pulseAt(made->spoken, middle, 0.02).level);
+    score.weights.assign(200, 0.0f);
+    gecko::Synth synth;
+    synth.prepare(kSampleRate, 70);
+    synth.start(score, score.pulses(), 0, geckoHead(mouth, throat));
+    std::vector<double> x(38400);
+    for (double& v : x)
+        v = synth.nextSample();
+    std::vector<double> sizes;
+    for (int k = 8; k <= 48; ++k) {  // 200 to 1200 Hz
+        double c = 0.0, s = 0.0;
+        for (std::size_t i = 19200; i < x.size(); ++i) {
+            const double a = 2.0 * 3.14159265358979 * 25.0 * k * static_cast<double>(i) / kSampleRate;
+            c += x[i] * std::cos(a);
+            s += x[i] * std::sin(a);
+        }
+        sizes.push_back(std::hypot(c, s));
+    }
+    // The first strong peak: with a long tube the second resonance can be the louder one.
+    const double best = *std::max_element(sizes.begin(), sizes.end());
+    for (std::size_t i = 1; i + 1 < sizes.size(); ++i)
+        if (sizes[i] > 0.5 * best && sizes[i] >= sizes[i - 1] && sizes[i] > sizes[i + 1])
+            return 25.0 * static_cast<double>(i + 8);
+    return 0.0;
+}
+
+void testMouthAndThroatMoveTheResonances()
+{
+    assert(geckoHead(128, 128) == gecko::Head {});  // Sam's defaults are Geckospeach's own voice, untouched
+    for (const char* vowel : {"AA", "EH"}) {
+        const double shut = firstResonance(vowel, 0, 128), own = firstResonance(vowel, 128, 128);
+        const double open = firstResonance(vowel, 255, 128);
+        const double big = firstResonance(vowel, 128, 0), small = firstResonance(vowel, 128, 255);
+        std::printf("  %s first resonance: %.0f Hz; Mouth 0/255 %.0f/%.0f; Throat 0/255 %.0f/%.0f\n", vowel, own, shut,
+                    open, big, small);
+        assert(shut < own * 0.9 && open > own * 1.04);
+        assert(big < own * 0.85 && small > own * 1.2);
+    }
+    pass("testMouthAndThroatMoveTheResonances");
+}
+
+void testLevelIsEvenAndNeverClips()
+{
+    // Sung over the keyboard at full velocity, and spoken at the ends of Mouth, Throat and Pitch and by every preset.
+    double low = 1e9, high = 0.0;
+    const auto check = [&](const std::vector<float>& out, const char* what, const int value, const double floor) {
+        double top = 0.0;
+        for (const float v : out)
+            top = std::max(top, static_cast<double>(std::fabs(v)));
+        const double r = rms(out, 0, out.size());
+        if (top >= 0.99 || r <= floor)
+            std::printf("  %s %d: peak %.3f, rms %.4f\n", what, value, top, r);
+        assert(top < 0.99 && r > floor);
+        low = std::min(low, r);
+        high = std::max(high, r);
+    };
+    const auto speak = [&](const VoicePreset& v) {
+        Rig rig("Hello there, how are you today my friend?");
+        rig.set(ParamId::mode, 1.0f);
+        rig.set(ParamId::loop, 0.0f);
+        rig.set(ParamId::speed, static_cast<float>(v.speed));
+        rig.set(ParamId::pitch, static_cast<float>(v.pitch));
+        rig.set(ParamId::throat, static_cast<float>(v.throat));
+        rig.set(ParamId::mouth, static_cast<float>(v.mouth));
+        rig.engine.waitForGecko();
+        check(rig.transport(120.0, 4 * 48000), v.name, v.throat, 0.02);
+    };
+    for (const VoicePreset& v : kGeckoPresets)
+        speak(v);
+    for (const int throat : {0, 255})
+        for (const int mouth : {0, 255})
+            for (const int pitch : {16, 64, 255})
+                speak({"corner", 72, pitch, throat, mouth});
+    std::printf("  spoken: %.1f dB between the loudest and the quietest\n", 20.0 * std::log10(high / low));
+    for (int note = 36; note <= 84; note += 6)
+        for (const int throat : {0, 128, 240}) {
+            Rig rig("Hello how are you");
+            rig.set(ParamId::throat, static_cast<float>(throat));
+            check(rig.keys(note, 0, 24000), "note", note, 0.005);  // a big head is thin far above its first resonance
+        }
+    pass("testLevelIsEvenAndNeverClips");
+}
+
 void testSampleRates()
 {
     for (const double sr : {44100.0, 96000.0}) {
         Rig rig("Hello there.", sr);
         rig.set(ParamId::mode, 1.0f);
+        rig.set(ParamId::throat, 0.0f);  // the longest tube
         const std::vector<float> out = rig.transport(120.0, static_cast<std::size_t>(sr));
         assert(allFinite(out));
         assert(rms(out, 0, out.size()) > 0.01);
@@ -475,6 +582,8 @@ void testAudioPathDoesNotAllocate()
         rig.set(ParamId::mode, block % 200 < 100 ? 0.0f : 1.0f);
         if (block == 150)
             rig.set(ParamId::speed, 90.0f);  // a new score arrives while words play
+        rig.set(ParamId::throat, static_cast<float>(block * 37 % 256));  // another tube for nearly every word
+        rig.set(ParamId::mouth, static_cast<float>(block * 53 % 256));
         t.barBeat = std::fmod(block * 0.04, 4.0);
         MidiEvent event = on;
         event.data[1] = static_cast<std::uint8_t>(40 + block % 30);
@@ -531,6 +640,8 @@ int main()
     testEveryControlHasAnEffect();
     testGeckoIsBlockSizeIndependent();
     testGeckoLoudnessIsNearSam();
+    testMouthAndThroatMoveTheResonances();
+    testLevelIsEvenAndNeverClips();
     testSampleRates();
     testATextChangeIsPickedUp();
     testSpeakWaitsForTheScore();

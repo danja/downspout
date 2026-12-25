@@ -58,13 +58,41 @@ pressed or a step comes round. So:
 |---|---|
 | Speed (lower is faster, 72) | rate 1.3 x 72 / Speed, limited to 0.45-3 |
 | Pitch (lower is higher, 64) | melody scaled by 0.8 x 64 / Pitch, limited to 0.35-2.2; with Monotone, 6805.56 / Pitch Hz as for SAM |
-| Mouth, Throat | none: Gecko is a model of one man's voice |
+| Throat (128; higher is smaller) | length of the whole tube, nose included: 2^((128 - Throat) / 256), so 1.41 to 0.71 times |
+| Mouth (128; higher is more open) | widens the tube towards the lips and narrows it towards the throat, or the reverse: up to 0.35 (ln of the width) at each end |
 | Phonetic | the tokens are SAM phoneme codes, mapped to Geckospeach's (ARPAbet): stress 1-5 is primary, 6-8 secondary; `Q` is dropped |
 | Tone, Level | as for SAM |
 
 Sam's defaults (Speed 72, Pitch 64) give rate 1.3 and pitch 0.8, the settings of the Geckospeach page. The voice is
 scaled so its peaks are about those of SAM; its RMS is about 6 dB lower, since speech with breaths and soft syllables
 is less dense than SAM's even buzz.
+
+## Other voices
+
+Geckospeach models one man. **Mouth and Throat are Sam's addition** (`Head` in `gecko_core.hpp`): they reshape the
+tube under the same tongue, lips and timing. They do what SAM's do to its formants: a higher Throat raises every
+resonance, a higher Mouth raises the first. Measured on a held "ah", the first resonance is at 725 Hz; Mouth 0-255
+moves it from 575 to 775 Hz and Throat 0-255 from 550 to 950 Hz. At 128 and 128 nothing is changed, so the comparison
+with the JavaScript below still holds. They are read when a word starts, need no new score, and the longer tube is
+prepared beforehand, so nothing is allocated.
+
+The length is a whole number of slices (48 at 48 kHz for Geckospeach's own), so Throat moves in steps of about 2 %.
+
+| Preset | Speed | Pitch | Throat | Mouth | Spoken pitch (median) |
+|---|---|---|---|---|---|
+| Gecko | 72 | 64 | 128 | 128 | 88 Hz |
+| Lady | 72 | 34 | 180 | 140 | 167 Hz |
+| Kid | 78 | 26 | 235 | 160 | 216 Hz |
+| Giant | 100 | 100 | 10 | 110 | 57 Hz |
+| Cartoon | 56 | 24 | 255 | 230 | 238 Hz |
+| Zombie | 140 | 84 | 100 | 10 | 68 Hz |
+
+They were chosen from these measurements and the usual ratios of vocal tract length, not by ear. The melody, accent and
+breathiness stay those of the one man Geckospeach learned from.
+
+**Level.** A narrower throat and a higher pitch both make the tube louder (about 16 dB for a whole unit of `Head::open`,
+and 6 dB an octave). Both are taken out again: the first exactly at the measured slope, the second above 100 Hz, so
+Geckospeach's own speaking voice is not touched. Before this, sung notes from about C4 up clipped at the default Level.
 
 Gecko has four voices of polyphony (SAM has eight); the oldest is stolen.
 
@@ -97,7 +125,8 @@ numbers.
 
 ## CPU and memory
 
-One live voice of the tube costs about 2-4 % of one core in real time at 48 kHz, and roughly twice that at 96 kHz
+One live voice of the tube costs about 2-4 % of one core in real time at 48 kHz (more with a low Throat: the tube is
+up to 1.41 times as long), and roughly twice that at 96 kHz
 (measured on the development machine; four voices at once stay well under a core). The voice data, networks and dictionary add about 3 MB to the plugin; they are
 read once, by the first score. The audio thread does not allocate (tested).
 

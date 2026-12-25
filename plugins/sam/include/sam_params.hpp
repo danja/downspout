@@ -135,6 +135,23 @@ inline constexpr std::array<VoicePreset, 6> kVoicePresets = {{
     {"Alien", 100, 64, 150, 200},
 }};
 
+// Voices for Gecko, with the same four settings (see docs/gecko.md for what they do to it). The first is Geckospeach's
+// own voice. No name is in both tables, so a name says which engine it belongs to.
+inline constexpr std::array<VoicePreset, 6> kGeckoPresets = {{
+    {"Gecko", 72, 64, 128, 128},
+    {"Lady", 72, 34, 180, 140},
+    {"Kid", 78, 26, 235, 160},
+    {"Giant", 100, 100, 10, 110},
+    {"Cartoon", 56, 24, 255, 230},
+    {"Zombie", 140, 84, 100, 10},
+}};
+
+// The presets of an engine: 0 SAM, 1 Gecko (the Voice parameter).
+[[nodiscard]] constexpr const std::array<VoicePreset, 6>& presetsFor(const int voice) noexcept
+{
+    return voice != 0 ? kGeckoPresets : kVoicePresets;
+}
+
 inline constexpr const char* kDefaultText = "Hello world. This is Sam, speaking in time.";
 
 // ── MIDI note to SAM pitch ─────────────────────────────────────────────────

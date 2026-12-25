@@ -12,7 +12,7 @@
 #   check TEXT...    vet words/phonemes: what SAM reads and whether it accepts them (changes nothing)
 #   param NAME VALUE set a parameter, e.g. `param speed 90`, `param mode Transport`, `param loop off`
 #   params           list every parameter with value, range and options
-#   voice NAME       SAM | Elf | Robot | Stuffy | "Old Lady" | Alien
+#   voice NAME       SAM | Elf | Robot | Stuffy | "Old Lady" | Alien, or for Gecko: Gecko | Lady | Kid | Giant | Cartoon | Zombie
 #
 # SAM_PORT=7231 pins the port; otherwise the first live Sam from 7230 up is used.
 # Needs: curl, jq.

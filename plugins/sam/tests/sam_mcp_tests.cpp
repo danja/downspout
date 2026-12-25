@@ -352,12 +352,13 @@ void testGetParametersDescribesEveryParameter()
 void testSetVoiceAppliesAllFourKnobs()
 {
     Rig rig;
-    for (const VoicePreset& v : kVoicePresets) {
+    for (const int engine : {1, 0}) for (const VoicePreset& v : presetsFor(engine)) {
         assert(!call(rig.server, "set_voice", {{"preset", v.name}}).error);
         assert(rig.param(ParamId::speed) == static_cast<float>(v.speed));
         assert(rig.param(ParamId::pitch) == static_cast<float>(v.pitch));
         assert(rig.param(ParamId::throat) == static_cast<float>(v.throat));
         assert(rig.param(ParamId::mouth) == static_cast<float>(v.mouth));
+        assert(rig.param(ParamId::voice) == static_cast<float>(engine));  // a preset brings its engine
     }
     assert(!call(rig.server, "set_voice", {{"preset", "old lady"}}).error);   // case and spacing forgiven
     assert(rig.param(ParamId::pitch) == 32.0f);

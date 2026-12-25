@@ -1189,7 +1189,8 @@ embedded MCP server. **Voice** (`voice`, index 19, after the outputs) picks SAM 
 Dan Brickley (danbri.org), a vocal-tract model driven by neural networks, ported to C++. Gecko plans the whole
 text as sentences on a worker thread (numbers, money, times and titles read out) and plays each word's part of
 that score when SAM would speak it; keys and Monotone sing it at one pitch. Speed and Pitch map onto its rate
-and melody; Mouth and Throat are SAM only; four voices (`plugins/sam/docs/gecko.md`). **Remote control:** an HTTP MCP server on 127.0.0.1 (7230, then up to 7239 for further
+and melody, Throat onto the length of the vocal tract and Mouth onto how open it is; six presets of its own
+(Gecko, Lady, Kid, Giant, Cartoon, Zombie); four voices of polyphony (`plugins/sam/docs/gecko.md`). **Remote control:** an HTTP MCP server on 127.0.0.1 (7230, then up to 7239 for further
 instances; started at first activation; `DOWNSPOUT_SAM_MCP=0` disables) with tools `say` (replace the text and
 speak it once now in either mode), `set_text`, `get_text`, `check_text` (vet words/phonemes), `set_parameter`
 / `set_parameters` (number, boolean or panel label), `get_parameters`, `set_voice`, `get_status`, `get_port`;

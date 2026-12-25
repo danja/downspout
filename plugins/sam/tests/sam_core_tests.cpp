@@ -318,7 +318,9 @@ void testParameterTable()
     for (std::size_t i = 0; i < kInputParameterCount; ++i)
         assert(!kParameterSpecs[i].output);
 
-    for (const VoicePreset& v : kVoicePresets) {
+    std::set<std::string> names;
+    for (const int engine : {0, 1}) for (const VoicePreset& v : presetsFor(engine)) {
+        assert(names.insert(v.name).second);  // a name says which engine it belongs to
         const auto inside = [](const ParamId id, const int value) {
             const ParamSpec& p = kParameterSpecs[paramIndex(id)];
             return value >= p.minimum && value <= p.maximum;

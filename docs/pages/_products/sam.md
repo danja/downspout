@@ -59,8 +59,11 @@ takes about 40 microseconds), so nothing is allocated and the timing is sample-a
 Gecko models a vocal tract, a tube with a nose and vocal folds, moved by small neural networks trained on
 one speaker. It reads the whole text as sentences, with numbers, money, times and titles read out, and
 plays each word's part of the sentence when SAM would have spoken it, so the words keep their natural
-timing and melody. Keys and Monotone sing each word at one pitch instead. Speed and Pitch apply; Mouth
-and Throat are SAM's alone.
+timing and melody. Keys and Monotone sing each word at one pitch instead.
+
+Gecko has six voices of its own: **Gecko** (Geckospeach as it is), **Lady**, **Kid**, **Giant**, **Cartoon**
+and **Zombie**. They use the same four controls, but on a modelled head: **Throat** makes it bigger or smaller,
+and **Mouth** closes or opens it.
 
 ## Remote control
 

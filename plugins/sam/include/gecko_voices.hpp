@@ -44,6 +44,11 @@ struct GeckoScore {
 [[nodiscard]] double geckoRate(int speed) noexcept;
 [[nodiscard]] double geckoPitch(int pitch) noexcept;
 
+// Sam's Mouth and Throat (0-255, 128 = Geckospeach's own voice) as the shape of the head. As with SAM, a higher Throat
+// is a smaller voice and a higher Mouth raises the first resonance. They are not part of the score, so a change is
+// heard from the next word.
+[[nodiscard]] gecko::Head geckoHead(int mouth, int throat) noexcept;
+
 // Builds a score for one request (what the worker runs; also for tests).
 [[nodiscard]] std::unique_ptr<GeckoScore> buildGeckoScore(const GeckoRequest& request);
 
@@ -70,7 +75,8 @@ public:
     [[nodiscard]] const GeckoScore* scoreFor(const std::string& text) const noexcept;
     // Speaks token `slot` of `score`, from `seek` s into it. hz > 0: sung at that pitch (live pulses); otherwise with
     // the melody of the score. Returns false when the token says nothing.
-    bool start(const GeckoScore& score, std::size_t slot, double hz, float gain, int note, int channel, double seek);
+    bool start(const GeckoScore& score, std::size_t slot, double hz, float gain, int note, int channel, double seek,
+               const gecko::Head& head = {});
     void release(float samples, int note, int channel, bool matchNote) noexcept;
     void setBend(double ratio) noexcept { bend_ = ratio; }
     void clear() noexcept;

@@ -169,8 +169,9 @@ json describeParameter(const Engine& engine, const std::size_t index)
 json buildToolsList()
 {
     json presets = json::array();
-    for (const VoicePreset& v : kVoicePresets)
-        presets.push_back(v.name);
+    for (const int engine : {0, 1})
+        for (const VoicePreset& v : presetsFor(engine))
+            presets.push_back(v.name);
 
     const json textProp = prop("string",
         "What to speak: space-separated words, or SAM phoneme codes when phonetic is true (e.g. "
@@ -222,8 +223,9 @@ json buildToolsList()
          {"inputSchema", schema()}},
 
         {{"name", "set_voice"},
-         {"description", "Apply one of the six SAM manual voices (sets speed, pitch, mouth and throat together). "
-                         "The engine that speaks (SAM or Gecko) is the separate `voice` parameter."},
+         {"description", "Apply a ready-made voice: sets speed, pitch, mouth and throat together, and the engine it belongs "
+                         "to (the `voice` parameter). SAM: SAM, Elf, Robot, Stuffy, Old Lady, Alien. "
+                         "Gecko: Gecko, Lady, Kid, Giant, Cartoon, Zombie."},
          {"inputSchema", schema({{"preset", {{"type", "string"}, {"enum", presets}, {"description", "Voice name"}}}}, {"preset"})}},
 
         {{"name", "get_status"},
@@ -497,16 +499,19 @@ std::string SamMcpServer::handleMessage(const std::string& body)
 
         if (name == "set_voice") {
             const std::string wanted = normalise(stringArg("preset"));
-            for (const VoicePreset& v : kVoicePresets) {
-                if (normalise(v.name) != wanted)
-                    continue;
-                setOne(paramIndex(ParamId::speed), v.speed);
-                setOne(paramIndex(ParamId::pitch), v.pitch);
-                setOne(paramIndex(ParamId::throat), v.throat);
-                setOne(paramIndex(ParamId::mouth), v.mouth);
-                return makeResult(jsonContent({{"voice", v.name}, {"speed", v.speed}, {"pitch", v.pitch},
-                                               {"throat", v.throat}, {"mouth", v.mouth}}), id).dump();
-            }
+            for (const int engine : {0, 1})
+                for (const VoicePreset& v : presetsFor(engine)) {
+                    if (normalise(v.name) != wanted)
+                        continue;
+                    setOne(paramIndex(ParamId::speed), v.speed);
+                    setOne(paramIndex(ParamId::pitch), v.pitch);
+                    setOne(paramIndex(ParamId::throat), v.throat);
+                    setOne(paramIndex(ParamId::mouth), v.mouth);
+                    setOne(paramIndex(ParamId::voice), engine);
+                    return makeResult(jsonContent({{"voice", v.name}, {"engine", kVoiceNames[static_cast<std::size_t>(engine)]},
+                                                   {"speed", v.speed}, {"pitch", v.pitch}, {"throat", v.throat},
+                                                   {"mouth", v.mouth}}), id).dump();
+                }
             throw std::runtime_error("unknown voice '" + stringArg("preset") + "'");
         }
 

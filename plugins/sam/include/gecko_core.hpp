@@ -56,6 +56,14 @@ struct PulseView {
     std::size_t count = 0;
 };
 
+// Whose head it is. Not in Geckospeach, which models one man: this is Sam's addition, and the default leaves his voice
+// exactly as it was.
+struct Head {
+    double length = 1.0;  // of the throat, mouth and nose; shorter is a smaller person: every resonance goes up
+    double open = 0.0;    // > 0: a wider mouth and a narrower throat (the first resonance goes up); < 0: the reverse
+    bool operator==(const Head&) const = default;
+};
+
 // What geckospeach.js Tracks.empty() gives, with the tracks filled in.
 struct Score {
     double fs = 48000.0;
@@ -118,11 +126,11 @@ std::array<double, 5> peakFilter(double hz, double dB, double fs) noexcept;
 // One voice of the tube. prepare() allocates; start() and nextSample() do not.
 class Synth {
 public:
-    // maxSlices: the largest Score::slices this voice will play (48 * fs / 48000).
+    // maxSlices: the longest tube this voice will play, in slices (Score::slices times the longest Head::length).
     void prepare(double fs, int maxSlices);
     // Plays `score` from `startSample` (rounded down to a block of 32): the tube and all filters start empty, as in a
     // new geckospeach-core.js Voice. `pulses` may be the score's own or the caller's (sung) pulses.
-    void start(const Score& score, const PulseView& pulses, std::int64_t startSample) noexcept;
+    void start(const Score& score, const PulseView& pulses, std::int64_t startSample, const Head& head = {}) noexcept;
     void setPulses(const PulseView& pulses) noexcept { pulses_ = pulses; }
     [[nodiscard]] double nextSample() noexcept;
 
@@ -130,6 +138,7 @@ public:
     [[nodiscard]] double time() const noexcept { return static_cast<double>(sample_) / fs_; }
     [[nodiscard]] bool prepared() const noexcept { return maxSlices_ > 0; }
     [[nodiscard]] std::size_t period() const noexcept { return folds_.period; }
+    [[nodiscard]] int slices() const noexcept { return n_; }
 
 private:
     struct Pocket {
@@ -163,7 +172,7 @@ private:
     };
 
     // tube
-    void buildTube(int n);
+    void buildTube(int n);  // allocates only when n is larger than any before
     void resetTube() noexcept;
     void glide(double f) noexcept;
     void setShape(const double* areas, double noseArea, double tongueArea) noexcept;
@@ -218,6 +227,8 @@ private:
     };
     std::vector<Wave> waves_;
     std::vector<double> widths_, areas_;
+    double open_ = 0.0;
+    std::vector<double> openness_;  // Head::open at each slice: the width is multiplied by it
 
     // Voice
     Folds folds_;

@@ -64232,7 +64232,7 @@
      "automatable": true,
      "host_index": 2085,
      "default_normalized": 0.501961,
-     "note": "SAM mouth formant scaling, which colours vowels. Default 128. No effect on the Gecko voice."
+     "note": "SAM mouth formant scaling, which colours vowels. Default 128. Gecko: how open the mouth is (higher raises the first resonance), heard from the next word."
     },
     {
      "index": 4,
@@ -64249,7 +64249,7 @@
      "automatable": true,
      "host_index": 2086,
      "default_normalized": 0.501961,
-     "note": "SAM throat formant scaling, which sets the voice's size. Default 128. No effect on the Gecko voice."
+     "note": "SAM throat formant scaling, which sets the voice's size. Default 128. Gecko: the length of the vocal tract, 1.41 (0, big) to 0.71 (255, small) times its own, heard from the next word."
     },
     {
      "index": 5,

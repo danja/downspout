@@ -102,19 +102,7 @@ void Synth::prepare(const double fs, const int slices)
 {
     fs_ = fs;
     maxSlices_ = slices;
-    buildTube(slices);
-
-    // The tongue bends the tube in six waves (q0 to q5, cm), less near the two ends.
-    waves_.assign(static_cast<std::size_t>(slices), Wave {});
-    for (int i = 0; i < slices; ++i) {
-        const double u = ((i + 0.5) / slices - 0.08) / (0.99 - 0.08);
-        Wave& w = waves_[static_cast<std::size_t>(i)];
-        w.taper = u > 0.0 && u < 1.0 ? std::min({1.0, 4.0 * u, 6.0 * (1.0 - u)}) : 0.0;
-        for (int k = 0; k < 6; ++k)
-            w.w[k] = std::cos((k + 1) * kPi * u);
-    }
-    widths_.assign(static_cast<std::size_t>(slices), 0.0);
-    areas_.assign(static_cast<std::size_t>(slices), 0.0);
+    buildTube(slices);  // the longest one: later ones fit in its memory
 
     breathColour_.prepare(kBreathTaps);
     breathBands_.prepare(kBandTaps);
@@ -143,8 +131,8 @@ void Synth::buildTube(const int n)
     nose_ = Joint {};
     nose_.at = share(0.4);
     const auto pocket = [&](Pocket& p, const int at, const int length) {
-        p = Pocket {};
         p.at = at;
+        p.i = 0;
         p.waves.assign(static_cast<std::size_t>(2 * length), 0.0);
         p.loss = std::pow(kLoss, 2 * length);
     };
@@ -169,6 +157,20 @@ void Synth::buildTube(const int n)
     wall0_ = c / (1.0 + c);
     wall1_ = -c / (1.0 + c);
     wall2_ = (1.0 - c) / (1.0 + c);
+
+    // The tongue bends the tube in six waves (q0 to q5, cm), less near the two ends.
+    waves_.assign(static_cast<std::size_t>(n), Wave {});
+    for (int i = 0; i < n; ++i) {
+        const double u = ((i + 0.5) / n - 0.08) / (0.99 - 0.08);
+        Wave& wave = waves_[static_cast<std::size_t>(i)];
+        wave.taper = u > 0.0 && u < 1.0 ? std::min({1.0, 4.0 * u, 6.0 * (1.0 - u)}) : 0.0;
+        for (int k = 0; k < 6; ++k)
+            wave.w[k] = std::cos((k + 1) * kPi * u);
+    }
+    row(widths_, n);
+    row(areas_, n);
+    openness_.assign(static_cast<std::size_t>(n), 1.0);
+    open_ = 0.0;
 
     // The nose: 0.64 of the length of the mouth, wide in the middle (areas in cm2).
     const int m = share(0.64);
@@ -225,13 +227,21 @@ double Synth::lossOf(const double area) const noexcept
     return kLoss * std::exp((-0.003 * slice_) / radius);
 }
 
-void Synth::start(const Score& score, const PulseView& pulses, const std::int64_t startSample) noexcept
+void Synth::start(const Score& score, const PulseView& pulses, const std::int64_t startSample, const Head& head) noexcept
 {
     score_ = &score;
     pulses_ = pulses;
-    if (score.slices != n_ || score.steps < 2) {
-        score_ = nullptr;  // prepared for another sample rate: silent
+    const int slices = std::max(16, roundJs(score.slices * head.length));
+    if (score.fs != fs_ || slices > maxSlices_ || score.steps < 2) {
+        score_ = nullptr;  // prepared for another sample rate or a shorter head: silent
         return;
+    }
+    if (slices != n_)
+        buildTube(slices);
+    if (head.open != open_) {
+        open_ = head.open;
+        for (int i = 0; i < n_; ++i)
+            openness_[static_cast<std::size_t>(i)] = std::exp(-open_ * std::cos(kPi * (i + 0.5) / n_));
     }
     sample_ = std::max<std::int64_t>(0, startSample) / kBlock * kBlock;
     seed_ = 7;
@@ -411,7 +421,7 @@ void Synth::nextShape() noexcept
     gain_.breathHigh = std::exp(at(tHf));
     gain_.hissInside = std::exp(at(tFr));
     gain_.hissOutside = std::exp(at(tFout));
-    gain_.hissPlace = std::max(1.0, std::min(static_cast<double>(score.slices - 1), at(tPlace) * score.slices - 0.5));
+    gain_.hissPlace = std::max(1.0, std::min(static_cast<double>(n_ - 1), at(tPlace) * n_ - 0.5));
     const double corner = at(tFc);  // Hz
     gain_.hissCorner = 1.0 - std::exp((-2.0 * kPi * std::min(corner, fs_ * 0.45)) / fs_);
     gain_.hissLevel = std::pow(1e4 / corner, 0.85);
@@ -475,7 +485,7 @@ void Synth::areasAt(const double t) noexcept
             d = 0.6 + ((x - 0.13) / 0.05) * 1.1;
         const Wave& w = waves_[static_cast<std::size_t>(i)];
         d += (q0 * w.w[0] + q1 * w.w[1] + q2 * w.w[2] + q3 * w.w[3] + q4 * w.w[4] + q5 * w.w[5]) * w.taper;
-        d = std::max(0.08, d);
+        d = std::max(0.08, d * openness_[static_cast<std::size_t>(i)]);
         if (body > 0.0)
             d *= std::max(0.0, 1.0 - body * nearTo(x, bodyPlace, 0.11));
         if (tip > 0.0)

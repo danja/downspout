@@ -1,5 +1,10 @@
 # Mistakes log
 
+## sam: the Gecko voice clipped when sung above about C4 (2026-12-25)
+- **What happened:** at the default Level and full velocity, sung Gecko words reached full scale from about C4 up (true peaks up to 3.7), and speech with a low Pitch value ran about 6 dB hot. The port had been reported as finished.
+- **Root cause:** loudness was only tested for the default spoken voice. The tube gets about 6 dB louder with each octave of pitch, and nothing took that out.
+- **Prevention:** `testLevelIsEvenAndNeverClips` sings C2 to C6 at full velocity and speaks every preset and the corners of Mouth, Throat and Pitch. For any new voice, measure level over the whole playable range, with Level low so clipping does not hide the true peak.
+
 ## Paddy input and host tests
 
 The right-click reset used X11 button numbering. DGL remaps buttons, so use its

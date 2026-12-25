@@ -426,7 +426,8 @@ void Engine::startWord(const Snapshot& s, const std::size_t slot, const bool sin
     if (s.voiceKind == 1) {
         // Silent until the score of this text is made (tens of ms after a change).
         if (const GeckoScore* score = gecko_->scoreFor(script_->text))
-            gecko_->start(*score, slot, sing ? hz : 0.0, gain, note, channel, seekSeconds);
+            gecko_->start(*score, slot, sing ? hz : 0.0, gain, note, channel, seekSeconds,
+                          geckoHead(s.voice.mouth, s.voice.throat));
         return;
     }
     char word[kMaxWordChars + 1];

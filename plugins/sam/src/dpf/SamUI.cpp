@@ -79,7 +79,7 @@ protected:
             editing_ = true;
             repaint();
         } else if (id >= kActionPresetBase && id < kActionPresetBase + static_cast<int>(core::kVoicePresets.size())) {
-            const auto& v = core::kVoicePresets[static_cast<std::size_t>(id - kActionPresetBase)];
+            const auto& v = core::presetsFor(intValue(P(core::ParamId::voice)))[static_cast<std::size_t>(id - kActionPresetBase)];
             commit(P(core::ParamId::speed), static_cast<float>(v.speed));
             commit(P(core::ParamId::pitch), static_cast<float>(v.pitch));
             commit(P(core::ParamId::throat), static_cast<float>(v.throat));
@@ -530,14 +530,15 @@ private:
     {
         const bool gecko = intValue(P(core::ParamId::voice)) != 0;
         drawPanel(b, "VOICE", kVoiceAccent, gecko ? "Gecko: Geckospeach by Dan Brickley" : "SAM's four controls");
-        label(b.x + 14.0f, b.y + 40.0f, "Presets from the SAM manual", true, 11.0f);
+        label(b.x + 14.0f, b.y + 40.0f, gecko ? "Voices for Gecko" : "Presets from the SAM manual", true, 11.0f);
 
         const int speed = intValue(P(core::ParamId::speed)), pitch = intValue(P(core::ParamId::pitch));
         const int throat = intValue(P(core::ParamId::throat)), mouth = intValue(P(core::ParamId::mouth));
         const float gap = 6.0f;
         const float bw = (b.w - 28.0f - 2.0f * gap) / 3.0f;
-        for (std::size_t i = 0; i < core::kVoicePresets.size(); ++i) {
-            const auto& v = core::kVoicePresets[i];
+        const auto& presets = core::presetsFor(gecko ? 1 : 0);
+        for (std::size_t i = 0; i < presets.size(); ++i) {
+            const auto& v = presets[i];
             const bool active = v.speed == speed && v.pitch == pitch && v.throat == throat && v.mouth == mouth;
             const float col = static_cast<float>(i % 3), row = static_cast<float>(i / 3);
             drawButton(kActionPresetBase + static_cast<int>(i), v.name,
@@ -548,13 +549,9 @@ private:
         std::snprintf(buffer, sizeof(buffer), "%d", speed);
         drawSlider(P(core::ParamId::speed), "Speed (lower is faster)", buffer, {b.x + 14.0f, b.y + 126.0f, b.w - 28.0f, 34.0f}, kVoiceAccent);
         std::snprintf(buffer, sizeof(buffer), "%d", mouth);
-        drawSlider(P(core::ParamId::mouth), gecko ? "Mouth (SAM voice only)" : "Mouth (vowel colour)", buffer, {b.x + 14.0f, b.y + 168.0f, b.w - 28.0f, 34.0f}, kVoiceAccent);
+        drawSlider(P(core::ParamId::mouth), gecko ? "Mouth (closed to open)" : "Mouth (vowel colour)", buffer, {b.x + 14.0f, b.y + 168.0f, b.w - 28.0f, 34.0f}, kVoiceAccent);
         std::snprintf(buffer, sizeof(buffer), "%d", throat);
-        drawSlider(P(core::ParamId::throat), gecko ? "Throat (SAM voice only)" : "Throat (voice size)", buffer, {b.x + 14.0f, b.y + 210.0f, b.w - 28.0f, 34.0f}, kVoiceAccent);
-        if (gecko) {
-            // Gecko is a model of one man's voice: Speed and Pitch apply, Mouth and Throat are SAM's alone.
-            veil({b.x + 8.0f, b.y + 164.0f, b.w - 16.0f, 84.0f});
-        }
+        drawSlider(P(core::ParamId::throat), gecko ? "Throat (big to small head)" : "Throat (voice size)", buffer, {b.x + 14.0f, b.y + 210.0f, b.w - 28.0f, 34.0f}, kVoiceAccent);
     }
 
     // Fades a part of the panel that does nothing in the current mode. The controls underneath stay

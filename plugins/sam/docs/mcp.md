@@ -49,7 +49,7 @@ claude mcp add --transport http sam http://localhost:7230/mcp
 | `set_parameter` | `name`, `value` | One parameter, by symbol or panel name; number, boolean or option label |
 | `set_parameters` | `values` (object) | Several, in order; stops at the first error and reports what was applied |
 | `get_parameters` | | Every parameter: value, range, default, unit, options |
-| `set_voice` | `preset` | SAM, Elf, Robot, Stuffy, Old Lady or Alien (speed, pitch, throat, mouth together). Not the engine: that is the `voice` parameter |
+| `set_voice` | `preset` | SAM, Elf, Robot, Stuffy, Old Lady or Alien for the SAM engine; Gecko, Lady, Kid, Giant, Cartoon or Zombie for Gecko. Sets speed, pitch, throat and mouth together, and the engine (the `voice` parameter) |
 | `get_status` | | Mode, text, `current_word` (1-based, 0 = silent), port |
 | `get_port` | | The bound port |
 

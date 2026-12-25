@@ -19,6 +19,15 @@ constexpr double kFadeOut = 0.020;    // s, the end of the tail
 constexpr float kGain = 4.5f;         // peaks near the SAM voice's (see testGeckoLoudnessIsNearSam)
 constexpr double kLowestHz = 40.0;
 constexpr double kHighestHz = 1000.0;
+constexpr double kThroatOctave = 256.0;  // steps of Throat for half the length: 0-255 is 1.41 to 0.71 times
+constexpr double kMouthRange = 0.35;     // ln of the width at the lips, at the ends of Mouth
+// A narrower throat takes more pressure from the folds: Head::open changes the level by about -16.3 dB for 1 (measured
+// over a sentence, both ways), which this takes out again, in ln.
+constexpr double kOpenLevel = 16.3 / 8.686;
+// More pulses in a second are louder, by about 6 dB an octave (measured from C2 to C6), so a high voice is turned down
+// from here up. Geckospeach's own speech, near 88 Hz at Sam's default Pitch, is below it and stays as it was.
+constexpr double kLevelHz = 100.0;
+constexpr double kSpeechHz = 110.0;  // the middle of the spoken melody at geckoPitch() = 1
 
 }  // namespace
 
@@ -30,6 +39,14 @@ double geckoRate(const int speed) noexcept
 double geckoPitch(const int pitch) noexcept
 {
     return std::clamp(0.8 * 64.0 / std::max(1, pitch), 0.35, 2.2);
+}
+
+gecko::Head geckoHead(const int mouth, const int throat) noexcept
+{
+    gecko::Head head;
+    head.length = std::exp2((128.0 - std::clamp(throat, 0, 255)) / kThroatOctave);
+    head.open = kMouthRange * (std::clamp(mouth, 0, 255) - 128.0) / 128.0;
+    return head;
 }
 
 std::unique_ptr<GeckoScore> buildGeckoScore(const GeckoRequest& request)
@@ -109,8 +126,9 @@ void GeckoBank::prepare(const double fs)
         return;
     fs_ = fs;
     const int slices = static_cast<int>(std::floor(48.0 * fs / 48000.0 + 0.5));
+    const int longest = static_cast<int>(std::ceil(slices * geckoHead(128, 0).length));
     for (Voice& voice : voices_) {
-        voice.synth.prepare(fs, slices);
+        voice.synth.prepare(fs, longest);
         voice.times.assign(kMaxPulses, 0.0);
         voice.slack.assign(kMaxPulses, 0.0f);
         voice.level.assign(kMaxPulses, 0.0f);
@@ -169,7 +187,7 @@ const GeckoScore* GeckoBank::scoreFor(const std::string& text) const noexcept
 }
 
 bool GeckoBank::start(const GeckoScore& score, const std::size_t slot, const double hz, const float gain,
-                      const int note, const int channel, const double seek)
+                      const int note, const int channel, const double seek, const gecko::Head& head)
 {
     const gecko::Spoken& spoken = score.spoken;
     if (fs_ <= 0.0 || score.request.fs != fs_ || slot >= spoken.tokens.size())
@@ -198,12 +216,13 @@ bool GeckoBank::start(const GeckoScore& score, const std::size_t slot, const dou
     v.hz = hz > 0.0 ? std::clamp(hz, kLowestHz, kHighestHz) : 0.0;
     v.pulses = 0;
     v.synth.start(spoken.score, v.hz > 0.0 ? gecko::PulseView {} : spoken.score.pulses(),
-                  static_cast<std::int64_t>(std::floor(from * fs_)));
+                  static_cast<std::int64_t>(std::floor(from * fs_)), head);
     v.sample = 0;
     v.fadeIn = std::max<std::int64_t>(1, static_cast<std::int64_t>(kFadeIn * fs_));
     v.end = static_cast<std::int64_t>((to - v.synth.time()) * fs_);
     v.fadeOutFrom = v.end - static_cast<std::int64_t>(kFadeOut * fs_);
-    v.gain = gain * kGain;
+    const double pitchHz = v.hz > 0.0 ? v.hz : kSpeechHz * geckoPitch(score.request.pitch);
+    v.gain = gain * kGain * static_cast<float>(std::exp(kOpenLevel * head.open) * std::min(1.0, kLevelHz / pitchHz));
     v.releaseGain = 1.0f;
     v.releaseStep = 0.0f;
     v.lastOut = 0.0f;
