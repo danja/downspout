@@ -126,6 +126,7 @@ The CMake install declarations currently cover 109 VST3 bundles; the authoritati
 - `mnemosyne.vst3` with UI
 - `moka.vst3` with UI
 - `monochord.vst3` with UI
+- `dapple.vst3` with UI
 - `mosaic.vst3` with UI
 - `mouth.vst3` with UI
 - `nam.vst3` with UI

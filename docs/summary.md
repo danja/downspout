@@ -235,6 +235,12 @@ along it you pluck, strike or bow (a string plucked a fifth of the way along has
 partials of a thick string, and **Pickup** puts a comb filter along it. Two body resonances and a damper on note-off finish it. The panel shows the shape the string starts in and the harmonics that gives. Use it for
 guitar-like plucks, hammered strings, bowed drones, or any of the generators (bassgen for a plucked bass, harmonic-atlas for chords). See `plugins/monochord/docs/design.md`.
 
+### Dapple (`dapple.vst3`)
+
+An eight-voice synthesiser whose waveform is a living pattern: stripes grow on a ring as Turing described for animal coats, and the ring is read once per cycle. Start from a preset (**Bloom**, **Talker**, **Wobble**, **Swarm**,
+**Shimmer**, **Merge**, **Pluck**), move the formant with **Harmonic**, and set how restless it is with **Unrest** (2 or more, with **Focus** above 1) and **Rate**. Keep Focus up, or the note is heard at a harmonic. **Env to Drive** with Drive below 0
+makes the pattern itself grow and dissolve with the note. Mono output: follow it with chorale or a reverb. Use it for evolving pads, vocal-like leads and drones; prefer strata or quartet for a sound that must stay put. See `plugins/dapple/docs/design.md`.
+
 ### Genie (`genie.vst3`)
 
 A neural instrument you breed: eleven pretrained DDSP instruments (violin, flute, trumpet, saxophone, sung vowels, bassoon, clarinet, trombone, tuba, melodica, sitar)

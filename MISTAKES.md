@@ -380,6 +380,18 @@ Format: what happened, root cause, prevention.
   - Disable the fix once and confirm the regression test fails before choosing its bound.
   - Check generated files with Read or `grep`, never git, unless the user has approved git for the session.
 
+## 2026-12-25: dapple
+
+- **What happened:**
+  - A test script started the standalone against `jackd -n dappletest` with `JACK_DEFAULT_SERVER` set, meaning to be private. On this machine libjack is PipeWire's and ignores both, so the app joined the user's desktop audio graph and may have played about 12 s of test notes through the speakers.
+  - The band-limit fade let through one harmonic above the limit, which folded back at -26 dB on the highest notes. The aliasing test found it.
+  - Preset seeds were re-chosen by the settled spectrum alone, so "Merge" no longer merged. The generated figure showed it.
+- **Root cause:**
+  - Assuming JACK's server name isolates a client without checking which libjack is installed; an off-by-one in a fade; matching a time-varying sound by its end state.
+- **Prevention:**
+  - Before running a standalone with notes, list the ports (`jack_lsp`) with no app running: if the user's sound card is there, it is not private. Test audio through the core, not the desktop.
+  - Test aliasing on the top octave as well as mid notes. Compare evolving sounds by their path, and look at a picture of it.
+
 ## Template
 
 ## <plugin/area>: <short description> (YYYY-MM-DD)

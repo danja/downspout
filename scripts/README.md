@@ -105,3 +105,17 @@ Writes an original 96-bar, 138 BPM A-minor trance arrangement (DrumKit, Basilico
 Canticle arp and pad, Floozy lead, Guardian on the master) to
 `artifacts/reaper/trance-original.RPP`, using the header of `mosaic-showcase.RPP`.
 Plugin patches are left at their defaults.
+
+---
+
+## Synthesis prototypes
+
+### `turing-wave-prototype.py`
+
+Offline test of a waveform that evolves by reaction-diffusion: one cycle is a
+ring, a Swift-Hohenberg equation evolves it, and an oscillator reads round it.
+Needs numpy. The equation is in the script's docstring.
+
+`scripts/turing-wave-prototype.py --output-dir DIR` writes seven presets, a sweep
+of each parameter and `report.json`. Add `--name x --harmonic 7 --unrest 2 ...`
+to render a single sound.

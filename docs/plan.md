@@ -514,6 +514,9 @@ Progress as of 2026-05-27:
   JACK standalone with a 1 kHz sine (recorded output measured at -6.02 dBFS peak
   and -9.03 dBFS RMS), while host validation in REAPER remains;
 - `paddy` implements a polyphonic reverse and forward modal bell instrument with independent control of five mode pairs. See `plugins/paddy/docs/design.md`.
+- `dapple` is an eight-voice synthesiser whose waveforms are reaction-diffusion patterns (a Swift-Hohenberg ring with a damping cap and a slow recovery
+  field), in the Magneto look, with a live stripe view. It began as `scripts/turing-wave-prototype.py`, which its core matches. ADSR with
+  an optional path to the pattern's drive, eight presets, no plugin state. See `plugins/dapple/docs/design.md`. Listening and host validation remain;
 - `genie` now exists as a DDSP neural instrument breeder: the pretrained
   DDSP-VST decoders (Apache-2.0, float16 `.gmodel`, about 40 MB in the bundle)
   ported to C++ with an oscillator bank and filtered noise, a genome of adapter,

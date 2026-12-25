@@ -114,6 +114,9 @@ current Downspout plugins.
   a 4 s buffer and replayed by up to 32 overlapping grains (position, size, shape,
   pitch, density, scatter), with feedback, a Griesinger reverb, freeze, and optional
   host-grid grain triggering.
+- [`Dapple`]({{ '/plugins/dapple/' | relative_url }}): one cycle is a ring u(x) following du/dt = rate (L u + focus cos(x) u + asymmetry u^2 - u^3 - unrest v), dv/dt = 0.2 rate (u - v), with
+  L(h) = drive - d / (1 + d / cap) for harmonic h, d = ((1 - (h / harmonic)^2) / width)^2 and cap = max(drive, 0) + 1 / edge. 63 harmonics are advanced 400 times a second by an exponential Runge-Kutta step (ETD2RK), the products being
+  taken on 256 points, and each state is drawn as a band-limited 1024-point cycle that fades into the next. The page explains it with figures.
 - [`Monochord`]({{ '/plugins/monochord/' | relative_url }}): a delay line of N samples in a loop with a one-pole low-pass (1 - a) / (1 - a z^-1), a first-order all-pass (c + z^-1) / (1 + c z^-1) for the fraction and four more for
   stiffness. For a note f0 the fixed phase delays at omega0 = 2 pi f0 / sr are summed, the remainder of the period gives N and a fraction d in [0.5, 1.5), and the all-pass coefficient is found by bisection so that its phase delay at
   omega0 equals d: the loop delay at f0 is exactly sr / f0. The loop gain is 10^(-3 / (decay f0)) / |H_lp(omega0)|. A pluck is a triangle with its apex at the position (rounded by (1/4, 1/2, 1/4) passes), a hammer a half-sine of width

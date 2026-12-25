@@ -175,6 +175,7 @@ The [plugin reference](docs/pages/plugins-summary.md) has the ports, MIDI roles 
 | [xoxolo](plugins/xoxolo/README.md) | `xoxolo.vst3` | MIDI generator | Simple x0x-style drum pattern editor with 11 drumkit lanes and a 32-step maximum. |
 | [PadSeq](plugins/padseq/README.md) | `padseq.vst3` | MIDI generator | Paged 8x8 Launchpad step sequencer with note/time grid, 1-32 steps, canonical scales and GM drum mapping. |
 | [Energise](plugins/energise/README.md) | `energise.vst3` | Audio effect / offline tool | Captures host-BBT-aligned bars of a drum break, detects and classifies hits, edits and quantises them on the DAW grid, then resynthesises and loops the result with Audio Out, MIDI Out and BBT Loop switches. |
+| [Dapple](plugins/dapple/README.md) | `dapple.vst3` | Instrument | Eight-voice synthesiser whose waveforms grow, merge and move as Turing's reaction-diffusion patterns do, with a live view of the stripes. |
 | [Genie](plugins/genie/README.md) | `genie.vst3` | Instrument | DDSP neural instrument breeder: choose one of eleven pretrained neural instruments (violin, flute, trumpet, sax, voice...), then breed it four variants at a time; `.genie` presets. |
 | [Paddy](plugins/paddy/README.md) | `paddy.vst3` | Instrument | Reverse swells and forward rings from ten measured bell modes, with stereo ambience. |
 | [Harmonic Atlas](plugins/harmonic-atlas/README.md) | `harmonic_atlas.vst3` | MIDI generator | Autonomous tonal, modal, chromatic-mediant, and neo-Riemannian-inspired harmony. |

@@ -3155,6 +3155,593 @@ dsp:damiano a trn:PluginProfile ;
     rdfs:comment "Stereo distortion with six modes (soft clip, tanh, fuzz, overdrive, tube, wavefold), optional split left/right processing for a binaural effect, and MIDI CC control of drive and shape per channel via Drift." ;
     foaf:homepage <https://danja.github.io/downspout/plugins/damiano/> .
 
+dsp:dapple a trn:PluginProfile ;
+    rdfs:label "Dapple" ;
+    pu:supportedPlatform pu:Linux,
+        pu:MacOS,
+        pu:Windows ;
+    trn:accepts trn:Midi ;
+    trn:audioInputs 0 ;
+    trn:audioOutputs 2 ;
+    trn:bundleName "dapple.vst3" ;
+    trn:fillsPart trn:LeadPart,
+        trn:PadPart ;
+    trn:midiInputs 1 ;
+    trn:midiOutputs 0 ;
+    trn:parameter [ rdfs:label "Harmonic" ;
+            lv2:index 0 ;
+            lv2:maximum 16 ;
+            lv2:minimum 1 ;
+            lv2:portProperty pprops:logarithmic ;
+            trn:default 5 ;
+            trn:paramId 2082 ;
+            trn:raises trn:Brightness ;
+            trn:symbol "harmonic" ;
+            rdfs:comment "Number of stripes round the ring that is favoured, heard as a formant (logarithmic)" ],
+        [ rdfs:label "Drive" ;
+            lv2:index 1 ;
+            lv2:maximum 3 ;
+            lv2:minimum -1 ;
+            trn:default 5e-01 ;
+            trn:paramId 2083 ;
+            trn:raises trn:Energy ;
+            trn:symbol "drive" ;
+            rdfs:comment "Growth of the pattern; below 0 it dies away unless Focus is strong" ],
+        [ rdfs:label "Seed" ;
+            lv2:index 10 ;
+            lv2:maximum 99 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:default 1 ;
+            trn:paramId 2092 ;
+            trn:symbol "seed" ;
+            rdfs:comment "Which starting pattern; 0 gives every note a new one. The same settings can settle differently for another seed" ],
+        [ rdfs:label "Attack" ;
+            lv2:index 11 ;
+            lv2:maximum 5000 ;
+            lv2:minimum 1 ;
+            lv2:portProperty pprops:logarithmic ;
+            trn:default 10 ;
+            trn:paramId 2093 ;
+            trn:symbol "attack" ;
+            trn:unit "ms" ;
+            rdfs:comment "Attack in ms (logarithmic)" ],
+        [ rdfs:label "Decay" ;
+            lv2:index 12 ;
+            lv2:maximum 10000 ;
+            lv2:minimum 5 ;
+            lv2:portProperty pprops:logarithmic ;
+            trn:default 600 ;
+            trn:paramId 2094 ;
+            trn:symbol "decay" ;
+            trn:unit "ms" ;
+            rdfs:comment "Decay in ms (logarithmic)" ],
+        [ rdfs:label "Sustain" ;
+            lv2:index 13 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 8e-01 ;
+            trn:paramId 2095 ;
+            trn:symbol "sustain" ;
+            rdfs:comment "Sustain level" ],
+        [ rdfs:label "Release" ;
+            lv2:index 14 ;
+            lv2:maximum 10000 ;
+            lv2:minimum 5 ;
+            lv2:portProperty pprops:logarithmic ;
+            trn:default 300 ;
+            trn:paramId 2096 ;
+            trn:symbol "release" ;
+            trn:unit "ms" ;
+            rdfs:comment "Release in ms (logarithmic)" ],
+        [ rdfs:label "Env to Drive" ;
+            lv2:index 15 ;
+            lv2:maximum 2 ;
+            lv2:minimum -2 ;
+            trn:default 0 ;
+            trn:paramId 2097 ;
+            trn:symbol "env_drive" ;
+            rdfs:comment "How much the envelope adds to Drive; with Drive below 0 the pattern grows with the note and dissolves on release" ],
+        [ rdfs:label "Velocity" ;
+            lv2:index 16 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 6e-01 ;
+            trn:paramId 2098 ;
+            trn:symbol "velocity" ;
+            rdfs:comment "Softer notes are quieter and bloom more slowly; 0 = every note alike" ],
+        [ rdfs:label "Bend Range" ;
+            lv2:index 17 ;
+            lv2:maximum 24 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:default 2 ;
+            trn:paramId 2099 ;
+            trn:symbol "bend_range" ;
+            trn:unit "st" ;
+            rdfs:comment "Pitch bend range in semitones, per MIDI channel" ],
+        [ rdfs:label "Level" ;
+            lv2:index 18 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 7e-01 ;
+            trn:paramId 2100 ;
+            trn:symbol "level" ;
+            rdfs:comment "Output level" ],
+        [ rdfs:label "Voices" ;
+            lv2:index 19 ;
+            lv2:maximum 8 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:paramId 2101 ;
+            trn:readonly true ;
+            trn:symbol "voices" ;
+            rdfs:comment "Read-only, for the panel: the number of voices sounding, and the newest voice's first 24 harmonics" ],
+        [ rdfs:label "Focus" ;
+            lv2:index 2 ;
+            lv2:maximum 2 ;
+            lv2:minimum 0 ;
+            trn:default 1.2e+00 ;
+            trn:paramId 2084 ;
+            trn:symbol "focus" ;
+            rdfs:comment "Gathers the stripes at one side of the ring; at 0 the fundamental vanishes and the note is heard at a harmonic" ],
+        [ rdfs:label "Harmonic 1 Re" ;
+            lv2:index 20 ;
+            lv2:maximum 4 ;
+            lv2:minimum -4 ;
+            trn:paramId 2102 ;
+            trn:readonly true ;
+            trn:symbol "harmonic_1_re" ;
+            rdfs:comment "Read-only, for the panel: the number of voices sounding, and the newest voice's first 24 harmonics" ],
+        [ rdfs:label "Harmonic 1 Im" ;
+            lv2:index 21 ;
+            lv2:maximum 4 ;
+            lv2:minimum -4 ;
+            trn:paramId 2103 ;
+            trn:readonly true ;
+            trn:symbol "harmonic_1_im" ;
+            rdfs:comment "Read-only, for the panel: the number of voices sounding, and the newest voice's first 24 harmonics" ],
+        [ rdfs:label "Harmonic 2 Re" ;
+            lv2:index 22 ;
+            lv2:maximum 4 ;
+            lv2:minimum -4 ;
+            trn:paramId 2104 ;
+            trn:readonly true ;
+            trn:symbol "harmonic_2_re" ;
+            rdfs:comment "Read-only, for the panel: the number of voices sounding, and the newest voice's first 24 harmonics" ],
+        [ rdfs:label "Harmonic 2 Im" ;
+            lv2:index 23 ;
+            lv2:maximum 4 ;
+            lv2:minimum -4 ;
+            trn:paramId 2105 ;
+            trn:readonly true ;
+            trn:symbol "harmonic_2_im" ;
+            rdfs:comment "Read-only, for the panel: the number of voices sounding, and the newest voice's first 24 harmonics" ],
+        [ rdfs:label "Harmonic 3 Re" ;
+            lv2:index 24 ;
+            lv2:maximum 4 ;
+            lv2:minimum -4 ;
+            trn:paramId 2106 ;
+            trn:readonly true ;
+            trn:symbol "harmonic_3_re" ;
+            rdfs:comment "Read-only, for the panel: the number of voices sounding, and the newest voice's first 24 harmonics" ],
+        [ rdfs:label "Harmonic 3 Im" ;
+            lv2:index 25 ;
+            lv2:maximum 4 ;
+            lv2:minimum -4 ;
+            trn:paramId 2107 ;
+            trn:readonly true ;
+            trn:symbol "harmonic_3_im" ;
+            rdfs:comment "Read-only, for the panel: the number of voices sounding, and the newest voice's first 24 harmonics" ],
+        [ rdfs:label "Harmonic 4 Re" ;
+            lv2:index 26 ;
+            lv2:maximum 4 ;
+            lv2:minimum -4 ;
+            trn:paramId 2108 ;
+            trn:readonly true ;
+            trn:symbol "harmonic_4_re" ;
+            rdfs:comment "Read-only, for the panel: the number of voices sounding, and the newest voice's first 24 harmonics" ],
+        [ rdfs:label "Harmonic 4 Im" ;
+            lv2:index 27 ;
+            lv2:maximum 4 ;
+            lv2:minimum -4 ;
+            trn:paramId 2109 ;
+            trn:readonly true ;
+            trn:symbol "harmonic_4_im" ;
+            rdfs:comment "Read-only, for the panel: the number of voices sounding, and the newest voice's first 24 harmonics" ],
+        [ rdfs:label "Harmonic 5 Re" ;
+            lv2:index 28 ;
+            lv2:maximum 4 ;
+            lv2:minimum -4 ;
+            trn:paramId 2110 ;
+            trn:readonly true ;
+            trn:symbol "harmonic_5_re" ;
+            rdfs:comment "Read-only, for the panel: the number of voices sounding, and the newest voice's first 24 harmonics" ],
+        [ rdfs:label "Harmonic 5 Im" ;
+            lv2:index 29 ;
+            lv2:maximum 4 ;
+            lv2:minimum -4 ;
+            trn:paramId 2111 ;
+            trn:readonly true ;
+            trn:symbol "harmonic_5_im" ;
+            rdfs:comment "Read-only, for the panel: the number of voices sounding, and the newest voice's first 24 harmonics" ],
+        [ rdfs:label "Edge" ;
+            lv2:index 3 ;
+            lv2:maximum 6 ;
+            lv2:minimum 0 ;
+            trn:default 1.5e+00 ;
+            trn:paramId 2085 ;
+            trn:raises trn:Brightness ;
+            trn:symbol "edge" ;
+            rdfs:comment "Sharper stripes and more overtones" ],
+        [ rdfs:label "Harmonic 6 Re" ;
+            lv2:index 30 ;
+            lv2:maximum 4 ;
+            lv2:minimum -4 ;
+            trn:paramId 2112 ;
+            trn:readonly true ;
+            trn:symbol "harmonic_6_re" ;
+            rdfs:comment "Read-only, for the panel: the number of voices sounding, and the newest voice's first 24 harmonics" ],
+        [ rdfs:label "Harmonic 6 Im" ;
+            lv2:index 31 ;
+            lv2:maximum 4 ;
+            lv2:minimum -4 ;
+            trn:paramId 2113 ;
+            trn:readonly true ;
+            trn:symbol "harmonic_6_im" ;
+            rdfs:comment "Read-only, for the panel: the number of voices sounding, and the newest voice's first 24 harmonics" ],
+        [ rdfs:label "Harmonic 7 Re" ;
+            lv2:index 32 ;
+            lv2:maximum 4 ;
+            lv2:minimum -4 ;
+            trn:paramId 2114 ;
+            trn:readonly true ;
+            trn:symbol "harmonic_7_re" ;
+            rdfs:comment "Read-only, for the panel: the number of voices sounding, and the newest voice's first 24 harmonics" ],
+        [ rdfs:label "Harmonic 7 Im" ;
+            lv2:index 33 ;
+            lv2:maximum 4 ;
+            lv2:minimum -4 ;
+            trn:paramId 2115 ;
+            trn:readonly true ;
+            trn:symbol "harmonic_7_im" ;
+            rdfs:comment "Read-only, for the panel: the number of voices sounding, and the newest voice's first 24 harmonics" ],
+        [ rdfs:label "Harmonic 8 Re" ;
+            lv2:index 34 ;
+            lv2:maximum 4 ;
+            lv2:minimum -4 ;
+            trn:paramId 2116 ;
+            trn:readonly true ;
+            trn:symbol "harmonic_8_re" ;
+            rdfs:comment "Read-only, for the panel: the number of voices sounding, and the newest voice's first 24 harmonics" ],
+        [ rdfs:label "Harmonic 8 Im" ;
+            lv2:index 35 ;
+            lv2:maximum 4 ;
+            lv2:minimum -4 ;
+            trn:paramId 2117 ;
+            trn:readonly true ;
+            trn:symbol "harmonic_8_im" ;
+            rdfs:comment "Read-only, for the panel: the number of voices sounding, and the newest voice's first 24 harmonics" ],
+        [ rdfs:label "Harmonic 9 Re" ;
+            lv2:index 36 ;
+            lv2:maximum 4 ;
+            lv2:minimum -4 ;
+            trn:paramId 2118 ;
+            trn:readonly true ;
+            trn:symbol "harmonic_9_re" ;
+            rdfs:comment "Read-only, for the panel: the number of voices sounding, and the newest voice's first 24 harmonics" ],
+        [ rdfs:label "Harmonic 9 Im" ;
+            lv2:index 37 ;
+            lv2:maximum 4 ;
+            lv2:minimum -4 ;
+            trn:paramId 2119 ;
+            trn:readonly true ;
+            trn:symbol "harmonic_9_im" ;
+            rdfs:comment "Read-only, for the panel: the number of voices sounding, and the newest voice's first 24 harmonics" ],
+        [ rdfs:label "Harmonic 10 Re" ;
+            lv2:index 38 ;
+            lv2:maximum 4 ;
+            lv2:minimum -4 ;
+            trn:paramId 2120 ;
+            trn:readonly true ;
+            trn:symbol "harmonic_10_re" ;
+            rdfs:comment "Read-only, for the panel: the number of voices sounding, and the newest voice's first 24 harmonics" ],
+        [ rdfs:label "Harmonic 10 Im" ;
+            lv2:index 39 ;
+            lv2:maximum 4 ;
+            lv2:minimum -4 ;
+            trn:paramId 2121 ;
+            trn:readonly true ;
+            trn:symbol "harmonic_10_im" ;
+            rdfs:comment "Read-only, for the panel: the number of voices sounding, and the newest voice's first 24 harmonics" ],
+        [ rdfs:label "Unrest" ;
+            lv2:index 4 ;
+            lv2:maximum 4 ;
+            lv2:minimum 0 ;
+            trn:default 2 ;
+            trn:paramId 2086 ;
+            trn:raises trn:Movement ;
+            trn:symbol "unrest" ;
+            rdfs:comment "Keeps the pattern moving; works best at 2 or more with Focus above 1" ],
+        [ rdfs:label "Harmonic 11 Re" ;
+            lv2:index 40 ;
+            lv2:maximum 4 ;
+            lv2:minimum -4 ;
+            trn:paramId 2122 ;
+            trn:readonly true ;
+            trn:symbol "harmonic_11_re" ;
+            rdfs:comment "Read-only, for the panel: the number of voices sounding, and the newest voice's first 24 harmonics" ],
+        [ rdfs:label "Harmonic 11 Im" ;
+            lv2:index 41 ;
+            lv2:maximum 4 ;
+            lv2:minimum -4 ;
+            trn:paramId 2123 ;
+            trn:readonly true ;
+            trn:symbol "harmonic_11_im" ;
+            rdfs:comment "Read-only, for the panel: the number of voices sounding, and the newest voice's first 24 harmonics" ],
+        [ rdfs:label "Harmonic 12 Re" ;
+            lv2:index 42 ;
+            lv2:maximum 4 ;
+            lv2:minimum -4 ;
+            trn:paramId 2124 ;
+            trn:readonly true ;
+            trn:symbol "harmonic_12_re" ;
+            rdfs:comment "Read-only, for the panel: the number of voices sounding, and the newest voice's first 24 harmonics" ],
+        [ rdfs:label "Harmonic 12 Im" ;
+            lv2:index 43 ;
+            lv2:maximum 4 ;
+            lv2:minimum -4 ;
+            trn:paramId 2125 ;
+            trn:readonly true ;
+            trn:symbol "harmonic_12_im" ;
+            rdfs:comment "Read-only, for the panel: the number of voices sounding, and the newest voice's first 24 harmonics" ],
+        [ rdfs:label "Harmonic 13 Re" ;
+            lv2:index 44 ;
+            lv2:maximum 4 ;
+            lv2:minimum -4 ;
+            trn:paramId 2126 ;
+            trn:readonly true ;
+            trn:symbol "harmonic_13_re" ;
+            rdfs:comment "Read-only, for the panel: the number of voices sounding, and the newest voice's first 24 harmonics" ],
+        [ rdfs:label "Harmonic 13 Im" ;
+            lv2:index 45 ;
+            lv2:maximum 4 ;
+            lv2:minimum -4 ;
+            trn:paramId 2127 ;
+            trn:readonly true ;
+            trn:symbol "harmonic_13_im" ;
+            rdfs:comment "Read-only, for the panel: the number of voices sounding, and the newest voice's first 24 harmonics" ],
+        [ rdfs:label "Harmonic 14 Re" ;
+            lv2:index 46 ;
+            lv2:maximum 4 ;
+            lv2:minimum -4 ;
+            trn:paramId 2128 ;
+            trn:readonly true ;
+            trn:symbol "harmonic_14_re" ;
+            rdfs:comment "Read-only, for the panel: the number of voices sounding, and the newest voice's first 24 harmonics" ],
+        [ rdfs:label "Harmonic 14 Im" ;
+            lv2:index 47 ;
+            lv2:maximum 4 ;
+            lv2:minimum -4 ;
+            trn:paramId 2129 ;
+            trn:readonly true ;
+            trn:symbol "harmonic_14_im" ;
+            rdfs:comment "Read-only, for the panel: the number of voices sounding, and the newest voice's first 24 harmonics" ],
+        [ rdfs:label "Harmonic 15 Re" ;
+            lv2:index 48 ;
+            lv2:maximum 4 ;
+            lv2:minimum -4 ;
+            trn:paramId 2130 ;
+            trn:readonly true ;
+            trn:symbol "harmonic_15_re" ;
+            rdfs:comment "Read-only, for the panel: the number of voices sounding, and the newest voice's first 24 harmonics" ],
+        [ rdfs:label "Harmonic 15 Im" ;
+            lv2:index 49 ;
+            lv2:maximum 4 ;
+            lv2:minimum -4 ;
+            trn:paramId 2131 ;
+            trn:readonly true ;
+            trn:symbol "harmonic_15_im" ;
+            rdfs:comment "Read-only, for the panel: the number of voices sounding, and the newest voice's first 24 harmonics" ],
+        [ rdfs:label "Rate" ;
+            lv2:index 5 ;
+            lv2:maximum 200 ;
+            lv2:minimum 5e-01 ;
+            lv2:portProperty pprops:logarithmic ;
+            trn:default 12 ;
+            trn:paramId 2087 ;
+            trn:raises trn:Movement ;
+            trn:symbol "rate" ;
+            trn:unit "/s" ;
+            rdfs:comment "Speed of growth and movement, per second (logarithmic); high values cost more CPU" ],
+        [ rdfs:label "Harmonic 16 Re" ;
+            lv2:index 50 ;
+            lv2:maximum 4 ;
+            lv2:minimum -4 ;
+            trn:paramId 2132 ;
+            trn:readonly true ;
+            trn:symbol "harmonic_16_re" ;
+            rdfs:comment "Read-only, for the panel: the number of voices sounding, and the newest voice's first 24 harmonics" ],
+        [ rdfs:label "Harmonic 16 Im" ;
+            lv2:index 51 ;
+            lv2:maximum 4 ;
+            lv2:minimum -4 ;
+            trn:paramId 2133 ;
+            trn:readonly true ;
+            trn:symbol "harmonic_16_im" ;
+            rdfs:comment "Read-only, for the panel: the number of voices sounding, and the newest voice's first 24 harmonics" ],
+        [ rdfs:label "Harmonic 17 Re" ;
+            lv2:index 52 ;
+            lv2:maximum 4 ;
+            lv2:minimum -4 ;
+            trn:paramId 2134 ;
+            trn:readonly true ;
+            trn:symbol "harmonic_17_re" ;
+            rdfs:comment "Read-only, for the panel: the number of voices sounding, and the newest voice's first 24 harmonics" ],
+        [ rdfs:label "Harmonic 17 Im" ;
+            lv2:index 53 ;
+            lv2:maximum 4 ;
+            lv2:minimum -4 ;
+            trn:paramId 2135 ;
+            trn:readonly true ;
+            trn:symbol "harmonic_17_im" ;
+            rdfs:comment "Read-only, for the panel: the number of voices sounding, and the newest voice's first 24 harmonics" ],
+        [ rdfs:label "Harmonic 18 Re" ;
+            lv2:index 54 ;
+            lv2:maximum 4 ;
+            lv2:minimum -4 ;
+            trn:paramId 2136 ;
+            trn:readonly true ;
+            trn:symbol "harmonic_18_re" ;
+            rdfs:comment "Read-only, for the panel: the number of voices sounding, and the newest voice's first 24 harmonics" ],
+        [ rdfs:label "Harmonic 18 Im" ;
+            lv2:index 55 ;
+            lv2:maximum 4 ;
+            lv2:minimum -4 ;
+            trn:paramId 2137 ;
+            trn:readonly true ;
+            trn:symbol "harmonic_18_im" ;
+            rdfs:comment "Read-only, for the panel: the number of voices sounding, and the newest voice's first 24 harmonics" ],
+        [ rdfs:label "Harmonic 19 Re" ;
+            lv2:index 56 ;
+            lv2:maximum 4 ;
+            lv2:minimum -4 ;
+            trn:paramId 2138 ;
+            trn:readonly true ;
+            trn:symbol "harmonic_19_re" ;
+            rdfs:comment "Read-only, for the panel: the number of voices sounding, and the newest voice's first 24 harmonics" ],
+        [ rdfs:label "Harmonic 19 Im" ;
+            lv2:index 57 ;
+            lv2:maximum 4 ;
+            lv2:minimum -4 ;
+            trn:paramId 2139 ;
+            trn:readonly true ;
+            trn:symbol "harmonic_19_im" ;
+            rdfs:comment "Read-only, for the panel: the number of voices sounding, and the newest voice's first 24 harmonics" ],
+        [ rdfs:label "Harmonic 20 Re" ;
+            lv2:index 58 ;
+            lv2:maximum 4 ;
+            lv2:minimum -4 ;
+            trn:paramId 2140 ;
+            trn:readonly true ;
+            trn:symbol "harmonic_20_re" ;
+            rdfs:comment "Read-only, for the panel: the number of voices sounding, and the newest voice's first 24 harmonics" ],
+        [ rdfs:label "Harmonic 20 Im" ;
+            lv2:index 59 ;
+            lv2:maximum 4 ;
+            lv2:minimum -4 ;
+            trn:paramId 2141 ;
+            trn:readonly true ;
+            trn:symbol "harmonic_20_im" ;
+            rdfs:comment "Read-only, for the panel: the number of voices sounding, and the newest voice's first 24 harmonics" ],
+        [ rdfs:label "Width" ;
+            lv2:index 6 ;
+            lv2:maximum 8 ;
+            lv2:minimum 3e-01 ;
+            lv2:portProperty pprops:logarithmic ;
+            trn:default 2.5e+00 ;
+            trn:paramId 2088 ;
+            trn:symbol "width" ;
+            rdfs:comment "How many harmonics round Harmonic are fed (logarithmic)" ],
+        [ rdfs:label "Harmonic 21 Re" ;
+            lv2:index 60 ;
+            lv2:maximum 4 ;
+            lv2:minimum -4 ;
+            trn:paramId 2142 ;
+            trn:readonly true ;
+            trn:symbol "harmonic_21_re" ;
+            rdfs:comment "Read-only, for the panel: the number of voices sounding, and the newest voice's first 24 harmonics" ],
+        [ rdfs:label "Harmonic 21 Im" ;
+            lv2:index 61 ;
+            lv2:maximum 4 ;
+            lv2:minimum -4 ;
+            trn:paramId 2143 ;
+            trn:readonly true ;
+            trn:symbol "harmonic_21_im" ;
+            rdfs:comment "Read-only, for the panel: the number of voices sounding, and the newest voice's first 24 harmonics" ],
+        [ rdfs:label "Harmonic 22 Re" ;
+            lv2:index 62 ;
+            lv2:maximum 4 ;
+            lv2:minimum -4 ;
+            trn:paramId 2144 ;
+            trn:readonly true ;
+            trn:symbol "harmonic_22_re" ;
+            rdfs:comment "Read-only, for the panel: the number of voices sounding, and the newest voice's first 24 harmonics" ],
+        [ rdfs:label "Harmonic 22 Im" ;
+            lv2:index 63 ;
+            lv2:maximum 4 ;
+            lv2:minimum -4 ;
+            trn:paramId 2145 ;
+            trn:readonly true ;
+            trn:symbol "harmonic_22_im" ;
+            rdfs:comment "Read-only, for the panel: the number of voices sounding, and the newest voice's first 24 harmonics" ],
+        [ rdfs:label "Harmonic 23 Re" ;
+            lv2:index 64 ;
+            lv2:maximum 4 ;
+            lv2:minimum -4 ;
+            trn:paramId 2146 ;
+            trn:readonly true ;
+            trn:symbol "harmonic_23_re" ;
+            rdfs:comment "Read-only, for the panel: the number of voices sounding, and the newest voice's first 24 harmonics" ],
+        [ rdfs:label "Harmonic 23 Im" ;
+            lv2:index 65 ;
+            lv2:maximum 4 ;
+            lv2:minimum -4 ;
+            trn:paramId 2147 ;
+            trn:readonly true ;
+            trn:symbol "harmonic_23_im" ;
+            rdfs:comment "Read-only, for the panel: the number of voices sounding, and the newest voice's first 24 harmonics" ],
+        [ rdfs:label "Harmonic 24 Re" ;
+            lv2:index 66 ;
+            lv2:maximum 4 ;
+            lv2:minimum -4 ;
+            trn:paramId 2148 ;
+            trn:readonly true ;
+            trn:symbol "harmonic_24_re" ;
+            rdfs:comment "Read-only, for the panel: the number of voices sounding, and the newest voice's first 24 harmonics" ],
+        [ rdfs:label "Harmonic 24 Im" ;
+            lv2:index 67 ;
+            lv2:maximum 4 ;
+            lv2:minimum -4 ;
+            trn:paramId 2149 ;
+            trn:readonly true ;
+            trn:symbol "harmonic_24_im" ;
+            rdfs:comment "Read-only, for the panel: the number of voices sounding, and the newest voice's first 24 harmonics" ],
+        [ rdfs:label "Asymmetry" ;
+            lv2:index 7 ;
+            lv2:maximum 3 ;
+            lv2:minimum 0 ;
+            trn:default 4e-01 ;
+            trn:paramId 2089 ;
+            trn:symbol "asymmetry" ;
+            rdfs:comment "Makes crests and troughs differ, which adds even harmonics" ],
+        [ rdfs:label "Drift" ;
+            lv2:index 8 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 0 ;
+            trn:paramId 2090 ;
+            trn:raises trn:Movement ;
+            trn:symbol "drift" ;
+            rdfs:comment "Turns each harmonic round the ring, high ones faster" ],
+        [ rdfs:label "Bloom" ;
+            lv2:index 9 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 3e-01 ;
+            trn:paramId 2091 ;
+            trn:symbol "bloom" ;
+            rdfs:comment "How small the starting pattern is: higher values take longer to appear" ] ;
+    trn:produces trn:Audio ;
+    trn:reaperName "VST3i: Dapple (danja)" ;
+    trn:role trn:Instrument ;
+    trn:sidechainInputs 0 ;
+    trn:vendor "danja" ;
+    trn:version "0.1.0" ;
+    trn:vstClassId "2046504473616C636C70704470536E44" ;
+    rdfs:comment "Eight-voice synthesiser whose waveforms are reaction-diffusion (Turing) patterns: stripes grow on a ring that is read once per cycle, and controls set how they grow, sharpen, merge and move. ADSR envelope that can also drive the pattern." ;
+    foaf:homepage <https://danja.github.io/downspout/plugins/dapple/> .
+
 dsp:e-mix a trn:PluginProfile ;
     rdfs:label "E-Mix" ;
     pu:supportedPlatform pu:Linux,

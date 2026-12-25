@@ -55,7 +55,7 @@ prose and example chains see `docs/summary.md`; for scale tables see `docs/scale
   bend at a configurable range (default 2 semitones). Instruments that follow bend per
   channel and honour that range: canticle, moka, floozy, syrinx, pratt, basilico,
   gremlin, campione (Bend Range control, no RPN), mosaic (Pitch bend range control, only
-  when Pitch range = 0), strata, quartet and monochord (Bend range control, no RPN; voices keyed by
+  when Pitch range = 0), strata, quartet, dapple and monochord (Bend range control, no RPN; voices keyed by
   channel and note). Canticle, moka, floozy, syrinx, basilico and gremlin also accept
   RPN 0 to set the range per channel. Other instruments ignore or globally apply bend.
 - **Note-on velocity.** Velocity support is explicit in `docs/midi-velocity.md`.
@@ -110,6 +110,7 @@ prose and example chains see `docs/summary.md`; for scale tables see `docs/scale
 | fresco | fresco.vst3 | audio effect (spectrogram painter: picture to spectrum) | 2/2 | no/no | yes (optional playhead) |
 | quartet | quartet.vst3 | instrument (FM) | 0/2 | yes/no | no |
 | monochord | monochord.vst3 | instrument (string) | 0/2 | yes/no | no |
+| dapple | dapple.vst3 | instrument (reaction-diffusion) | 0/2 | yes/no | no |
 | genie | genie.vst3 | instrument (DDSP neural breeder) | 0/2 | yes/no | no |
 | paddy | paddy.vst3 | instrument (reverse bells) | 0/2 | yes/no | no |
 | nam | nam.vst3 | audio effect (neural amp + cab IR) | 2/2 | no/no | no |
@@ -954,6 +955,12 @@ MIDI-through behaviour as loopdelay.
 
 Paddy plays 16 voices of modal bells with a reverse swell, a clapper strike and a forward ring. MIDI note and velocity input, CC64 sustain in Held mode, CC123 release and CC120 panic. Stereo output. Rise schedules the strike, Ring sets the hum decay, and each pair has level, cents and decay controls. Space feeds a stereo room.
 
+### dapple
+Eight-voice synthesiser whose waveforms are reaction-diffusion patterns: stripes grow on a ring of cells, and the ring is one cycle of the sound. MIDI in (velocity, pitch bend per channel over **Bend range**,
+sustain pedal CC 64, CC 120, 121 and 123), stereo out (mono voices, both channels equal), no audio input, no transport use, no plugin state: 19 automatable parameters and 49 read-only outputs for the panel.
+**Harmonic** picks the stripes that grow (a formant), **Drive** how strongly, **Focus** keeps the fundamental, **Edge** adds overtones, **Unrest** and **Drift** keep it moving, **Rate** sets the speed. An ADSR shapes the
+volume and, through **Env to Drive**, the pattern. **Seed** 0 makes every note different. About 2 % of a core for eight voices at the defaults, up to about 28 % at high Rate. Evolving pads, vocal buzzes, drones.
+
 ### genie
 DDSP neural instrument breeder (ports Google Magenta's DDSP; the pretrained DDSP-VST models ship in the bundle under Apache-2.0). MIDI in (velocity, pitch bend over
 **Bend range**, sustain pedal CC 64, CC 120 and 123), stereo out. Select Instrument for MIDI or Effect for audio input. Preview and rate candidates five at a time.
@@ -1326,7 +1333,7 @@ a note-on), so it does not follow other channels.
 - **Need MIDI from audio:** ghost (transient-triggered ghost notes), oracle (analysis).
 - **Need automation CCs:** drift (four lanes), mixgen (mix lanes), gremlin-driver and
   flues-synth-driver (specific targets), conductor.
-- **Need a pitched sound:** monochord (string), genie (neural, bred), strata (wavetable), quartet (FM), canticle (general), basilico (bass), moka (mallets), syrinx
+- **Need a pitched sound:** monochord (string), genie (neural, bred), dapple (evolving patterns), strata (wavetable), quartet (FM), canticle (general), basilico (bass), moka (mallets), syrinx
   (birds), pratt (GM voices), floozy, gremlin (glitch), campione / mosaic (samples),
   tuney-vst. Bend-aware: see the per-channel list at the top.
 - **Need an organ or keys:** wheelhouse (tonewheel organ), canticle, quartet. Add whirligig (rotary speaker) after an organ or guitar.

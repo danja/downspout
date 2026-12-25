@@ -134,6 +134,7 @@ Current output filenames:
 - `padseq.png`
 - `energise.png`
 - `genie.png`
+- `dapple.png`
 - `pratt.png`
 - `retune.png`
 - `sprout.png`
@@ -175,6 +176,8 @@ plugin's `DistrhoPluginInfo.h`:
 - `padseq` — 980x720, catalog capture predates the LED Feedback default change.
 - `fontana` — 1280x800, browser scroll gutter and lazy preview.
 - `bassgen` and `drumgen` — accepted captures copied into the catalog.
+
+`dapple.png` (1000x920, the default patch in preview) was captured 2026-12-25 and inspected at full resolution.
 
 `genie.png` (1080x800, starters view) was captured 2026-12-01 and inspected at
 full resolution; the breeding view (parent plus four variant cards with the genes

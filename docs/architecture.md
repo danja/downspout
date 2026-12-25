@@ -294,6 +294,7 @@ The release script currently expects these bundles:
 - `padseq.vst3`
 - `energise.vst3`
 - `genie.vst3`
+- `dapple.vst3`
 - `paddy.vst3`
 - `pratt.vst3`
 - `retune.vst3`

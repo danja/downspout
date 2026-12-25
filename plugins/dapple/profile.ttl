@@ -1,0 +1,105 @@
+@prefix trn:  <http://purl.org/stuff/transmissions/> .
+@prefix lv2:  <http://lv2plug.in/ns/lv2core#> .
+@prefix dsp:  <http://purl.org/stuff/transmissions/plugins/downspout/> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix foaf: <http://xmlns.com/foaf/0.1/> .
+@prefix pu:   <http://purl.org/stuff/plugin-universe/> .
+
+dsp:dapple a trn:PluginProfile ;
+    rdfs:label "Dapple" ;
+    rdfs:comment "Eight-voice synthesiser whose waveforms are reaction-diffusion (Turing) patterns: stripes grow on a ring that is read once per cycle, and controls set how they grow, sharpen, merge and move. ADSR envelope that can also drive the pattern." ;
+    trn:bundleName "dapple.vst3" ;
+    trn:vendor "danja" ;
+    foaf:homepage <https://danja.github.io/downspout/plugins/dapple/> ;
+    trn:role trn:Instrument ;
+    trn:fillsPart trn:PadPart, trn:LeadPart ;
+    trn:accepts trn:Midi ;
+    trn:produces trn:Audio ;
+    pu:supportedPlatform pu:Windows, pu:MacOS, pu:Linux .
+
+dsp:dapple trn:parameter [
+    trn:symbol "harmonic" ; rdfs:label "Harmonic" ;
+    lv2:minimum 1.0 ; lv2:maximum 16.0 ; trn:default 5.0 ;
+    trn:raises trn:Brightness ;
+    rdfs:comment "Number of stripes round the ring that is favoured, heard as a formant (logarithmic)"
+], [
+    trn:symbol "drive" ; rdfs:label "Drive" ;
+    lv2:minimum -1.0 ; lv2:maximum 3.0 ; trn:default 0.5 ;
+    trn:raises trn:Energy ;
+    rdfs:comment "Growth of the pattern; below 0 it dies away unless Focus is strong"
+], [
+    trn:symbol "focus" ; rdfs:label "Focus" ;
+    lv2:minimum 0.0 ; lv2:maximum 2.0 ; trn:default 1.2 ;
+    rdfs:comment "Gathers the stripes at one side of the ring; at 0 the fundamental vanishes and the note is heard at a harmonic"
+], [
+    trn:symbol "edge" ; rdfs:label "Edge" ;
+    lv2:minimum 0.0 ; lv2:maximum 6.0 ; trn:default 1.5 ;
+    trn:raises trn:Brightness ;
+    rdfs:comment "Sharper stripes and more overtones"
+], [
+    trn:symbol "unrest" ; rdfs:label "Unrest" ;
+    lv2:minimum 0.0 ; lv2:maximum 4.0 ; trn:default 2.0 ;
+    trn:raises trn:Movement ;
+    rdfs:comment "Keeps the pattern moving; works best at 2 or more with Focus above 1"
+], [
+    trn:symbol "rate" ; rdfs:label "Rate" ;
+    lv2:minimum 0.5 ; lv2:maximum 200.0 ; trn:default 12.0 ;
+    trn:raises trn:Movement ;
+    rdfs:comment "Speed of growth and movement, per second (logarithmic); high values cost more CPU"
+], [
+    trn:symbol "width" ; rdfs:label "Width" ;
+    lv2:minimum 0.3 ; lv2:maximum 8.0 ; trn:default 2.5 ;
+    rdfs:comment "How many harmonics round Harmonic are fed (logarithmic)"
+], [
+    trn:symbol "asymmetry" ; rdfs:label "Asymmetry" ;
+    lv2:minimum 0.0 ; lv2:maximum 3.0 ; trn:default 0.4 ;
+    rdfs:comment "Makes crests and troughs differ, which adds even harmonics"
+], [
+    trn:symbol "drift" ; rdfs:label "Drift" ;
+    lv2:minimum 0.0 ; lv2:maximum 1.0 ; trn:default 0.0 ;
+    trn:raises trn:Movement ;
+    rdfs:comment "Turns each harmonic round the ring, high ones faster"
+], [
+    trn:symbol "bloom" ; rdfs:label "Bloom" ;
+    lv2:minimum 0.0 ; lv2:maximum 1.0 ; trn:default 0.3 ;
+    rdfs:comment "How small the starting pattern is: higher values take longer to appear"
+], [
+    trn:symbol "seed" ; rdfs:label "Seed" ;
+    lv2:minimum 0.0 ; lv2:maximum 99.0 ; trn:default 1.0 ;
+    rdfs:comment "Which starting pattern; 0 gives every note a new one. The same settings can settle differently for another seed"
+], [
+    trn:symbol "attack" ; rdfs:label "Attack" ;
+    lv2:minimum 1.0 ; lv2:maximum 5000.0 ; trn:default 10.0 ;
+    rdfs:comment "Attack in ms (logarithmic)"
+], [
+    trn:symbol "decay" ; rdfs:label "Decay" ;
+    lv2:minimum 5.0 ; lv2:maximum 10000.0 ; trn:default 600.0 ;
+    rdfs:comment "Decay in ms (logarithmic)"
+], [
+    trn:symbol "sustain" ; rdfs:label "Sustain" ;
+    lv2:minimum 0.0 ; lv2:maximum 1.0 ; trn:default 0.8 ;
+    rdfs:comment "Sustain level"
+], [
+    trn:symbol "release" ; rdfs:label "Release" ;
+    lv2:minimum 5.0 ; lv2:maximum 10000.0 ; trn:default 300.0 ;
+    rdfs:comment "Release in ms (logarithmic)"
+], [
+    trn:symbol "env_drive" ; rdfs:label "Env to Drive" ;
+    lv2:minimum -2.0 ; lv2:maximum 2.0 ; trn:default 0.0 ;
+    rdfs:comment "How much the envelope adds to Drive; with Drive below 0 the pattern grows with the note and dissolves on release"
+], [
+    trn:symbol "velocity" ; rdfs:label "Velocity" ;
+    lv2:minimum 0.0 ; lv2:maximum 1.0 ; trn:default 0.6 ;
+    rdfs:comment "Softer notes are quieter and bloom more slowly; 0 = every note alike"
+], [
+    trn:symbol "bend_range" ; rdfs:label "Bend Range" ;
+    lv2:minimum 0.0 ; lv2:maximum 24.0 ; trn:default 2.0 ;
+    rdfs:comment "Pitch bend range in semitones, per MIDI channel"
+], [
+    trn:symbol "level" ; rdfs:label "Level" ;
+    lv2:minimum 0.0 ; lv2:maximum 1.0 ; trn:default 0.7 ;
+    rdfs:comment "Output level"
+], [
+    trn:symbol "voices, harmonic_1_re, harmonic_1_im, harmonic_2_re, harmonic_2_im, harmonic_3_re, harmonic_3_im, harmonic_4_re, harmonic_4_im, harmonic_5_re, harmonic_5_im, harmonic_6_re, harmonic_6_im, harmonic_7_re, harmonic_7_im, harmonic_8_re, harmonic_8_im, harmonic_9_re, harmonic_9_im, harmonic_10_re, harmonic_10_im, harmonic_11_re, harmonic_11_im, harmonic_12_re, harmonic_12_im, harmonic_13_re, harmonic_13_im, harmonic_14_re, harmonic_14_im, harmonic_15_re, harmonic_15_im, harmonic_16_re, harmonic_16_im, harmonic_17_re, harmonic_17_im, harmonic_18_re, harmonic_18_im, harmonic_19_re, harmonic_19_im, harmonic_20_re, harmonic_20_im, harmonic_21_re, harmonic_21_im, harmonic_22_re, harmonic_22_im, harmonic_23_re, harmonic_23_im, harmonic_24_re, harmonic_24_im" ; trn:readonly true ;
+    rdfs:comment "Read-only, for the panel: the number of voices sounding, and the newest voice's first 24 harmonics"
+] .

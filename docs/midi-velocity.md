@@ -28,6 +28,7 @@ exception: a 0-velocity note-on starts a silent note.
 | campione | Full | Sample playback gain | `plugins/campione/src/campione_engine.cpp:156-184,314` |
 | canticle | Full | Voice amplitude and phase seed | `plugins/canticle/src/canticle_engine.cpp:332,430,569-590,625-631` |
 | clatter | Full | Linear velocity-to-voice gain | `plugins/clatter/src/dpf/ClatterPlugin.cpp:142-154`, `plugins/clatter/src/clatter_engine.cpp:49-57,81,267` |
+| dapple | Full | Level, and a smaller starting pattern that blooms more slowly, by **Velocity** (default 60 %) | `plugins/dapple/src/dapple_engine.cpp:179-183` |
 | drumkit | Full | All eleven voices use `vel/127`; clap, crash and hats now scale with the other hits | `plugins/drumkit/src/drumkit_engine.cpp:112-178`, `plugins/drumkit/include/voices/ClapVoice.hpp:92,135`, `plugins/drumkit/include/voices/CrashVoice.hpp:88,119`, `plugins/drumkit/include/voices/HiHatVoice.hpp:95,137`; test `plugins/drumkit/tests/drumkit_core_tests.cpp:111` |
 | floozy | Full | Attack transient and excitation level; not a note-off at 0 | `plugins/floozy/src/floozy_engine.cpp:163-168,207,581-595,855-857`; test `plugins/floozy/tests/floozy_core_tests.cpp:155-168` |
 | fontana | Full | SoundFont velocity-layer selection and output gain | `plugins/fontana/src/fontana_engine.cpp:438,481-510,556-574,690` |
