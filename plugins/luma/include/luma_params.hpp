@@ -65,6 +65,9 @@ inline constexpr std::uint32_t kParamSwing = 69;
 inline constexpr std::uint32_t kParamClockMode = 70;
 inline constexpr std::uint32_t kParamOutputMode = 71;
 inline constexpr std::uint32_t kParamBaseChannel = 72;
+// Channels 1-3 are light commands to a Launchpad in programmer mode, so notes start
+// at 4 (bass at 5 in Split).
+inline constexpr float kDefaultBaseChannel = 4.0f;
 inline constexpr std::uint32_t kParamLedFeedback = 73;
 inline constexpr std::uint32_t kParamRandomize = 74;
 inline constexpr std::uint32_t kParamClear = 75;

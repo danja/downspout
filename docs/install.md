@@ -102,6 +102,7 @@ The CMake install declarations currently cover 109 VST3 bundles; the authoritati
 - `glue.vst3` with UI
 - `gremlin.vst3` with UI
 - `gremlin_driver.vst3` with UI
+- `gaspipe.vst3` with UI
 - `grist.vst3` with UI
 - `ground.vst3` with UI
 - `guardian.vst3` with UI

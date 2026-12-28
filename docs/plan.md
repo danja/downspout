@@ -437,6 +437,10 @@ Progress as of 2026-05-27:
   and cymbals); none keeps plugin state (the host saves the parameters). `clatter` covers the rest of the GM
   percussion map (toms, hand drums, bells, wood, shakers, clap, guiros: 31 sounds in five families, a table-driven
   core with choke groups and per-family trims); whistles and cuicas are not yet covered. All four default to General MIDI.
+- `gaspipe` is an original four-pipe physical modelling instrument inspired by the Erica Synths Steampipe and laid out
+  for the Akai MIDImix: portable engine, controller map with pickup and lights, scenes and undo, a panel that copies
+  the desk, core tests, manual and overlay PDFs. Checked in Carla with a simulated MIDImix. Listening, REAPER, the
+  real MIDImix and the overlay's control positions remain. See `plugins/gaspipe/docs/design.md`.
 - `magneto` now exists as an original physically informed combustion engine
   sound generator ported from Baldan et al., SIVE'15: four-stroke cycle
   functions, per-cylinder digital waveguides with valve-modulated feedback and

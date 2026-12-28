@@ -25,6 +25,10 @@ density, energy, row, and column.
 
 ## Host mapping
 
+The base channel defaults to 4 (it was 1). In Split mode the bass uses the next channel,
+so the old default put notes on channels 1 and 2, which programmer mode treats as LED
+commands. The channel is part of the saved state, so existing projects keep theirs.
+
 The VST3 wrapper exposes one MIDI input and one MIDI output. The output carries
 both generated notes and Launchpad LED feedback. Hosts that need separate synth
 and LED destinations should duplicate or route the MIDI output at the track

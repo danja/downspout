@@ -55,7 +55,7 @@ prose and example chains see `docs/summary.md`; for scale tables see `docs/scale
   bend at a configurable range (default 2 semitones). Instruments that follow bend per
   channel and honour that range: canticle, moka, floozy, syrinx, pratt, basilico,
   gremlin, campione (Bend Range control, no RPN), mosaic (Pitch bend range control, only
-  when Pitch range = 0), strata, quartet, dapple and monochord (Bend range control, no RPN; voices keyed by
+  when Pitch range = 0), strata, quartet, dapple, gaspipe and monochord (Bend range control, no RPN; voices keyed by
   channel and note). Canticle, moka, floozy, syrinx, basilico and gremlin also accept
   RPN 0 to set the range per channel. Other instruments ignore or globally apply bend.
 - **Note-on velocity.** Velocity support is explicit in `docs/midi-velocity.md`.
@@ -91,6 +91,7 @@ prose and example chains see `docs/summary.md`; for scale tables see `docs/scale
 | floozy | floozy.vst3 | instrument | 2/2 | yes/no | no |
 | fontana | fontana.vst3 | instrument (SoundFont / slice sampler) | 0/2 | yes/no | no |
 | flues-synth-driver | flues_synth_driver.vst3 | MIDI controller | 0/2 | yes/yes | no |
+| gaspipe | gaspipe.vst3 | instrument (physical modelling, MIDImix) | 2/2 | yes/yes | yes |
 | gater | gater.vst3 | audio router | 2/4 | yes/no | declared |
 | ghost | ghost.vst3 | audio-to-MIDI | 2/2 | yes/yes | yes |
 | grist | grist.vst3 | audio effect (granular grain delay) | 2/2 | no/no | yes |
@@ -396,7 +397,8 @@ when Pass Input is on.
 ### luma
 Launchpad performance generator: lit grid cells drive coordinated bass, chord, melody and
 drum agents, with transport-clocked or free-running steps, multi-part MIDI output and LED
-feedback. Pattern state is saved. **Conductor Ch** (`conductor_ch` 0-16, default 0 = off) maps CC 21 to
+feedback. By default chords and melody use channel 4, bass 5 and drums 10, clear of the
+Launchpad light channels 1-3. Pattern state is saved. **Conductor Ch** (`conductor_ch` 0-16, default 0 = off) maps CC 21 to
 density, CC 22 to energy and CC 24 = 127 to scatter; CC 20 and 23 are unused.
 
 ### sidecar
@@ -763,6 +765,16 @@ CC 16-31, 46-62 and button notes as a hardware surface. Plays pitch from MIDI no
 above the controller button range and follows per-channel pitch bend for the last-played
 channel. Companion: gremlin-driver. Keeps its patch across activation and sample-rate
 change.
+
+### gaspipe
+Physical modelling instrument, eight voices of four coupled pipes. Each pipe has a mouth (**Steam**, **Flue**, **Reed**,
+**Lip**) and its own steam envelope, tuning, Split, Bore, Harmonics, saturator and loop filters. Faders: four pipe levels,
+**Breath**, **Overblow** (climbs the partials), **Couple** (shapes Pairs, Ring, Chain, Star), **Space** (reverb), Volume. Four LFOs, four
+stored scenes with **Morph Time**, 16 panel patches, Vary and Undo. Drone and Strike play it without a keyboard. **Ext Mix**
+replaces the steam with the audio input. Hardware surface: Akai MIDImix factory map on the MIDImix channel (default 1),
+CC 16-31 and 46-62 and notes 1-27, with pickup and LED feedback on the MIDI output. Also CC 1 (Overblow), CC 2 and 11
+(Breath), CC 64, aftertouch, and pitch bend per channel (Bend range control, no RPN). Not a Conductor receiver: CC 20-24
+are knobs. Manual and overlay: `plugins/gaspipe/docs/`.
 
 ### campione
 Multi-zone sampler: each zone maps a WAV to a note range, pitch-shifts to the target pitch,
@@ -1334,7 +1346,7 @@ a note-on), so it does not follow other channels.
 - **Need MIDI from audio:** ghost (transient-triggered ghost notes), oracle (analysis).
 - **Need automation CCs:** drift (four lanes), mixgen (mix lanes), gremlin-driver and
   flues-synth-driver (specific targets), conductor.
-- **Need a pitched sound:** monochord (string), genie (neural, bred), dapple (evolving patterns), strata (wavetable), quartet (FM), canticle (general), basilico (bass), moka (mallets), syrinx
+- **Need a pitched sound:** monochord (string), gaspipe (pipes, reeds, brass, bells), genie (neural, bred), dapple (evolving patterns), strata (wavetable), quartet (FM), canticle (general), basilico (bass), moka (mallets), syrinx
   (birds), pratt (GM voices), floozy, gremlin (glitch), campione / mosaic (samples),
   tuney-vst. Bend-aware: see the per-channel list at the top.
 - **Need an organ or keys:** wheelhouse (tonewheel organ), canticle, quartet. Add whirligig (rotary speaker) after an organ or guitar.

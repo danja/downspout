@@ -569,7 +569,7 @@ def lifeform():
         ("Block / Pass", "Block", "Pass lets other MIDI through"),
         ("LED", "On", "Launchpad lights on or off"),
         ("Cond", "Off", "Channel for Conductor control")])
-    y = para(RX, y + 1, CW, "Auto and Host follow the host while it plays. Free runs all the time. Drums uses the Ch channel, not channel 10. On screen, Step advances the board **without playing** it; the Launchpad key does play it.", 8.5, GREY)
+    y = para(RX, y + 1, CW, "Auto and Host follow the host while it plays. Free runs all the time. Drums uses the Ch channel, not channel 10.", 8.5, GREY)
     y = heading(RX, y + 12, CW, "If something is wrong")
     y = troubles(RX, y, CW, [
         ("Nothing evolves", "Check Run is lit green and the host is playing. Panic switches Run off, so press Run again afterwards."),
@@ -612,7 +612,7 @@ def luma():
         [(0, 2, "ROOT NOTE", BLUE, ("lower", "higher")), (2, 2, "SCALE", PURPLE, ("back", "next")),
          (4, 2, "DENSITY", GREEN, ("less", "more")), (6, 1, "CLEAR", RED, ("all off",)),
          (7, 1, "SCATTER", AMBER, ("random",))],
-        "also clears", pads, "SET THE ENERGY", YELLOW,
+        "clear and stop", pads, "SET THE ENERGY", YELLOW,
         [(p, d, i < 4) for i, (p, d) in enumerate((
             ("13%", "calm"), ("25%", ""), ("38%", ""), ("50%", ""),
             ("63%", ""), ("75%", ""), ("88%", ""), ("100%", "full on")))],
@@ -629,7 +629,6 @@ def luma():
     y = heading(M, 88, CW, "Quick start")
     y = steps(M, y, CW, [
         "Put Luma on a track. Send the Launchpad's **MIDI input** to that track.",
-        "**Move the Channel slider from 1 to 4.** Channels 1 to 3 control the Launchpad's lights, so notes sent there disturb them.",
         "Send the track's MIDI output to **your instruments and back to the Launchpad**.",
         "Set the instruments to channel **4** (chords and melody), **5** (bass) and **10** (drums).",
         "Press play in your host, then switch on a few pads from the bottom up."])
@@ -657,7 +656,7 @@ def luma():
         ("Energy", "48%", "Loudness and activity"),
         ("Gate", "45%", "Note length"),
         ("Swing", "0%", "Delays every other step"),
-        ("Channel", "1", "Set to 4, see Quick start"),
+        ("Channel", "4", "First channel, keep at 4 or higher"),
         ("Scatter", "", "Same as the User key"),
         ("Clear", "", "Same as the Keys key"),
         ("LED", "On", "Launchpad lights on or off"),
@@ -666,10 +665,10 @@ def luma():
     y = para(RX, y + 1, CW, "Auto follows the host when it supplies a song position, otherwise runs on its own. Host plays only with the host. Free runs all the time. In Single, everything uses Channel, drums included.", 8.5, GREY)
     y = heading(RX, y + 12, CW, "If something is wrong")
     y = troubles(RX, y, CW, [
-        ("Lights flicker or show wrong colours", "Notes are reaching the Launchpad on channels 1 to 3. Set **Channel** to 4 or higher."),
+        ("Lights flicker or show wrong colours", "Notes are reaching the Launchpad on channels 1 to 3, which control its lights. Set **Channel** to 4 or higher. Projects saved with older versions may still have it at 1."),
         ("An instrument plays stray notes", "Light messages are notes on channel 1. Make every instrument listen only on its own channel."),
         ("Pads do nothing", "Check the MIDI output reaches the Launchpad, then reload the plugin. It sends the programmer mode message when it starts."),
-        ("A note is stuck", "Use your host's all-notes-off command. The logo's clear does not silence notes already playing.")])
+        ("A note is stuck", "Use your host's all-notes-off command. If your logo presses, it also releases every note and clears the pads.")])
     y = scale_list(max(left, y) + 14, "luma", "The 16 scales, in the order the Scale keys step through them")
     finish("Luma", y)
 

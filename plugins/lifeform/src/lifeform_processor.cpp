@@ -92,6 +92,7 @@ void Processor::resetRuntime()
     ledRefreshSamples_ = 0;
     ledInitialized_ = false;
     panicRequested_ = false;
+    stepRequested_ = false;
     suppressLedFeedbackOnce_ = false;
     updateStatus();
 }
@@ -184,11 +185,9 @@ void Processor::setParameter(const std::uint32_t index, float value)
         updateStatus();
         return;
     case kParamStep:
+        // Deferred to the next block, which has a MIDI output for the notes.
         if (value > 0.5f)
-        {
-            ProcessResult ignored {};
-            runGeneration(ignored, 0);
-        }
+            stepRequested_ = true;
         value = 0.0f;
         break;
     case kParamPanic:
@@ -232,7 +231,12 @@ ProcessResult Processor::processBlock(const std::uint32_t frameCount,
     ProcessResult result {};
     processPendingNoteOffs(result, frameCount);
     if (panicRequested_)
-        runPanic(result);
+        runPanic(result);  // also cancels a pending step
+    if (stepRequested_)
+    {
+        stepRequested_ = false;
+        runGeneration(result, 0);
+    }
 
     const int clockMode = static_cast<int>(std::lround(parameters_[kParamClockMode]));
     const bool running = parameters_[kParamRunning] >= 0.5f;
@@ -669,6 +673,7 @@ void Processor::runPanic(ProcessResult& result)
     ledInitialized_ = true;
     suppressLedFeedbackOnce_ = true;
     panicRequested_ = false;
+    stepRequested_ = false;
     updateStatus();
 }
 

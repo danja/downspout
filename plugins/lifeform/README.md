@@ -8,7 +8,7 @@ generation, and living cells emit MIDI before the board evolves.
 
 - Click a cell in the UI, or press the matching Launchpad grid pad, to flip it.
 - `Run` starts or stops beat-synced evolution.
-- `Step` advances one generation immediately.
+- `Step` plays the board and advances one generation, even while stopped.
 - `Random` fills the grid using the `Density` control.
 - `Clear` empties the board.
 - `LED` enables Launchpad feedback.

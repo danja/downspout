@@ -120,6 +120,7 @@ Current output filenames:
 - `snatch.png`
 - `tops.png`
 - `clatter.png`
+- `gaspipe.png`
 - `spense.png`
 - `heavyverb.png`
 - `interleaver.png`

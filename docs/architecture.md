@@ -280,6 +280,7 @@ The release script currently expects these bundles:
 - `snatch.vst3`
 - `tops.vst3`
 - `clatter.vst3`
+- `gaspipe.vst3`
 - `spense.vst3`
 - `heavyverb.vst3`
 - `interleaver.vst3`

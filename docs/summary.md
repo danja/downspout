@@ -474,6 +474,10 @@ Stereo modal hit-object synth with eight damped modes per voice, six instrument 
 
 Chaotic glitch instrument with performance scenes, live and hidden parameters, macros, momentary controls, randomization actions, delay-oriented behaviors, controller feedback, and a master trim. GremlinDriver is its intended automation companion.
 
+### GasPipe (`gaspipe.vst3`)
+
+Physical modelling instrument with four coupled pipes per note. Each pipe has a Steam, Flue, Reed or Lip mouth and its own 24 controls, so it covers flutes, reeds, brass, bells, plucks and drones. Laid out for an Akai MIDImix with light feedback, and playable without a keyboard through Drone and Strike. Route its MIDI output only to the MIDImix, and keep Conductor CCs off its MIDImix channel.
+
 ### Tuney VST (`tuney_vst.vst3`)
 
 Text-to-music instrument and MIDI generator derived from Tuney 0.3.39. Focused Unicode typing or stored text is mapped through configurable alphabets, scales, and microtonal tunings, then played with seeded free-time phrasing through a simple polyphonic synth and ordinary MIDI output.

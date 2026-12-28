@@ -362,8 +362,60 @@ void testGliderTravelsAcrossEveryEdge()
     require(refGeneration >= 80, "lifeform glider test should run 80 generations");
 }
 
+void testStepParameterPlaysLikeTheHardwareButton()
+{
+    // Regression: the on-screen Step advanced the board but discarded its notes.
+    using namespace downspout::lifeform;
+    const auto prepared = [] {
+        Processor processor;
+        processor.init(48000.0);
+        processor.setParameter(kParamLedFeedback, 0.0f);  // only generated notes remain
+        processor.setParameter(kParamRunning, 0.0f);
+        return processor;
+    };
+
+    Processor screen = prepared();
+    screen.setParameter(kParamStep, 1.0f);
+    const auto fromScreen = screen.processBlock(64, TransportSnapshot {}, nullptr, 0);
+
+    Processor hardware = prepared();
+    MidiMessage step {};
+    step.size = 3;
+    step.data[0] = 0xb0;
+    step.data[1] = 92;
+    step.data[2] = 127;
+    const auto fromHardware = hardware.processBlock(64, TransportSnapshot {}, &step, 1);
+
+    require(countNoteOns(fromHardware) == 3, "the default blinker plays three notes");
+    require(fromScreen.eventCount == fromHardware.eventCount, "on-screen Step should play what the button plays");
+    for (std::uint32_t i = 0; i < fromScreen.eventCount; ++i)
+        require(fromScreen.events[i].data == fromHardware.events[i].data, "on-screen Step should play the same notes");
+    for (std::uint32_t i = 0; i < kCellCount; ++i)
+        require(screen.getParameter(kParamStatusCellStart + i) == hardware.getParameter(kParamStatusCellStart + i),
+                "on-screen Step should leave the same board");
+    require(screen.getParameter(kParamStatusGeneration) == 1.0f, "one press is one generation");
+
+    // One press only, and each note is released.
+    std::uint32_t offs = 0;
+    for (int block = 0; block < 800; ++block)
+    {
+        const auto result = screen.processBlock(64, TransportSnapshot {}, nullptr, 0);
+        require(countNoteOns(result) == 0, "a single Step must not repeat");
+        offs += result.eventCount;
+    }
+    require(offs == 3, "every stepped note is released");
+    require(screen.getParameter(kParamStatusGeneration) == 1.0f, "a single Step must not advance again");
+
+    // Panic in the same block wins, so nothing is left sounding.
+    screen.setParameter(kParamStep, 1.0f);
+    screen.setParameter(kParamPanic, 1.0f);
+    require(countNoteOns(screen.processBlock(64, TransportSnapshot {}, nullptr, 0)) == 0, "Panic cancels a pending Step");
+    require(screen.getParameter(kParamStatusGeneration) == 0.0f, "Panic cancels a pending Step");
+}
+
 int main()
 {
+    testStepParameterPlaysLikeTheHardwareButton();
     testGliderTravelsAcrossEveryEdge();
     testConductorCcSet();
     testStateRoundTripsSettingsAndPattern();

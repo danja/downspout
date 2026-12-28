@@ -111,6 +111,7 @@ plugins=(
   "snatch:snatch"
   "tops:tops"
   "clatter:clatter"
+  "gaspipe:gaspipe"
   "spense:spense"
   "heavyverb:heavyverb"
   "interleaver:interleaver"

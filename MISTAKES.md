@@ -403,3 +403,13 @@ Format: what happened, root cause, prevention.
 - **What happened:** observable failure and how it was found.
 - **Root cause:** the specific assumption or missing check.
 - **Prevention:** the test, build step or design rule that prevents a repeat.
+
+## gaspipe: a host test joined the live audio session (2026-12-28)
+- **What happened:** the first Carla test of GasPipe appeared as a client in the user's running PipeWire graph beside REAPER. It crashed before connecting any port, so nothing was played.
+- **Root cause:** the machine's default `libjack` is PipeWire's, so starting a private `jackd` did not isolate the client.
+- **Prevention:** set `LD_LIBRARY_PATH` to the real JACK library, a private `JACK_DEFAULT_SERVER` and `PIPEWIRE_REMOTE=nowhere`, and stop unless the only ports listed are the dummy server's `system:` ones.
+
+## gaspipe: a reopened project ran Undo and lost its settings (2026-12-28)
+- **What happened:** reopening saved state in a running plugin brought scenes back but reset the knobs.
+- **Root cause:** DPF restores the request counters as ordinary parameters. With audio already running, the restored counts looked like presses of Undo and scene recall. Core tests only restored into a stopped plugin.
+- **Prevention:** counters that change within 0.4 s of the state arriving are taken as restored. `testRestoringIntoARunningPluginPressesNothing` covers it. Test restore into a running plugin wherever request counters exist, and compare panels before and after in a host.

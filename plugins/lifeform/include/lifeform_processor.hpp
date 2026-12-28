@@ -144,6 +144,7 @@ private:
     std::uint32_t randomState_ = 0x1f123bb5u;
     bool ledInitialized_ = false;
     bool panicRequested_ = false;
+    bool stepRequested_ = false;
     bool suppressLedFeedbackOnce_ = false;
     Status status_ {};
 };

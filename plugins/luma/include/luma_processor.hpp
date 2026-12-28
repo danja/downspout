@@ -87,8 +87,9 @@ private:
     void randomizeCells();
     bool handleMidi(const MidiMessage& event, ProcessResult& result);
     bool handleGridPress(std::uint8_t note);
-    bool handleTopButton(std::uint8_t cc);
+    bool handleTopButton(std::uint8_t cc, ProcessResult& result, std::uint32_t frame);
     bool handleSideButton(std::uint8_t cc);
+    void releaseAllNotes(ProcessResult& result, std::uint32_t frame);
     void processPendingNoteOffs(ProcessResult& result, std::uint32_t frameCount);
     void scheduleClockedSteps(ProcessResult& result,
                               std::uint32_t frameCount,

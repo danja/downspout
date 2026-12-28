@@ -119,7 +119,7 @@ float Processor::parameterDefault(const std::uint32_t index) const noexcept
     case kParamSwing: return 0.0f;
     case kParamClockMode: return 0.0f;
     case kParamOutputMode: return 0.0f;
-    case kParamBaseChannel: return 1.0f;
+    case kParamBaseChannel: return kDefaultBaseChannel;
     case kParamLedFeedback: return 1.0f;
     case kParamPassInput: return 0.0f;
     case kParamConductorCh: return 0.0f;
@@ -278,7 +278,7 @@ bool Processor::handleMidi(const MidiMessage& event, ProcessResult& result)
     }
     if (status == 0xb0u && data2 > 0u)
     {
-        if (handleTopButton(data1) || handleSideButton(data1))
+        if (handleTopButton(data1, result, event.frame) || handleSideButton(data1))
             return true;
     }
 
@@ -321,7 +321,7 @@ bool Processor::handleGridPress(const std::uint8_t note)
     return true;
 }
 
-bool Processor::handleTopButton(const std::uint8_t cc)
+bool Processor::handleTopButton(const std::uint8_t cc, ProcessResult& result, const std::uint32_t frame)
 {
     const int index = findIndex(cc, kTopButtonCCs.data(), kTopButtonCCs.size());
     if (index < 0)
@@ -339,7 +339,7 @@ bool Processor::handleTopButton(const std::uint8_t cc)
     case 7: randomizeCells(); break;
     case 8:
         clearCells();
-        pendingNoteOffs_.fill({});
+        releaseAllNotes(result, frame);
         break;
     default: break;
     }
@@ -354,6 +354,18 @@ bool Processor::handleSideButton(const std::uint8_t cc)
 
     setParameter(kParamEnergy, static_cast<float>(index + 1) / 8.0f);
     return true;
+}
+
+// Send every queued note-off now. Dropping the queue instead leaves notes stuck.
+void Processor::releaseAllNotes(ProcessResult& result, const std::uint32_t frame)
+{
+    for (PendingNoteOff& pending : pendingNoteOffs_)
+    {
+        if (!pending.active)
+            continue;
+        appendMidi(result, frame, pending.status, pending.note, 0u);
+        pending.active = false;
+    }
 }
 
 void Processor::processPendingNoteOffs(ProcessResult& result, const std::uint32_t frameCount)

@@ -33,6 +33,7 @@ exception: a 0-velocity note-on starts a silent note.
 | floozy | Full | Attack transient and excitation level; not a note-off at 0 | `plugins/floozy/src/floozy_engine.cpp:163-168,207,581-595,855-857`; test `plugins/floozy/tests/floozy_core_tests.cpp:155-168` |
 | fontana | Full | SoundFont velocity-layer selection and output gain | `plugins/fontana/src/fontana_engine.cpp:438,481-510,556-574,690` |
 | fathom | Full | Gain `0.6 + 0.4 * vel/127` | `plugins/fathom/src/fathom_engine.cpp:105-137,207-238,406` |
+| gaspipe | Full | Blowing and strike level, scaled by the Velocity control | `plugins/gaspipe/src/gaspipe_engine.cpp:412-420,902` |
 | gremlin | Full | Transient and output gain | `plugins/gremlin/src/gremlin_processor.cpp:503-524`, `plugins/gremlin/include/GremlinEngine.hpp:156-167,301` |
 | magneto | Modifier | Velocity sets **Throttle**, changing RPM/engine noise rather than note amplitude | `plugins/magneto/src/dpf/MagnetoPlugin.cpp:296-315`, `plugins/magneto/include/magneto_params.hpp:151-155` |
 | monochord | Full | Blended into string level by **Velocity** (default 70 %) | `plugins/monochord/src/monochord_core.cpp:77-98,127-134,339` |

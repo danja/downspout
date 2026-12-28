@@ -26,7 +26,9 @@ In Reaper, use the same basic pattern as Gremlin's MIDImix feedback:
 4. Set the Luma track's `MIDI Hardware Output` to the Launchpad output port for
    LEDs.
 
-In split output mode, melodic/chord agents use the base channel, bass agents
+The base channel defaults to 4, because a Launchpad in programmer mode reads notes on
+channels 1-3 as light commands. Projects saved before this default changed keep their
+stored channel. In split output mode, melodic/chord agents use the base channel, bass agents
 use the next channel, and drum agents use channel 10. In single output mode,
 all generated notes use the base channel.
 
@@ -43,7 +45,7 @@ unhandled input MIDI forwarded with Luma's generated notes and LED feedback.
 - top row 5-6 change density;
 - top row 7 clears the grid;
 - top row 8 scatters a sparse pattern;
-- top row 9 panics and clears;
+- top row 9 clears the grid and releases every sounding note;
 - right side buttons set scene energy from low to high.
 
 The first pass targets Novation Launchpad Mini Mk3 Programmer Mode note and CC

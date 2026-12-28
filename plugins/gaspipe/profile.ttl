@@ -1,0 +1,23 @@
+@prefix trn:  <http://purl.org/stuff/transmissions/> .
+@prefix dsp:  <http://purl.org/stuff/transmissions/plugins/downspout/> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix foaf: <http://xmlns.com/foaf/0.1/> .
+@prefix pu:   <http://purl.org/stuff/plugin-universe/> .
+
+dsp:gaspipe a trn:PluginProfile ;
+    rdfs:label "GasPipe" ;
+    rdfs:comment "Physical modelling instrument: four coupled pipes per note, each with its own mouth (Steam, Flue, Reed, Lip), played from an Akai MIDImix or its copy on the panel. Flutes, reeds, brass, bells, plucked tones and drones, with four LFOs, four morphing scenes and a reverb." ;
+    trn:bundleName "gaspipe.vst3" ;
+    trn:vendor "danja" ;
+    foaf:homepage <https://danja.github.io/downspout/plugins/gaspipe/> ;
+    trn:role trn:Instrument ;
+    trn:fillsPart trn:MelodyPart, trn:PadPart, trn:FxPart ;
+    trn:accepts trn:Midi, trn:ControlMidi, trn:Audio ;
+    trn:produces trn:Audio, trn:ControlMidi ;
+    trn:genre "Ambient", "Experimental", "Electronic" ;
+    trn:recommendedAfter dsp:melgen ;
+    trn:caution "Notes 1-27 and CC 16-31 and 46-62 on the MIDImix channel (default 1) are controls, not music. Do not send Conductor CC 20-24 on that channel. The MIDI output carries only MIDImix light messages: do not route it to another instrument. The audio input is silent until Ext Mix is raised." ;
+    trn:parameter [ rdfs:label "Breath" ; trn:symbol "breath" ; trn:range "0-1" ; rdfs:comment "How hard every pipe is blown. Reed and Lip do not speak when it is very low." ] ;
+    trn:parameter [ rdfs:label "Overblow" ; trn:symbol "overblow" ; trn:range "0-1" ; rdfs:comment "Drives the pipes to their higher partials; 0 keeps the played note." ] ;
+    trn:parameter [ rdfs:label "Couple" ; trn:symbol "couple" ; trn:range "0-1" ; rdfs:comment "How strongly the pipes feed each other. Raises beating, then locks close pitches together." ] ;
+    pu:supportedPlatform pu:Windows, pu:MacOS, pu:Linux .

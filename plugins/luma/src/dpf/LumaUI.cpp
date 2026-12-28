@@ -115,7 +115,7 @@ public:
         values_[kParamGate] = 0.45f;
         values_[kParamClockMode] = 0.0f;
         values_[kParamOutputMode] = 0.0f;
-        values_[kParamBaseChannel] = 1.0f;
+        values_[kParamBaseChannel] = downspout::luma::kDefaultBaseChannel;
         values_[kParamLedFeedback] = 1.0f;
         values_[kParamPassInput] = 0.0f;
         values_[kParamConductorCh] = 0.0f;

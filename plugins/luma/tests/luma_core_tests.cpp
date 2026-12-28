@@ -217,8 +217,96 @@ void testConductorCcSet()
     require(restored.getParameter(kParamConductorCh) == 5.0f, "luma conductor channel survives state");
 }
 
+void testDefaultNotesAvoidTheLightChannels()
+{
+    // Regression: the default base channel was 1, so notes went out on channels 1
+    // and 2, which a Launchpad in programmer mode reads as light commands.
+    using namespace downspout::luma;
+
+    Processor processor;
+    processor.init(48000.0);
+    processor.setParameter(kParamLedFeedback, 0.0f);  // only generated notes remain
+    processor.setParameter(kParamDensity, 1.0f);
+    processor.setParameter(kParamEnergy, 1.0f);
+    for (std::uint32_t i = 0; i < kCellCount; ++i)
+        processor.setParameter(kParamCellStart + i, 1.0f);
+
+    TransportSnapshot transport {};
+    transport.valid = true;
+    transport.playing = true;
+    std::array<int, 16> notes {};
+    for (int block = 0; block < 100; ++block)
+    {
+        transport.barBeat = static_cast<double>(block) * 512.0 / 24000.0;
+        const auto result = processor.processBlock(512, transport, nullptr, 0);
+        for (std::uint32_t i = 0; i < result.eventCount; ++i)
+            if ((result.events[i].data[0] & 0xf0u) == 0x90u && result.events[i].data[2] > 0u)
+                ++notes[result.events[i].data[0] & 0x0fu];
+    }
+    for (std::size_t channel = 0; channel < 3; ++channel)
+        require(notes[channel] == 0, "luma default notes must stay off channels 1-3, the Launchpad light channels");
+    require(notes[3] > 0, "luma chords and melody default to channel 4");
+    require(notes[4] > 0, "luma bass defaults to channel 5");
+    require(notes[9] > 0, "luma drums default to channel 10");
+}
+
+void testLogoButtonReleasesSoundingNotes()
+{
+    // Regression: the logo button dropped the queued note-offs, leaving every
+    // sounding note stuck.
+    using namespace downspout::luma;
+
+    Processor processor;
+    processor.init(48000.0);
+    processor.setParameter(kParamLedFeedback, 0.0f);
+    processor.setParameter(kParamDensity, 1.0f);
+    processor.setParameter(kParamEnergy, 1.0f);
+    processor.setParameter(kParamGate, 1.0f);
+    processor.setParameter(kParamCellStart + cellIndex(2, 0), 1.0f);  // a chord: three notes
+
+    std::array<int, 16 * 128> sounding {};
+    int started = 0;
+    const auto track = [&](const ProcessResult& result) {
+        for (std::uint32_t i = 0; i < result.eventCount; ++i)
+        {
+            const MidiMessage& event = result.events[i];
+            if ((event.data[0] & 0xf0u) != 0x90u)
+                continue;
+            const std::size_t key = static_cast<std::size_t>(event.data[0] & 0x0fu) * 128u + event.data[1];
+            sounding[key] += event.data[2] > 0u ? 1 : -1;
+            started += event.data[2] > 0u ? 1 : 0;
+        }
+    };
+
+    TransportSnapshot transport {};
+    transport.valid = true;
+    transport.playing = true;
+    track(processor.processBlock(64, transport, nullptr, 0));
+    require(started == 3, "the chord pad should start three notes");
+
+    MidiMessage logo {};
+    logo.frame = 20;
+    logo.size = 3;
+    logo.data[0] = 0xb0;
+    logo.data[1] = 99;
+    logo.data[2] = 127;
+    const auto released = processor.processBlock(64, TransportSnapshot {}, &logo, 1);
+    track(released);
+    for (const int count : sounding)
+        require(count == 0, "the luma logo button must release every sounding note");
+    for (std::uint32_t i = 0; i < released.eventCount; ++i)
+        require(released.events[i].frame == 20u, "the note-offs belong at the button press");
+
+    // Each note is released once: nothing is left queued.
+    for (int block = 0; block < 400; ++block)
+        require(processor.processBlock(64, TransportSnapshot {}, nullptr, 0).eventCount == 0,
+                "no second note-off should follow");
+}
+
 int main()
 {
+    testDefaultNotesAvoidTheLightChannels();
+    testLogoButtonReleasesSoundingNotes();
     testConductorCcSet();
     testStateRoundTripsSettingsAndPattern();
     testStateNeverStoresTriggers();

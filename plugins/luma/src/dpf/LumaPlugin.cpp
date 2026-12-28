@@ -277,7 +277,7 @@ protected:
             parameter.hints |= kParameterIsInteger;
             parameter.ranges.min = 1.0f;
             parameter.ranges.max = 16.0f;
-            parameter.ranges.def = 1.0f;
+            parameter.ranges.def = downspout::luma::kDefaultBaseChannel;
             break;
         case kParamLedFeedback:
             parameter.name = "LED Feedback";

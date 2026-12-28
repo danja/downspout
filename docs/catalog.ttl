@@ -7043,6 +7043,2029 @@ dsp:fresco a trn:PluginProfile ;
     rdfs:comment "Spectrogram painter: a 2048-point STFT whose magnitudes are replaced by the columns of a loaded picture (PNG, PGM/PPM or BMP; height is frequency, brightness is level) under a moving playhead, with the input's phase or a clean sinusoid bank. The picture path is the plugin's only state (key picture). Stereo, latency 2048 samples, optional host-timeline playhead, no MIDI." ;
     foaf:homepage <https://danja.github.io/downspout/plugins/fresco/> .
 
+dsp:gaspipe a trn:PluginProfile ;
+    rdfs:label "GasPipe" ;
+    pu:supportedPlatform pu:Linux,
+        pu:MacOS,
+        pu:Windows ;
+    trn:accepts trn:Audio,
+        trn:ControlMidi,
+        trn:Midi ;
+    trn:audioInputs 2 ;
+    trn:audioOutputs 2 ;
+    trn:bundleName "gaspipe.vst3" ;
+    trn:caution "Notes 1-27 and CC 16-31 and 46-62 on the MIDImix channel (default 1) are controls, not music. Do not send Conductor CC 20-24 on that channel. The MIDI output carries only MIDImix light messages: do not route it to another instrument. The audio input is silent until Ext Mix is raised." ;
+    trn:fillsPart trn:FxPart,
+        trn:MelodyPart,
+        trn:PadPart ;
+    trn:genre "Ambient",
+        "Electronic",
+        "Experimental" ;
+    trn:midiInputs 1 ;
+    trn:midiOutputs 1 ;
+    trn:parameter [ rdfs:label "P1 Air/Noise" ;
+            lv2:index 0 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 1.2e-01 ;
+            trn:paramId 2082 ;
+            trn:symbol "p1_air_noise" ],
+        [ rdfs:label "P1 Steam Cutoff" ;
+            lv2:index 1 ;
+            lv2:maximum 18000 ;
+            lv2:minimum 40 ;
+            lv2:portProperty pprops:logarithmic ;
+            trn:default 2500 ;
+            trn:paramId 2083 ;
+            trn:symbol "p1_cutoff" ;
+            trn:unit "Hz" ],
+        [ rdfs:label "P1 Push" ;
+            lv2:index 10 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 5e-01 ;
+            trn:paramId 2092 ;
+            trn:symbol "p1_push" ],
+        [ rdfs:label "P4 Saturation Symmetry" ;
+            lv2:index 100 ;
+            lv2:maximum 1 ;
+            lv2:minimum -1 ;
+            trn:default 0 ;
+            trn:paramId 2182 ;
+            trn:symbol "p4_symmetry" ],
+        [ rdfs:label "P4 Loop Decay" ;
+            lv2:index 101 ;
+            lv2:maximum 30 ;
+            lv2:minimum 2e-02 ;
+            lv2:portProperty pprops:logarithmic ;
+            trn:default 1.2e+00 ;
+            trn:paramId 2183 ;
+            trn:symbol "p4_loop_decay" ;
+            trn:unit "s" ],
+        [ rdfs:label "P4 Loop Highpass" ;
+            lv2:index 102 ;
+            lv2:maximum 3 ;
+            lv2:minimum -4 ;
+            trn:default -3.5e+00 ;
+            trn:paramId 2184 ;
+            trn:symbol "p4_highpass" ;
+            trn:unit "oct" ],
+        [ rdfs:label "P4 Loop Lowpass" ;
+            lv2:index 103 ;
+            lv2:maximum 8 ;
+            lv2:minimum 0 ;
+            trn:default 3 ;
+            trn:paramId 2185 ;
+            trn:symbol "p4_lowpass" ;
+            trn:unit "oct" ],
+        [ rdfs:label "P4 Loop Release" ;
+            lv2:index 104 ;
+            lv2:maximum 30 ;
+            lv2:minimum 2e-02 ;
+            lv2:portProperty pprops:logarithmic ;
+            trn:default 2.5e-01 ;
+            trn:paramId 2186 ;
+            trn:symbol "p4_loop_release" ;
+            trn:unit "s" ],
+        [ rdfs:label "P4 Mouth" ;
+            lv2:index 105 ;
+            lv2:maximum 3 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            lv2:scalePoint [ rdfs:label "Steam" ;
+                    rdf:value 0 ],
+                [ rdfs:label "Flue" ;
+                    rdf:value 1 ],
+                [ rdfs:label "Reed" ;
+                    rdf:value 2 ],
+                [ rdfs:label "Lip" ;
+                    rdf:value 3 ] ;
+            trn:default 3 ;
+            trn:paramId 2187 ;
+            trn:symbol "p4_mouth" ],
+        [ rdfs:label "P4 On" ;
+            lv2:index 106 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer,
+                lv2:toggled ;
+            trn:default 0 ;
+            trn:paramId 2188 ;
+            trn:symbol "p4_on" ],
+        [ rdfs:label "P4 Level" ;
+            lv2:index 107 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 6.2e-01 ;
+            trn:paramId 2189 ;
+            trn:symbol "p4_level" ],
+        [ rdfs:label "LFO1 Rate" ;
+            lv2:index 108 ;
+            lv2:maximum 30 ;
+            lv2:minimum 2e-02 ;
+            lv2:portProperty pprops:logarithmic ;
+            trn:default 5 ;
+            trn:paramId 2190 ;
+            trn:symbol "lfo1_rate" ;
+            trn:unit "Hz" ],
+        [ rdfs:label "LFO1 Shape" ;
+            lv2:index 109 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 0 ;
+            trn:paramId 2191 ;
+            trn:symbol "lfo1_shape" ],
+        [ rdfs:label "P1 Embouchure" ;
+            lv2:index 11 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 5e-01 ;
+            trn:paramId 2093 ;
+            trn:symbol "p1_embouchure" ],
+        [ rdfs:label "LFO1 Depth" ;
+            lv2:index 110 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 6e-02 ;
+            trn:paramId 2192 ;
+            trn:symbol "lfo1_depth" ],
+        [ rdfs:label "LFO1 Destination" ;
+            lv2:index 111 ;
+            lv2:maximum 29 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            lv2:scalePoint [ rdfs:label "Off" ;
+                    rdf:value 0 ],
+                [ rdfs:label "Air/Noise" ;
+                    rdf:value 1 ],
+                [ rdfs:label "Gain" ;
+                    rdf:value 10 ],
+                [ rdfs:label "Push" ;
+                    rdf:value 11 ],
+                [ rdfs:label "Embouchure" ;
+                    rdf:value 12 ],
+                [ rdfs:label "Tune" ;
+                    rdf:value 13 ],
+                [ rdfs:label "Fine" ;
+                    rdf:value 14 ],
+                [ rdfs:label "Harmonics" ;
+                    rdf:value 15 ],
+                [ rdfs:label "Split Point" ;
+                    rdf:value 16 ],
+                [ rdfs:label "Split" ;
+                    rdf:value 17 ],
+                [ rdfs:label "Bore" ;
+                    rdf:value 18 ],
+                [ rdfs:label "Soft/Hard" ;
+                    rdf:value 19 ],
+                [ rdfs:label "Cutoff" ;
+                    rdf:value 2 ],
+                [ rdfs:label "Symmetry" ;
+                    rdf:value 20 ],
+                [ rdfs:label "Loop Decay" ;
+                    rdf:value 21 ],
+                [ rdfs:label "Highpass" ;
+                    rdf:value 22 ],
+                [ rdfs:label "Lowpass" ;
+                    rdf:value 23 ],
+                [ rdfs:label "Loop Release" ;
+                    rdf:value 24 ],
+                [ rdfs:label "Level" ;
+                    rdf:value 25 ],
+                [ rdfs:label "Breath" ;
+                    rdf:value 26 ],
+                [ rdfs:label "Overblow" ;
+                    rdf:value 27 ],
+                [ rdfs:label "Couple" ;
+                    rdf:value 28 ],
+                [ rdfs:label "Space" ;
+                    rdf:value 29 ],
+                [ rdfs:label "Resonance" ;
+                    rdf:value 3 ],
+                [ rdfs:label "Attack" ;
+                    rdf:value 4 ],
+                [ rdfs:label "Decay" ;
+                    rdf:value 5 ],
+                [ rdfs:label "Sustain" ;
+                    rdf:value 6 ],
+                [ rdfs:label "Release" ;
+                    rdf:value 7 ],
+                [ rdfs:label "Env Amount" ;
+                    rdf:value 8 ],
+                [ rdfs:label "Keytrack" ;
+                    rdf:value 9 ] ;
+            trn:default 14 ;
+            trn:paramId 2193 ;
+            trn:symbol "lfo1_dest" ],
+        [ rdfs:label "LFO1 Target Pipe" ;
+            lv2:index 112 ;
+            lv2:maximum 4 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:default 0 ;
+            trn:paramId 2194 ;
+            trn:symbol "lfo1_target" ],
+        [ rdfs:label "LFO1 Fade-in" ;
+            lv2:index 113 ;
+            lv2:maximum 10 ;
+            lv2:minimum 0 ;
+            trn:default 1 ;
+            trn:paramId 2195 ;
+            trn:symbol "lfo1_fade" ;
+            trn:unit "s" ],
+        [ rdfs:label "LFO1 Sync" ;
+            lv2:index 114 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer,
+                lv2:toggled ;
+            trn:default 0 ;
+            trn:paramId 2196 ;
+            trn:symbol "lfo1_sync" ],
+        [ rdfs:label "LFO1 Retrigger" ;
+            lv2:index 115 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer,
+                lv2:toggled ;
+            trn:default 0 ;
+            trn:paramId 2197 ;
+            trn:symbol "lfo1_retrig" ],
+        [ rdfs:label "LFO2 Rate" ;
+            lv2:index 116 ;
+            lv2:maximum 30 ;
+            lv2:minimum 2e-02 ;
+            lv2:portProperty pprops:logarithmic ;
+            trn:default 1 ;
+            trn:paramId 2198 ;
+            trn:symbol "lfo2_rate" ;
+            trn:unit "Hz" ],
+        [ rdfs:label "LFO2 Shape" ;
+            lv2:index 117 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 0 ;
+            trn:paramId 2199 ;
+            trn:symbol "lfo2_shape" ],
+        [ rdfs:label "LFO2 Depth" ;
+            lv2:index 118 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 0 ;
+            trn:paramId 2200 ;
+            trn:symbol "lfo2_depth" ],
+        [ rdfs:label "LFO2 Destination" ;
+            lv2:index 119 ;
+            lv2:maximum 29 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            lv2:scalePoint [ rdfs:label "Off" ;
+                    rdf:value 0 ],
+                [ rdfs:label "Air/Noise" ;
+                    rdf:value 1 ],
+                [ rdfs:label "Gain" ;
+                    rdf:value 10 ],
+                [ rdfs:label "Push" ;
+                    rdf:value 11 ],
+                [ rdfs:label "Embouchure" ;
+                    rdf:value 12 ],
+                [ rdfs:label "Tune" ;
+                    rdf:value 13 ],
+                [ rdfs:label "Fine" ;
+                    rdf:value 14 ],
+                [ rdfs:label "Harmonics" ;
+                    rdf:value 15 ],
+                [ rdfs:label "Split Point" ;
+                    rdf:value 16 ],
+                [ rdfs:label "Split" ;
+                    rdf:value 17 ],
+                [ rdfs:label "Bore" ;
+                    rdf:value 18 ],
+                [ rdfs:label "Soft/Hard" ;
+                    rdf:value 19 ],
+                [ rdfs:label "Cutoff" ;
+                    rdf:value 2 ],
+                [ rdfs:label "Symmetry" ;
+                    rdf:value 20 ],
+                [ rdfs:label "Loop Decay" ;
+                    rdf:value 21 ],
+                [ rdfs:label "Highpass" ;
+                    rdf:value 22 ],
+                [ rdfs:label "Lowpass" ;
+                    rdf:value 23 ],
+                [ rdfs:label "Loop Release" ;
+                    rdf:value 24 ],
+                [ rdfs:label "Level" ;
+                    rdf:value 25 ],
+                [ rdfs:label "Breath" ;
+                    rdf:value 26 ],
+                [ rdfs:label "Overblow" ;
+                    rdf:value 27 ],
+                [ rdfs:label "Couple" ;
+                    rdf:value 28 ],
+                [ rdfs:label "Space" ;
+                    rdf:value 29 ],
+                [ rdfs:label "Resonance" ;
+                    rdf:value 3 ],
+                [ rdfs:label "Attack" ;
+                    rdf:value 4 ],
+                [ rdfs:label "Decay" ;
+                    rdf:value 5 ],
+                [ rdfs:label "Sustain" ;
+                    rdf:value 6 ],
+                [ rdfs:label "Release" ;
+                    rdf:value 7 ],
+                [ rdfs:label "Env Amount" ;
+                    rdf:value 8 ],
+                [ rdfs:label "Keytrack" ;
+                    rdf:value 9 ] ;
+            trn:default 0 ;
+            trn:paramId 2201 ;
+            trn:symbol "lfo2_dest" ],
+        [ rdfs:label "P1 Tune" ;
+            lv2:index 12 ;
+            lv2:maximum 24 ;
+            lv2:minimum -36 ;
+            lv2:portProperty lv2:integer ;
+            trn:default 0 ;
+            trn:paramId 2094 ;
+            trn:symbol "p1_tune" ;
+            trn:unit "st" ],
+        [ rdfs:label "LFO2 Target Pipe" ;
+            lv2:index 120 ;
+            lv2:maximum 4 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:default 0 ;
+            trn:paramId 2202 ;
+            trn:symbol "lfo2_target" ],
+        [ rdfs:label "LFO2 Fade-in" ;
+            lv2:index 121 ;
+            lv2:maximum 10 ;
+            lv2:minimum 0 ;
+            trn:default 0 ;
+            trn:paramId 2203 ;
+            trn:symbol "lfo2_fade" ;
+            trn:unit "s" ],
+        [ rdfs:label "LFO2 Sync" ;
+            lv2:index 122 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer,
+                lv2:toggled ;
+            trn:default 0 ;
+            trn:paramId 2204 ;
+            trn:symbol "lfo2_sync" ],
+        [ rdfs:label "LFO2 Retrigger" ;
+            lv2:index 123 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer,
+                lv2:toggled ;
+            trn:default 0 ;
+            trn:paramId 2205 ;
+            trn:symbol "lfo2_retrig" ],
+        [ rdfs:label "LFO3 Rate" ;
+            lv2:index 124 ;
+            lv2:maximum 30 ;
+            lv2:minimum 2e-02 ;
+            lv2:portProperty pprops:logarithmic ;
+            trn:default 1 ;
+            trn:paramId 2206 ;
+            trn:symbol "lfo3_rate" ;
+            trn:unit "Hz" ],
+        [ rdfs:label "LFO3 Shape" ;
+            lv2:index 125 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 0 ;
+            trn:paramId 2207 ;
+            trn:symbol "lfo3_shape" ],
+        [ rdfs:label "LFO3 Depth" ;
+            lv2:index 126 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 0 ;
+            trn:paramId 2208 ;
+            trn:symbol "lfo3_depth" ],
+        [ rdfs:label "LFO3 Destination" ;
+            lv2:index 127 ;
+            lv2:maximum 29 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            lv2:scalePoint [ rdfs:label "Off" ;
+                    rdf:value 0 ],
+                [ rdfs:label "Air/Noise" ;
+                    rdf:value 1 ],
+                [ rdfs:label "Gain" ;
+                    rdf:value 10 ],
+                [ rdfs:label "Push" ;
+                    rdf:value 11 ],
+                [ rdfs:label "Embouchure" ;
+                    rdf:value 12 ],
+                [ rdfs:label "Tune" ;
+                    rdf:value 13 ],
+                [ rdfs:label "Fine" ;
+                    rdf:value 14 ],
+                [ rdfs:label "Harmonics" ;
+                    rdf:value 15 ],
+                [ rdfs:label "Split Point" ;
+                    rdf:value 16 ],
+                [ rdfs:label "Split" ;
+                    rdf:value 17 ],
+                [ rdfs:label "Bore" ;
+                    rdf:value 18 ],
+                [ rdfs:label "Soft/Hard" ;
+                    rdf:value 19 ],
+                [ rdfs:label "Cutoff" ;
+                    rdf:value 2 ],
+                [ rdfs:label "Symmetry" ;
+                    rdf:value 20 ],
+                [ rdfs:label "Loop Decay" ;
+                    rdf:value 21 ],
+                [ rdfs:label "Highpass" ;
+                    rdf:value 22 ],
+                [ rdfs:label "Lowpass" ;
+                    rdf:value 23 ],
+                [ rdfs:label "Loop Release" ;
+                    rdf:value 24 ],
+                [ rdfs:label "Level" ;
+                    rdf:value 25 ],
+                [ rdfs:label "Breath" ;
+                    rdf:value 26 ],
+                [ rdfs:label "Overblow" ;
+                    rdf:value 27 ],
+                [ rdfs:label "Couple" ;
+                    rdf:value 28 ],
+                [ rdfs:label "Space" ;
+                    rdf:value 29 ],
+                [ rdfs:label "Resonance" ;
+                    rdf:value 3 ],
+                [ rdfs:label "Attack" ;
+                    rdf:value 4 ],
+                [ rdfs:label "Decay" ;
+                    rdf:value 5 ],
+                [ rdfs:label "Sustain" ;
+                    rdf:value 6 ],
+                [ rdfs:label "Release" ;
+                    rdf:value 7 ],
+                [ rdfs:label "Env Amount" ;
+                    rdf:value 8 ],
+                [ rdfs:label "Keytrack" ;
+                    rdf:value 9 ] ;
+            trn:default 0 ;
+            trn:paramId 2209 ;
+            trn:symbol "lfo3_dest" ],
+        [ rdfs:label "LFO3 Target Pipe" ;
+            lv2:index 128 ;
+            lv2:maximum 4 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:default 0 ;
+            trn:paramId 2210 ;
+            trn:symbol "lfo3_target" ],
+        [ rdfs:label "LFO3 Fade-in" ;
+            lv2:index 129 ;
+            lv2:maximum 10 ;
+            lv2:minimum 0 ;
+            trn:default 0 ;
+            trn:paramId 2211 ;
+            trn:symbol "lfo3_fade" ;
+            trn:unit "s" ],
+        [ rdfs:label "P1 Fine" ;
+            lv2:index 13 ;
+            lv2:maximum 100 ;
+            lv2:minimum -100 ;
+            trn:default 0 ;
+            trn:paramId 2095 ;
+            trn:symbol "p1_fine" ;
+            trn:unit "ct" ],
+        [ rdfs:label "LFO3 Sync" ;
+            lv2:index 130 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer,
+                lv2:toggled ;
+            trn:default 0 ;
+            trn:paramId 2212 ;
+            trn:symbol "lfo3_sync" ],
+        [ rdfs:label "LFO3 Retrigger" ;
+            lv2:index 131 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer,
+                lv2:toggled ;
+            trn:default 0 ;
+            trn:paramId 2213 ;
+            trn:symbol "lfo3_retrig" ],
+        [ rdfs:label "LFO4 Rate" ;
+            lv2:index 132 ;
+            lv2:maximum 30 ;
+            lv2:minimum 2e-02 ;
+            lv2:portProperty pprops:logarithmic ;
+            trn:default 1 ;
+            trn:paramId 2214 ;
+            trn:symbol "lfo4_rate" ;
+            trn:unit "Hz" ],
+        [ rdfs:label "LFO4 Shape" ;
+            lv2:index 133 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 0 ;
+            trn:paramId 2215 ;
+            trn:symbol "lfo4_shape" ],
+        [ rdfs:label "LFO4 Depth" ;
+            lv2:index 134 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 0 ;
+            trn:paramId 2216 ;
+            trn:symbol "lfo4_depth" ],
+        [ rdfs:label "LFO4 Destination" ;
+            lv2:index 135 ;
+            lv2:maximum 29 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            lv2:scalePoint [ rdfs:label "Off" ;
+                    rdf:value 0 ],
+                [ rdfs:label "Air/Noise" ;
+                    rdf:value 1 ],
+                [ rdfs:label "Gain" ;
+                    rdf:value 10 ],
+                [ rdfs:label "Push" ;
+                    rdf:value 11 ],
+                [ rdfs:label "Embouchure" ;
+                    rdf:value 12 ],
+                [ rdfs:label "Tune" ;
+                    rdf:value 13 ],
+                [ rdfs:label "Fine" ;
+                    rdf:value 14 ],
+                [ rdfs:label "Harmonics" ;
+                    rdf:value 15 ],
+                [ rdfs:label "Split Point" ;
+                    rdf:value 16 ],
+                [ rdfs:label "Split" ;
+                    rdf:value 17 ],
+                [ rdfs:label "Bore" ;
+                    rdf:value 18 ],
+                [ rdfs:label "Soft/Hard" ;
+                    rdf:value 19 ],
+                [ rdfs:label "Cutoff" ;
+                    rdf:value 2 ],
+                [ rdfs:label "Symmetry" ;
+                    rdf:value 20 ],
+                [ rdfs:label "Loop Decay" ;
+                    rdf:value 21 ],
+                [ rdfs:label "Highpass" ;
+                    rdf:value 22 ],
+                [ rdfs:label "Lowpass" ;
+                    rdf:value 23 ],
+                [ rdfs:label "Loop Release" ;
+                    rdf:value 24 ],
+                [ rdfs:label "Level" ;
+                    rdf:value 25 ],
+                [ rdfs:label "Breath" ;
+                    rdf:value 26 ],
+                [ rdfs:label "Overblow" ;
+                    rdf:value 27 ],
+                [ rdfs:label "Couple" ;
+                    rdf:value 28 ],
+                [ rdfs:label "Space" ;
+                    rdf:value 29 ],
+                [ rdfs:label "Resonance" ;
+                    rdf:value 3 ],
+                [ rdfs:label "Attack" ;
+                    rdf:value 4 ],
+                [ rdfs:label "Decay" ;
+                    rdf:value 5 ],
+                [ rdfs:label "Sustain" ;
+                    rdf:value 6 ],
+                [ rdfs:label "Release" ;
+                    rdf:value 7 ],
+                [ rdfs:label "Env Amount" ;
+                    rdf:value 8 ],
+                [ rdfs:label "Keytrack" ;
+                    rdf:value 9 ] ;
+            trn:default 0 ;
+            trn:paramId 2217 ;
+            trn:symbol "lfo4_dest" ],
+        [ rdfs:label "LFO4 Target Pipe" ;
+            lv2:index 136 ;
+            lv2:maximum 4 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:default 0 ;
+            trn:paramId 2218 ;
+            trn:symbol "lfo4_target" ],
+        [ rdfs:label "LFO4 Fade-in" ;
+            lv2:index 137 ;
+            lv2:maximum 10 ;
+            lv2:minimum 0 ;
+            trn:default 0 ;
+            trn:paramId 2219 ;
+            trn:symbol "lfo4_fade" ;
+            trn:unit "s" ],
+        [ rdfs:label "LFO4 Sync" ;
+            lv2:index 138 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer,
+                lv2:toggled ;
+            trn:default 0 ;
+            trn:paramId 2220 ;
+            trn:symbol "lfo4_sync" ],
+        [ rdfs:label "LFO4 Retrigger" ;
+            lv2:index 139 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer,
+                lv2:toggled ;
+            trn:default 0 ;
+            trn:paramId 2221 ;
+            trn:symbol "lfo4_retrig" ],
+        [ rdfs:label "P1 Harmonics" ;
+            lv2:index 14 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 0 ;
+            trn:paramId 2096 ;
+            trn:symbol "p1_harmonics" ],
+        [ rdfs:label "Coupling Distance" ;
+            lv2:index 140 ;
+            lv2:maximum 3 ;
+            lv2:minimum 0 ;
+            trn:default 1.5e-01 ;
+            trn:paramId 2222 ;
+            trn:symbol "couple_distance" ;
+            trn:unit "m" ],
+        [ rdfs:label "Coupling Phase" ;
+            lv2:index 141 ;
+            lv2:maximum 180 ;
+            lv2:minimum 0 ;
+            trn:default 0 ;
+            trn:paramId 2223 ;
+            trn:symbol "couple_phase" ;
+            trn:unit "deg" ],
+        [ rdfs:label "Pipe Detune" ;
+            lv2:index 142 ;
+            lv2:maximum 50 ;
+            lv2:minimum 0 ;
+            trn:default 0 ;
+            trn:paramId 2224 ;
+            trn:symbol "detune" ;
+            trn:unit "ct" ],
+        [ rdfs:label "Glide" ;
+            lv2:index 143 ;
+            lv2:maximum 3 ;
+            lv2:minimum 0 ;
+            trn:default 0 ;
+            trn:paramId 2225 ;
+            trn:symbol "glide" ;
+            trn:unit "s" ],
+        [ rdfs:label "Drift" ;
+            lv2:index 144 ;
+            lv2:maximum 50 ;
+            lv2:minimum 0 ;
+            trn:default 2 ;
+            trn:paramId 2226 ;
+            trn:symbol "drift" ;
+            trn:unit "ct" ],
+        [ rdfs:label "Velocity" ;
+            lv2:index 145 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 5e-01 ;
+            trn:paramId 2227 ;
+            trn:symbol "velocity" ],
+        [ rdfs:label "Voice Spread" ;
+            lv2:index 146 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 2.5e-01 ;
+            trn:paramId 2228 ;
+            trn:symbol "voice_spread" ],
+        [ rdfs:label "Pipe Spread" ;
+            lv2:index 147 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 5e-01 ;
+            trn:paramId 2229 ;
+            trn:symbol "pipe_spread" ],
+        [ rdfs:label "Reverb Spread" ;
+            lv2:index 148 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 1 ;
+            trn:paramId 2230 ;
+            trn:symbol "reverb_spread" ],
+        [ rdfs:label "External Mix" ;
+            lv2:index 149 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 0 ;
+            trn:paramId 2231 ;
+            trn:symbol "ext_mix" ],
+        [ rdfs:label "P1 Split Point" ;
+            lv2:index 15 ;
+            lv2:maximum 9.5e-01 ;
+            lv2:minimum 5e-02 ;
+            trn:default 3.8e-01 ;
+            trn:paramId 2097 ;
+            trn:symbol "p1_split_point" ],
+        [ rdfs:label "External Follower" ;
+            lv2:index 150 ;
+            lv2:maximum 500 ;
+            lv2:minimum 1 ;
+            lv2:portProperty pprops:logarithmic ;
+            trn:default 20 ;
+            trn:paramId 2232 ;
+            trn:symbol "ext_follower" ;
+            trn:unit "ms" ],
+        [ rdfs:label "External Chop" ;
+            lv2:index 151 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 0 ;
+            trn:paramId 2233 ;
+            trn:symbol "ext_chop" ],
+        [ rdfs:label "Reverb Size" ;
+            lv2:index 152 ;
+            lv2:maximum 666 ;
+            lv2:minimum 2.6e+00 ;
+            lv2:portProperty pprops:logarithmic ;
+            trn:default 24 ;
+            trn:paramId 2234 ;
+            trn:symbol "reverb_size" ;
+            trn:unit "m" ],
+        [ rdfs:label "Reverb Decay" ;
+            lv2:index 153 ;
+            lv2:maximum 60 ;
+            lv2:minimum 1e-01 ;
+            lv2:portProperty pprops:logarithmic ;
+            trn:default 2.5e+00 ;
+            trn:paramId 2235 ;
+            trn:symbol "reverb_decay" ;
+            trn:unit "s" ],
+        [ rdfs:label "Reverb Pre-delay" ;
+            lv2:index 154 ;
+            lv2:maximum 250 ;
+            lv2:minimum 0 ;
+            trn:default 10 ;
+            trn:paramId 2236 ;
+            trn:symbol "reverb_predelay" ;
+            trn:unit "ms" ],
+        [ rdfs:label "Reverb Bass" ;
+            lv2:index 155 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 6e-01 ;
+            trn:paramId 2237 ;
+            trn:symbol "reverb_bass" ],
+        [ rdfs:label "Reverb Treble" ;
+            lv2:index 156 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 5e-01 ;
+            trn:paramId 2238 ;
+            trn:symbol "reverb_treble" ],
+        [ rdfs:label "Reverb Spin" ;
+            lv2:index 157 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 2.5e-01 ;
+            trn:paramId 2239 ;
+            trn:symbol "reverb_spin" ],
+        [ rdfs:label "Highpass Tuning Compensation" ;
+            lv2:index 158 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 1 ;
+            trn:paramId 2240 ;
+            trn:symbol "hp_comp" ],
+        [ rdfs:label "Lowpass Tuning Compensation" ;
+            lv2:index 159 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 1 ;
+            trn:paramId 2241 ;
+            trn:symbol "lp_comp" ],
+        [ rdfs:label "P1 Split" ;
+            lv2:index 16 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 0 ;
+            trn:paramId 2098 ;
+            trn:symbol "p1_split" ],
+        [ rdfs:label "Envelope Keytrack" ;
+            lv2:index 160 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 0 ;
+            trn:paramId 2242 ;
+            trn:symbol "env_keytrack" ],
+        [ rdfs:label "Scene Morph Time" ;
+            lv2:index 161 ;
+            lv2:maximum 20 ;
+            lv2:minimum 0 ;
+            trn:default 5e-01 ;
+            trn:paramId 2243 ;
+            trn:symbol "morph_time" ;
+            trn:unit "s" ],
+        [ rdfs:label "Vary Amount" ;
+            lv2:index 162 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 2e-01 ;
+            trn:paramId 2244 ;
+            trn:symbol "vary_amount" ],
+        [ rdfs:label "Strike Hardness" ;
+            lv2:index 163 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 5e-01 ;
+            trn:paramId 2245 ;
+            trn:symbol "strike_hardness" ],
+        [ rdfs:label "Coupling Shape" ;
+            lv2:index 164 ;
+            lv2:maximum 3 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            lv2:scalePoint [ rdfs:label "Pairs" ;
+                    rdf:value 0 ],
+                [ rdfs:label "Ring" ;
+                    rdf:value 1 ],
+                [ rdfs:label "Chain" ;
+                    rdf:value 2 ],
+                [ rdfs:label "Star" ;
+                    rdf:value 3 ] ;
+            trn:default 1 ;
+            trn:paramId 2246 ;
+            trn:symbol "topology" ],
+        [ rdfs:label "Voice Mode" ;
+            lv2:index 165 ;
+            lv2:maximum 2 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            lv2:scalePoint [ rdfs:label "Poly" ;
+                    rdf:value 0 ],
+                [ rdfs:label "Mono" ;
+                    rdf:value 1 ],
+                [ rdfs:label "Unison" ;
+                    rdf:value 2 ] ;
+            trn:default 0 ;
+            trn:paramId 2247 ;
+            trn:symbol "voice_mode" ],
+        [ rdfs:label "Legato" ;
+            lv2:index 166 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer,
+                lv2:toggled ;
+            trn:default 0 ;
+            trn:paramId 2248 ;
+            trn:symbol "legato" ],
+        [ rdfs:label "Breath" ;
+            lv2:index 167 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 7e-01 ;
+            trn:paramId 2249 ;
+            trn:symbol "breath" ;
+            rdfs:comment "How hard every pipe is blown. Reed and Lip do not speak when it is very low." ],
+        [ rdfs:label "Overblow" ;
+            lv2:index 168 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 0 ;
+            trn:paramId 2250 ;
+            trn:symbol "overblow" ;
+            rdfs:comment "Drives the pipes to their higher partials; 0 keeps the played note." ],
+        [ rdfs:label "Couple" ;
+            lv2:index 169 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 0 ;
+            trn:paramId 2251 ;
+            trn:symbol "couple" ;
+            rdfs:comment "How strongly the pipes feed each other. Raises beating, then locks close pitches together." ],
+        [ rdfs:label "P1 Bore" ;
+            lv2:index 17 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 0 ;
+            trn:paramId 2099 ;
+            trn:symbol "p1_bore" ],
+        [ rdfs:label "Reverb Mix" ;
+            lv2:index 170 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 2.2e-01 ;
+            trn:paramId 2252 ;
+            trn:symbol "space" ],
+        [ rdfs:label "Volume" ;
+            lv2:index 171 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 7e-01 ;
+            trn:paramId 2253 ;
+            trn:symbol "volume" ],
+        [ rdfs:label "Drone" ;
+            lv2:index 172 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer,
+                lv2:toggled ;
+            trn:default 0 ;
+            trn:paramId 2254 ;
+            trn:symbol "drone" ],
+        [ rdfs:label "Gust" ;
+            lv2:index 173 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer,
+                lv2:toggled ;
+            trn:default 0 ;
+            trn:paramId 2255 ;
+            trn:symbol "gust" ],
+        [ rdfs:label "Choke" ;
+            lv2:index 174 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer,
+                lv2:toggled ;
+            trn:default 0 ;
+            trn:paramId 2256 ;
+            trn:symbol "choke" ],
+        [ rdfs:label "Freeze" ;
+            lv2:index 175 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer,
+                lv2:toggled ;
+            trn:default 0 ;
+            trn:paramId 2257 ;
+            trn:symbol "freeze" ],
+        [ rdfs:label "Solo Pipe 1" ;
+            lv2:index 176 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer,
+                lv2:toggled ;
+            trn:default 0 ;
+            trn:paramId 2258 ;
+            trn:symbol "solo_1" ],
+        [ rdfs:label "Solo Pipe 2" ;
+            lv2:index 177 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer,
+                lv2:toggled ;
+            trn:default 0 ;
+            trn:paramId 2259 ;
+            trn:symbol "solo_2" ],
+        [ rdfs:label "Solo Pipe 3" ;
+            lv2:index 178 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer,
+                lv2:toggled ;
+            trn:default 0 ;
+            trn:paramId 2260 ;
+            trn:symbol "solo_3" ],
+        [ rdfs:label "Solo Pipe 4" ;
+            lv2:index 179 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer,
+                lv2:toggled ;
+            trn:default 0 ;
+            trn:paramId 2261 ;
+            trn:symbol "solo_4" ],
+        [ rdfs:label "P1 Saturation Soft/Hard" ;
+            lv2:index 18 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 1.5e-01 ;
+            trn:paramId 2100 ;
+            trn:symbol "p1_soft_hard" ],
+        [ rdfs:label "Knob Page" ;
+            lv2:index 180 ;
+            lv2:maximum 2 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            lv2:scalePoint [ rdfs:label "PIPE" ;
+                    rdf:value 0 ],
+                [ rdfs:label "MOTION" ;
+                    rdf:value 1 ],
+                [ rdfs:label "SPACE" ;
+                    rdf:value 2 ] ;
+            trn:default 0 ;
+            trn:paramId 2262 ;
+            trn:symbol "page" ],
+        [ rdfs:label "Edited Pipes" ;
+            lv2:index 181 ;
+            lv2:maximum 15 ;
+            lv2:minimum 1 ;
+            lv2:portProperty lv2:integer ;
+            trn:default 1 ;
+            trn:paramId 2263 ;
+            trn:symbol "edit_mask" ],
+        [ rdfs:label "Controller Channel" ;
+            lv2:index 182 ;
+            lv2:maximum 16 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:default 1 ;
+            trn:paramId 2264 ;
+            trn:symbol "controller_ch" ],
+        [ rdfs:label "Knob Pickup" ;
+            lv2:index 183 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer,
+                lv2:toggled ;
+            trn:default 1 ;
+            trn:paramId 2265 ;
+            trn:symbol "pickup" ],
+        [ rdfs:label "LED Feedback" ;
+            lv2:index 184 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer,
+                lv2:toggled ;
+            trn:default 1 ;
+            trn:paramId 2266 ;
+            trn:symbol "leds" ],
+        [ rdfs:label "Bend Range" ;
+            lv2:index 185 ;
+            lv2:maximum 24 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:default 2 ;
+            trn:paramId 2267 ;
+            trn:symbol "bend_range" ;
+            trn:unit "st" ],
+        [ rdfs:label "Strike" ;
+            lv2:index 186 ;
+            lv2:maximum 1048576 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:default 0 ;
+            trn:paramId 2268 ;
+            trn:symbol "strike" ],
+        [ rdfs:label "Vary" ;
+            lv2:index 187 ;
+            lv2:maximum 1048576 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:default 0 ;
+            trn:paramId 2269 ;
+            trn:symbol "vary" ],
+        [ rdfs:label "Undo" ;
+            lv2:index 188 ;
+            lv2:maximum 1048576 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:default 0 ;
+            trn:paramId 2270 ;
+            trn:symbol "undo" ],
+        [ rdfs:label "Panic" ;
+            lv2:index 189 ;
+            lv2:maximum 1048576 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:default 0 ;
+            trn:paramId 2271 ;
+            trn:symbol "panic" ],
+        [ rdfs:label "P1 Saturation Symmetry" ;
+            lv2:index 19 ;
+            lv2:maximum 1 ;
+            lv2:minimum -1 ;
+            trn:default 0 ;
+            trn:paramId 2101 ;
+            trn:symbol "p1_symmetry" ],
+        [ rdfs:label "Recall Scene 1" ;
+            lv2:index 190 ;
+            lv2:maximum 1048576 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:default 0 ;
+            trn:paramId 2272 ;
+            trn:symbol "recall_1" ],
+        [ rdfs:label "Recall Scene 2" ;
+            lv2:index 191 ;
+            lv2:maximum 1048576 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:default 0 ;
+            trn:paramId 2273 ;
+            trn:symbol "recall_2" ],
+        [ rdfs:label "Recall Scene 3" ;
+            lv2:index 192 ;
+            lv2:maximum 1048576 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:default 0 ;
+            trn:paramId 2274 ;
+            trn:symbol "recall_3" ],
+        [ rdfs:label "Recall Scene 4" ;
+            lv2:index 193 ;
+            lv2:maximum 1048576 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:default 0 ;
+            trn:paramId 2275 ;
+            trn:symbol "recall_4" ],
+        [ rdfs:label "Store Scene 1" ;
+            lv2:index 194 ;
+            lv2:maximum 1048576 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:default 0 ;
+            trn:paramId 2276 ;
+            trn:symbol "store_1" ],
+        [ rdfs:label "Store Scene 2" ;
+            lv2:index 195 ;
+            lv2:maximum 1048576 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:default 0 ;
+            trn:paramId 2277 ;
+            trn:symbol "store_2" ],
+        [ rdfs:label "Store Scene 3" ;
+            lv2:index 196 ;
+            lv2:maximum 1048576 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:default 0 ;
+            trn:paramId 2278 ;
+            trn:symbol "store_3" ],
+        [ rdfs:label "Store Scene 4" ;
+            lv2:index 197 ;
+            lv2:maximum 1048576 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:default 0 ;
+            trn:paramId 2279 ;
+            trn:symbol "store_4" ],
+        [ rdfs:label "Panel Patch" ;
+            lv2:index 198 ;
+            lv2:maximum 16 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:default 0 ;
+            trn:paramId 2280 ;
+            trn:symbol "panel_patch" ],
+        [ rdfs:label "Pipe Level 1" ;
+            lv2:index 199 ;
+            lv2:maximum 2 ;
+            lv2:minimum 0 ;
+            trn:paramId 2281 ;
+            trn:readonly true ;
+            trn:symbol "status_level_1" ],
+        [ rdfs:label "P1 Steam Resonance" ;
+            lv2:index 2 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 0 ;
+            trn:paramId 2084 ;
+            trn:symbol "p1_resonance" ],
+        [ rdfs:label "P1 Loop Decay" ;
+            lv2:index 20 ;
+            lv2:maximum 30 ;
+            lv2:minimum 2e-02 ;
+            lv2:portProperty pprops:logarithmic ;
+            trn:default 1.2e+00 ;
+            trn:paramId 2102 ;
+            trn:symbol "p1_loop_decay" ;
+            trn:unit "s" ],
+        [ rdfs:label "Pipe Level 2" ;
+            lv2:index 200 ;
+            lv2:maximum 2 ;
+            lv2:minimum 0 ;
+            trn:paramId 2282 ;
+            trn:readonly true ;
+            trn:symbol "status_level_2" ],
+        [ rdfs:label "Pipe Level 3" ;
+            lv2:index 201 ;
+            lv2:maximum 2 ;
+            lv2:minimum 0 ;
+            trn:paramId 2283 ;
+            trn:readonly true ;
+            trn:symbol "status_level_3" ],
+        [ rdfs:label "Pipe Level 4" ;
+            lv2:index 202 ;
+            lv2:maximum 2 ;
+            lv2:minimum 0 ;
+            trn:paramId 2284 ;
+            trn:readonly true ;
+            trn:symbol "status_level_4" ],
+        [ rdfs:label "Pipe Pitch 1" ;
+            lv2:index 203 ;
+            lv2:maximum 120 ;
+            lv2:minimum -120 ;
+            trn:paramId 2285 ;
+            trn:readonly true ;
+            trn:symbol "status_cents_1" ],
+        [ rdfs:label "Pipe Pitch 2" ;
+            lv2:index 204 ;
+            lv2:maximum 120 ;
+            lv2:minimum -120 ;
+            trn:paramId 2286 ;
+            trn:readonly true ;
+            trn:symbol "status_cents_2" ],
+        [ rdfs:label "Pipe Pitch 3" ;
+            lv2:index 205 ;
+            lv2:maximum 120 ;
+            lv2:minimum -120 ;
+            trn:paramId 2287 ;
+            trn:readonly true ;
+            trn:symbol "status_cents_3" ],
+        [ rdfs:label "Pipe Pitch 4" ;
+            lv2:index 206 ;
+            lv2:maximum 120 ;
+            lv2:minimum -120 ;
+            trn:paramId 2288 ;
+            trn:readonly true ;
+            trn:symbol "status_cents_4" ],
+        [ rdfs:label "Meter L" ;
+            lv2:index 207 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:paramId 2289 ;
+            trn:readonly true ;
+            trn:symbol "status_meter_l" ],
+        [ rdfs:label "Meter R" ;
+            lv2:index 208 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:paramId 2290 ;
+            trn:readonly true ;
+            trn:symbol "status_meter_r" ],
+        [ rdfs:label "Voices" ;
+            lv2:index 209 ;
+            lv2:maximum 8 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:paramId 2291 ;
+            trn:readonly true ;
+            trn:symbol "status_voices" ],
+        [ rdfs:label "P1 Loop Highpass" ;
+            lv2:index 21 ;
+            lv2:maximum 3 ;
+            lv2:minimum -4 ;
+            trn:default -3.5e+00 ;
+            trn:paramId 2103 ;
+            trn:symbol "p1_highpass" ;
+            trn:unit "oct" ],
+        [ rdfs:label "MIDImix Lights" ;
+            lv2:index 210 ;
+            lv2:maximum 262143 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:paramId 2292 ;
+            trn:readonly true ;
+            trn:symbol "status_leds" ],
+        [ rdfs:label "Stored Scenes" ;
+            lv2:index 211 ;
+            lv2:maximum 15 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:paramId 2293 ;
+            trn:readonly true ;
+            trn:symbol "status_scenes" ],
+        [ rdfs:label "Current Scene" ;
+            lv2:index 212 ;
+            lv2:maximum 4 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:paramId 2294 ;
+            trn:readonly true ;
+            trn:symbol "status_scene" ],
+        [ rdfs:label "Pickup Guide" ;
+            lv2:index 213 ;
+            lv2:maximum 66 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:paramId 2295 ;
+            trn:readonly true ;
+            trn:symbol "status_pickup" ],
+        [ rdfs:label "Last Note" ;
+            lv2:index 214 ;
+            lv2:maximum 127 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:paramId 2296 ;
+            trn:readonly true ;
+            trn:symbol "status_note" ],
+        [ rdfs:label "P1 Loop Lowpass" ;
+            lv2:index 22 ;
+            lv2:maximum 8 ;
+            lv2:minimum 0 ;
+            trn:default 3 ;
+            trn:paramId 2104 ;
+            trn:symbol "p1_lowpass" ;
+            trn:unit "oct" ],
+        [ rdfs:label "P1 Loop Release" ;
+            lv2:index 23 ;
+            lv2:maximum 30 ;
+            lv2:minimum 2e-02 ;
+            lv2:portProperty pprops:logarithmic ;
+            trn:default 2.5e-01 ;
+            trn:paramId 2105 ;
+            trn:symbol "p1_loop_release" ;
+            trn:unit "s" ],
+        [ rdfs:label "P1 Mouth" ;
+            lv2:index 24 ;
+            lv2:maximum 3 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            lv2:scalePoint [ rdfs:label "Steam" ;
+                    rdf:value 0 ],
+                [ rdfs:label "Flue" ;
+                    rdf:value 1 ],
+                [ rdfs:label "Reed" ;
+                    rdf:value 2 ],
+                [ rdfs:label "Lip" ;
+                    rdf:value 3 ] ;
+            trn:default 0 ;
+            trn:paramId 2106 ;
+            trn:symbol "p1_mouth" ],
+        [ rdfs:label "P1 On" ;
+            lv2:index 25 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer,
+                lv2:toggled ;
+            trn:default 1 ;
+            trn:paramId 2107 ;
+            trn:symbol "p1_on" ],
+        [ rdfs:label "P1 Level" ;
+            lv2:index 26 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 6.2e-01 ;
+            trn:paramId 2108 ;
+            trn:symbol "p1_level" ],
+        [ rdfs:label "P2 Air/Noise" ;
+            lv2:index 27 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 1.2e-01 ;
+            trn:paramId 2109 ;
+            trn:symbol "p2_air_noise" ],
+        [ rdfs:label "P2 Steam Cutoff" ;
+            lv2:index 28 ;
+            lv2:maximum 18000 ;
+            lv2:minimum 40 ;
+            lv2:portProperty pprops:logarithmic ;
+            trn:default 2500 ;
+            trn:paramId 2110 ;
+            trn:symbol "p2_cutoff" ;
+            trn:unit "Hz" ],
+        [ rdfs:label "P2 Steam Resonance" ;
+            lv2:index 29 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 0 ;
+            trn:paramId 2111 ;
+            trn:symbol "p2_resonance" ],
+        [ rdfs:label "P1 Attack" ;
+            lv2:index 3 ;
+            lv2:maximum 4000 ;
+            lv2:minimum 1 ;
+            lv2:portProperty pprops:logarithmic ;
+            trn:default 30 ;
+            trn:paramId 2085 ;
+            trn:symbol "p1_attack" ;
+            trn:unit "ms" ],
+        [ rdfs:label "P2 Attack" ;
+            lv2:index 30 ;
+            lv2:maximum 4000 ;
+            lv2:minimum 1 ;
+            lv2:portProperty pprops:logarithmic ;
+            trn:default 30 ;
+            trn:paramId 2112 ;
+            trn:symbol "p2_attack" ;
+            trn:unit "ms" ],
+        [ rdfs:label "P2 Decay" ;
+            lv2:index 31 ;
+            lv2:maximum 8000 ;
+            lv2:minimum 5 ;
+            lv2:portProperty pprops:logarithmic ;
+            trn:default 400 ;
+            trn:paramId 2113 ;
+            trn:symbol "p2_decay" ;
+            trn:unit "ms" ],
+        [ rdfs:label "P2 Sustain" ;
+            lv2:index 32 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 8.5e-01 ;
+            trn:paramId 2114 ;
+            trn:symbol "p2_sustain" ],
+        [ rdfs:label "P2 Release" ;
+            lv2:index 33 ;
+            lv2:maximum 8000 ;
+            lv2:minimum 5 ;
+            lv2:portProperty pprops:logarithmic ;
+            trn:default 120 ;
+            trn:paramId 2115 ;
+            trn:symbol "p2_release" ;
+            trn:unit "ms" ],
+        [ rdfs:label "P2 Envelope to Cutoff" ;
+            lv2:index 34 ;
+            lv2:maximum 1 ;
+            lv2:minimum -1 ;
+            trn:default 2e-01 ;
+            trn:paramId 2116 ;
+            trn:symbol "p2_env_amount" ],
+        [ rdfs:label "P2 Cutoff Keytrack" ;
+            lv2:index 35 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 5e-01 ;
+            trn:paramId 2117 ;
+            trn:symbol "p2_keytrack" ],
+        [ rdfs:label "P2 Steam Gain" ;
+            lv2:index 36 ;
+            lv2:maximum 2 ;
+            lv2:minimum 0 ;
+            trn:default 1 ;
+            trn:paramId 2118 ;
+            trn:symbol "p2_gain" ],
+        [ rdfs:label "P2 Push" ;
+            lv2:index 37 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 5e-01 ;
+            trn:paramId 2119 ;
+            trn:symbol "p2_push" ],
+        [ rdfs:label "P2 Embouchure" ;
+            lv2:index 38 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 5e-01 ;
+            trn:paramId 2120 ;
+            trn:symbol "p2_embouchure" ],
+        [ rdfs:label "P2 Tune" ;
+            lv2:index 39 ;
+            lv2:maximum 24 ;
+            lv2:minimum -36 ;
+            lv2:portProperty lv2:integer ;
+            trn:default 12 ;
+            trn:paramId 2121 ;
+            trn:symbol "p2_tune" ;
+            trn:unit "st" ],
+        [ rdfs:label "P1 Decay" ;
+            lv2:index 4 ;
+            lv2:maximum 8000 ;
+            lv2:minimum 5 ;
+            lv2:portProperty pprops:logarithmic ;
+            trn:default 400 ;
+            trn:paramId 2086 ;
+            trn:symbol "p1_decay" ;
+            trn:unit "ms" ],
+        [ rdfs:label "P2 Fine" ;
+            lv2:index 40 ;
+            lv2:maximum 100 ;
+            lv2:minimum -100 ;
+            trn:default 0 ;
+            trn:paramId 2122 ;
+            trn:symbol "p2_fine" ;
+            trn:unit "ct" ],
+        [ rdfs:label "P2 Harmonics" ;
+            lv2:index 41 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 0 ;
+            trn:paramId 2123 ;
+            trn:symbol "p2_harmonics" ],
+        [ rdfs:label "P2 Split Point" ;
+            lv2:index 42 ;
+            lv2:maximum 9.5e-01 ;
+            lv2:minimum 5e-02 ;
+            trn:default 3.8e-01 ;
+            trn:paramId 2124 ;
+            trn:symbol "p2_split_point" ],
+        [ rdfs:label "P2 Split" ;
+            lv2:index 43 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 0 ;
+            trn:paramId 2125 ;
+            trn:symbol "p2_split" ],
+        [ rdfs:label "P2 Bore" ;
+            lv2:index 44 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 0 ;
+            trn:paramId 2126 ;
+            trn:symbol "p2_bore" ],
+        [ rdfs:label "P2 Saturation Soft/Hard" ;
+            lv2:index 45 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 1.5e-01 ;
+            trn:paramId 2127 ;
+            trn:symbol "p2_soft_hard" ],
+        [ rdfs:label "P2 Saturation Symmetry" ;
+            lv2:index 46 ;
+            lv2:maximum 1 ;
+            lv2:minimum -1 ;
+            trn:default 0 ;
+            trn:paramId 2128 ;
+            trn:symbol "p2_symmetry" ],
+        [ rdfs:label "P2 Loop Decay" ;
+            lv2:index 47 ;
+            lv2:maximum 30 ;
+            lv2:minimum 2e-02 ;
+            lv2:portProperty pprops:logarithmic ;
+            trn:default 1.2e+00 ;
+            trn:paramId 2129 ;
+            trn:symbol "p2_loop_decay" ;
+            trn:unit "s" ],
+        [ rdfs:label "P2 Loop Highpass" ;
+            lv2:index 48 ;
+            lv2:maximum 3 ;
+            lv2:minimum -4 ;
+            trn:default -3.5e+00 ;
+            trn:paramId 2130 ;
+            trn:symbol "p2_highpass" ;
+            trn:unit "oct" ],
+        [ rdfs:label "P2 Loop Lowpass" ;
+            lv2:index 49 ;
+            lv2:maximum 8 ;
+            lv2:minimum 0 ;
+            trn:default 3 ;
+            trn:paramId 2131 ;
+            trn:symbol "p2_lowpass" ;
+            trn:unit "oct" ],
+        [ rdfs:label "P1 Sustain" ;
+            lv2:index 5 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 8.5e-01 ;
+            trn:paramId 2087 ;
+            trn:symbol "p1_sustain" ],
+        [ rdfs:label "P2 Loop Release" ;
+            lv2:index 50 ;
+            lv2:maximum 30 ;
+            lv2:minimum 2e-02 ;
+            lv2:portProperty pprops:logarithmic ;
+            trn:default 2.5e-01 ;
+            trn:paramId 2132 ;
+            trn:symbol "p2_loop_release" ;
+            trn:unit "s" ],
+        [ rdfs:label "P2 Mouth" ;
+            lv2:index 51 ;
+            lv2:maximum 3 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            lv2:scalePoint [ rdfs:label "Steam" ;
+                    rdf:value 0 ],
+                [ rdfs:label "Flue" ;
+                    rdf:value 1 ],
+                [ rdfs:label "Reed" ;
+                    rdf:value 2 ],
+                [ rdfs:label "Lip" ;
+                    rdf:value 3 ] ;
+            trn:default 1 ;
+            trn:paramId 2133 ;
+            trn:symbol "p2_mouth" ],
+        [ rdfs:label "P2 On" ;
+            lv2:index 52 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer,
+                lv2:toggled ;
+            trn:default 1 ;
+            trn:paramId 2134 ;
+            trn:symbol "p2_on" ],
+        [ rdfs:label "P2 Level" ;
+            lv2:index 53 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 3.1e-01 ;
+            trn:paramId 2135 ;
+            trn:symbol "p2_level" ],
+        [ rdfs:label "P3 Air/Noise" ;
+            lv2:index 54 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 1.2e-01 ;
+            trn:paramId 2136 ;
+            trn:symbol "p3_air_noise" ],
+        [ rdfs:label "P3 Steam Cutoff" ;
+            lv2:index 55 ;
+            lv2:maximum 18000 ;
+            lv2:minimum 40 ;
+            lv2:portProperty pprops:logarithmic ;
+            trn:default 2500 ;
+            trn:paramId 2137 ;
+            trn:symbol "p3_cutoff" ;
+            trn:unit "Hz" ],
+        [ rdfs:label "P3 Steam Resonance" ;
+            lv2:index 56 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 0 ;
+            trn:paramId 2138 ;
+            trn:symbol "p3_resonance" ],
+        [ rdfs:label "P3 Attack" ;
+            lv2:index 57 ;
+            lv2:maximum 4000 ;
+            lv2:minimum 1 ;
+            lv2:portProperty pprops:logarithmic ;
+            trn:default 30 ;
+            trn:paramId 2139 ;
+            trn:symbol "p3_attack" ;
+            trn:unit "ms" ],
+        [ rdfs:label "P3 Decay" ;
+            lv2:index 58 ;
+            lv2:maximum 8000 ;
+            lv2:minimum 5 ;
+            lv2:portProperty pprops:logarithmic ;
+            trn:default 400 ;
+            trn:paramId 2140 ;
+            trn:symbol "p3_decay" ;
+            trn:unit "ms" ],
+        [ rdfs:label "P3 Sustain" ;
+            lv2:index 59 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 8.5e-01 ;
+            trn:paramId 2141 ;
+            trn:symbol "p3_sustain" ],
+        [ rdfs:label "P1 Release" ;
+            lv2:index 6 ;
+            lv2:maximum 8000 ;
+            lv2:minimum 5 ;
+            lv2:portProperty pprops:logarithmic ;
+            trn:default 120 ;
+            trn:paramId 2088 ;
+            trn:symbol "p1_release" ;
+            trn:unit "ms" ],
+        [ rdfs:label "P3 Release" ;
+            lv2:index 60 ;
+            lv2:maximum 8000 ;
+            lv2:minimum 5 ;
+            lv2:portProperty pprops:logarithmic ;
+            trn:default 120 ;
+            trn:paramId 2142 ;
+            trn:symbol "p3_release" ;
+            trn:unit "ms" ],
+        [ rdfs:label "P3 Envelope to Cutoff" ;
+            lv2:index 61 ;
+            lv2:maximum 1 ;
+            lv2:minimum -1 ;
+            trn:default 2e-01 ;
+            trn:paramId 2143 ;
+            trn:symbol "p3_env_amount" ],
+        [ rdfs:label "P3 Cutoff Keytrack" ;
+            lv2:index 62 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 5e-01 ;
+            trn:paramId 2144 ;
+            trn:symbol "p3_keytrack" ],
+        [ rdfs:label "P3 Steam Gain" ;
+            lv2:index 63 ;
+            lv2:maximum 2 ;
+            lv2:minimum 0 ;
+            trn:default 1 ;
+            trn:paramId 2145 ;
+            trn:symbol "p3_gain" ],
+        [ rdfs:label "P3 Push" ;
+            lv2:index 64 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 5e-01 ;
+            trn:paramId 2146 ;
+            trn:symbol "p3_push" ],
+        [ rdfs:label "P3 Embouchure" ;
+            lv2:index 65 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 5e-01 ;
+            trn:paramId 2147 ;
+            trn:symbol "p3_embouchure" ],
+        [ rdfs:label "P3 Tune" ;
+            lv2:index 66 ;
+            lv2:maximum 24 ;
+            lv2:minimum -36 ;
+            lv2:portProperty lv2:integer ;
+            trn:default 0 ;
+            trn:paramId 2148 ;
+            trn:symbol "p3_tune" ;
+            trn:unit "st" ],
+        [ rdfs:label "P3 Fine" ;
+            lv2:index 67 ;
+            lv2:maximum 100 ;
+            lv2:minimum -100 ;
+            trn:default 0 ;
+            trn:paramId 2149 ;
+            trn:symbol "p3_fine" ;
+            trn:unit "ct" ],
+        [ rdfs:label "P3 Harmonics" ;
+            lv2:index 68 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 0 ;
+            trn:paramId 2150 ;
+            trn:symbol "p3_harmonics" ],
+        [ rdfs:label "P3 Split Point" ;
+            lv2:index 69 ;
+            lv2:maximum 9.5e-01 ;
+            lv2:minimum 5e-02 ;
+            trn:default 3.8e-01 ;
+            trn:paramId 2151 ;
+            trn:symbol "p3_split_point" ],
+        [ rdfs:label "P1 Envelope to Cutoff" ;
+            lv2:index 7 ;
+            lv2:maximum 1 ;
+            lv2:minimum -1 ;
+            trn:default 2e-01 ;
+            trn:paramId 2089 ;
+            trn:symbol "p1_env_amount" ],
+        [ rdfs:label "P3 Split" ;
+            lv2:index 70 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 0 ;
+            trn:paramId 2152 ;
+            trn:symbol "p3_split" ],
+        [ rdfs:label "P3 Bore" ;
+            lv2:index 71 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 1 ;
+            trn:paramId 2153 ;
+            trn:symbol "p3_bore" ],
+        [ rdfs:label "P3 Saturation Soft/Hard" ;
+            lv2:index 72 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 1.5e-01 ;
+            trn:paramId 2154 ;
+            trn:symbol "p3_soft_hard" ],
+        [ rdfs:label "P3 Saturation Symmetry" ;
+            lv2:index 73 ;
+            lv2:maximum 1 ;
+            lv2:minimum -1 ;
+            trn:default 0 ;
+            trn:paramId 2155 ;
+            trn:symbol "p3_symmetry" ],
+        [ rdfs:label "P3 Loop Decay" ;
+            lv2:index 74 ;
+            lv2:maximum 30 ;
+            lv2:minimum 2e-02 ;
+            lv2:portProperty pprops:logarithmic ;
+            trn:default 1.2e+00 ;
+            trn:paramId 2156 ;
+            trn:symbol "p3_loop_decay" ;
+            trn:unit "s" ],
+        [ rdfs:label "P3 Loop Highpass" ;
+            lv2:index 75 ;
+            lv2:maximum 3 ;
+            lv2:minimum -4 ;
+            trn:default -4 ;
+            trn:paramId 2157 ;
+            trn:symbol "p3_highpass" ;
+            trn:unit "oct" ],
+        [ rdfs:label "P3 Loop Lowpass" ;
+            lv2:index 76 ;
+            lv2:maximum 8 ;
+            lv2:minimum 0 ;
+            trn:default 2.5e+00 ;
+            trn:paramId 2158 ;
+            trn:symbol "p3_lowpass" ;
+            trn:unit "oct" ],
+        [ rdfs:label "P3 Loop Release" ;
+            lv2:index 77 ;
+            lv2:maximum 30 ;
+            lv2:minimum 2e-02 ;
+            lv2:portProperty pprops:logarithmic ;
+            trn:default 2.5e-01 ;
+            trn:paramId 2159 ;
+            trn:symbol "p3_loop_release" ;
+            trn:unit "s" ],
+        [ rdfs:label "P3 Mouth" ;
+            lv2:index 78 ;
+            lv2:maximum 3 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            lv2:scalePoint [ rdfs:label "Steam" ;
+                    rdf:value 0 ],
+                [ rdfs:label "Flue" ;
+                    rdf:value 1 ],
+                [ rdfs:label "Reed" ;
+                    rdf:value 2 ],
+                [ rdfs:label "Lip" ;
+                    rdf:value 3 ] ;
+            trn:default 2 ;
+            trn:paramId 2160 ;
+            trn:symbol "p3_mouth" ],
+        [ rdfs:label "P3 On" ;
+            lv2:index 79 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer,
+                lv2:toggled ;
+            trn:default 0 ;
+            trn:paramId 2161 ;
+            trn:symbol "p3_on" ],
+        [ rdfs:label "P1 Cutoff Keytrack" ;
+            lv2:index 8 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 5e-01 ;
+            trn:paramId 2090 ;
+            trn:symbol "p1_keytrack" ],
+        [ rdfs:label "P3 Level" ;
+            lv2:index 80 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 6.2e-01 ;
+            trn:paramId 2162 ;
+            trn:symbol "p3_level" ],
+        [ rdfs:label "P4 Air/Noise" ;
+            lv2:index 81 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 1.2e-01 ;
+            trn:paramId 2163 ;
+            trn:symbol "p4_air_noise" ],
+        [ rdfs:label "P4 Steam Cutoff" ;
+            lv2:index 82 ;
+            lv2:maximum 18000 ;
+            lv2:minimum 40 ;
+            lv2:portProperty pprops:logarithmic ;
+            trn:default 2500 ;
+            trn:paramId 2164 ;
+            trn:symbol "p4_cutoff" ;
+            trn:unit "Hz" ],
+        [ rdfs:label "P4 Steam Resonance" ;
+            lv2:index 83 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 0 ;
+            trn:paramId 2165 ;
+            trn:symbol "p4_resonance" ],
+        [ rdfs:label "P4 Attack" ;
+            lv2:index 84 ;
+            lv2:maximum 4000 ;
+            lv2:minimum 1 ;
+            lv2:portProperty pprops:logarithmic ;
+            trn:default 30 ;
+            trn:paramId 2166 ;
+            trn:symbol "p4_attack" ;
+            trn:unit "ms" ],
+        [ rdfs:label "P4 Decay" ;
+            lv2:index 85 ;
+            lv2:maximum 8000 ;
+            lv2:minimum 5 ;
+            lv2:portProperty pprops:logarithmic ;
+            trn:default 400 ;
+            trn:paramId 2167 ;
+            trn:symbol "p4_decay" ;
+            trn:unit "ms" ],
+        [ rdfs:label "P4 Sustain" ;
+            lv2:index 86 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 8.5e-01 ;
+            trn:paramId 2168 ;
+            trn:symbol "p4_sustain" ],
+        [ rdfs:label "P4 Release" ;
+            lv2:index 87 ;
+            lv2:maximum 8000 ;
+            lv2:minimum 5 ;
+            lv2:portProperty pprops:logarithmic ;
+            trn:default 120 ;
+            trn:paramId 2169 ;
+            trn:symbol "p4_release" ;
+            trn:unit "ms" ],
+        [ rdfs:label "P4 Envelope to Cutoff" ;
+            lv2:index 88 ;
+            lv2:maximum 1 ;
+            lv2:minimum -1 ;
+            trn:default 2e-01 ;
+            trn:paramId 2170 ;
+            trn:symbol "p4_env_amount" ],
+        [ rdfs:label "P4 Cutoff Keytrack" ;
+            lv2:index 89 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 5e-01 ;
+            trn:paramId 2171 ;
+            trn:symbol "p4_keytrack" ],
+        [ rdfs:label "P1 Steam Gain" ;
+            lv2:index 9 ;
+            lv2:maximum 2 ;
+            lv2:minimum 0 ;
+            trn:default 1 ;
+            trn:paramId 2091 ;
+            trn:symbol "p1_gain" ],
+        [ rdfs:label "P4 Steam Gain" ;
+            lv2:index 90 ;
+            lv2:maximum 2 ;
+            lv2:minimum 0 ;
+            trn:default 1 ;
+            trn:paramId 2172 ;
+            trn:symbol "p4_gain" ],
+        [ rdfs:label "P4 Push" ;
+            lv2:index 91 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 5e-01 ;
+            trn:paramId 2173 ;
+            trn:symbol "p4_push" ],
+        [ rdfs:label "P4 Embouchure" ;
+            lv2:index 92 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 5e-01 ;
+            trn:paramId 2174 ;
+            trn:symbol "p4_embouchure" ],
+        [ rdfs:label "P4 Tune" ;
+            lv2:index 93 ;
+            lv2:maximum 24 ;
+            lv2:minimum -36 ;
+            lv2:portProperty lv2:integer ;
+            trn:default -12 ;
+            trn:paramId 2175 ;
+            trn:symbol "p4_tune" ;
+            trn:unit "st" ],
+        [ rdfs:label "P4 Fine" ;
+            lv2:index 94 ;
+            lv2:maximum 100 ;
+            lv2:minimum -100 ;
+            trn:default 0 ;
+            trn:paramId 2176 ;
+            trn:symbol "p4_fine" ;
+            trn:unit "ct" ],
+        [ rdfs:label "P4 Harmonics" ;
+            lv2:index 95 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 0 ;
+            trn:paramId 2177 ;
+            trn:symbol "p4_harmonics" ],
+        [ rdfs:label "P4 Split Point" ;
+            lv2:index 96 ;
+            lv2:maximum 9.5e-01 ;
+            lv2:minimum 5e-02 ;
+            trn:default 3.8e-01 ;
+            trn:paramId 2178 ;
+            trn:symbol "p4_split_point" ],
+        [ rdfs:label "P4 Split" ;
+            lv2:index 97 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 0 ;
+            trn:paramId 2179 ;
+            trn:symbol "p4_split" ],
+        [ rdfs:label "P4 Bore" ;
+            lv2:index 98 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 0 ;
+            trn:paramId 2180 ;
+            trn:symbol "p4_bore" ],
+        [ rdfs:label "P4 Saturation Soft/Hard" ;
+            lv2:index 99 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 1.5e-01 ;
+            trn:paramId 2181 ;
+            trn:symbol "p4_soft_hard" ] ;
+    trn:produces trn:Audio,
+        trn:ControlMidi ;
+    trn:reaperName "VST3i: GasPipe (danja)" ;
+    trn:recommendedAfter dsp:melgen ;
+    trn:role trn:Instrument ;
+    trn:sidechainInputs 0 ;
+    trn:state [ trn:default """gaspipe 1
+scene 1 0
+p1_air_noise 0.119999997
+p1_cutoff 2500
+p1_resonance 0
+p1_attack 30
+p1_decay 400
+p1_sustain 0.850000024
+p1_release 120
+p1_env_amount 0.200000003
+p1_keytrack 0.5
+p1_gain 1
+p1_push 0...""" ;
+            trn:stateKey "scenes" ] ;
+    trn:vendor "danja" ;
+    trn:version "0.1.0" ;
+    trn:vstClassId "2046504473616C637050734770536E44" ;
+    rdfs:comment "Physical modelling instrument: four coupled pipes per note, each with its own mouth (Steam, Flue, Reed, Lip), played from an Akai MIDImix or its copy on the panel. Flutes, reeds, brass, bells, plucked tones and drones, with four LFOs, four morphing scenes and a reverb." ;
+    foaf:homepage <https://danja.github.io/downspout/plugins/gaspipe/> .
+
 dsp:gate a trn:PluginProfile ;
     rdfs:label "Gate" ;
     trn:accepts trn:Audio,
@@ -11646,9 +13669,10 @@ dsp:luma a trn:PluginProfile ;
             lv2:maximum 16 ;
             lv2:minimum 1 ;
             lv2:portProperty lv2:integer ;
-            trn:default 1 ;
+            trn:default 4 ;
             trn:paramId 2154 ;
-            trn:symbol "base_channel" ],
+            trn:symbol "base_channel" ;
+            rdfs:comment "Default 4, because a Launchpad in programmer mode reads notes on channels 1-3 as LED commands. In Split, chords and melody use this channel, bass the next one and drums channel 10." ],
         [ rdfs:label "LED Feedback" ;
             lv2:index 73 ;
             lv2:maximum 1 ;
@@ -11923,7 +13947,7 @@ gate=0.450000
 swing=0.000000
 clock_mode=0.000000
 output_mode=0.000000
-base_channel=1.000000
+base_channel=4.000000
 led_feedback=1.000000
 pass_input=0....""" ;
             trn:stateKey "parameters" ] ;
@@ -41899,981 +43923,6 @@ dsp:guardian a trn:PluginProfile ;
     rdfs:comment "Output-safety processor with default-on clip interpolation, input gain, look-ahead limiting (attack + program release), optional auto drive to a target reduction, variable-curve clipping, DC removal, 4x inter-sample peak guard, bypass, and a protection-density output." ;
     foaf:homepage <https://danja.github.io/downspout/plugins/guardian/> .
 
-dsp:melgen a trn:PluginProfile ;
-    rdfs:label "MelGen" ;
-    pu:supportedPlatform pu:Linux,
-        pu:MacOS,
-        pu:Windows ;
-    trn:accepts trn:ControlMidi,
-        trn:Midi ;
-    trn:audioInputs 0 ;
-    trn:audioOutputs 2 ;
-    trn:bundleName "melgen.vst3" ;
-    trn:busRole trn:BusReceiver ;
-    trn:ccMapping [ trn:ccNumber 21 ;
-            trn:ccRole "Instrument" ;
-            trn:targetParameter "scale" ;
-            rdfs:comment "Maps value (0-127) to scale selection (0-22)." ],
-        [ trn:ccNumber 23 ;
-            trn:ccRole "Mutation" ;
-            trn:targetParameter "vary" ;
-            rdfs:comment "Overrides variation amount (0-1 internally, 0-100 in UI)." ],
-        [ trn:ccNumber 22 ;
-            trn:ccRole "Energy" ;
-            trn:targetParameter "density" ;
-            rdfs:comment "Overrides note density (0-1)." ],
-        [ trn:ccNumber 24 ;
-            trn:ccRole "Reset" ;
-            rdfs:comment "Value 127 triggers a new pattern generation." ],
-        [ trn:ccNumber 20 ;
-            trn:ccRole "Scene" ;
-            trn:targetParameter "contour" ;
-            rdfs:comment """CC20 is decoded with the shared Conductor seven-block scene table (other values snap to the nearest block):
-  Null=1 and Intro=0 → Wandering (0), Theme=16 → Flat (1), Develop=32 → Rising (2),
-  Break=64 → Falling (3), Reprise=96 → Arch (4), Coda=127 → Inverted Arch (5).""" ] ;
-    trn:fillsPart trn:LeadPart,
-        trn:MelodyPart ;
-    trn:midiInputs 1 ;
-    trn:midiOutputs 1 ;
-    trn:parameter [ rdfs:label "Root Note" ;
-            lv2:index 0 ;
-            lv2:maximum 127 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:default 60 ;
-            trn:paramId 2082 ;
-            trn:symbol "root_note" ],
-        [ rdfs:label "Scale" ;
-            lv2:index 1 ;
-            lv2:maximum 22 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            lv2:scalePoint [ rdfs:label "Major" ;
-                    rdf:value 0 ],
-                [ rdfs:label "Ionian #5" ;
-                    rdf:value 1 ],
-                [ rdfs:label "Phryg Dom" ;
-                    rdf:value 10 ],
-                [ rdfs:label "Neo Major" ;
-                    rdf:value 11 ],
-                [ rdfs:label "Neo Minor" ;
-                    rdf:value 12 ],
-                [ rdfs:label "Pent Major" ;
-                    rdf:value 13 ],
-                [ rdfs:label "Pent Minor" ;
-                    rdf:value 14 ],
-                [ rdfs:label "Blues" ;
-                    rdf:value 15 ],
-                [ rdfs:label "Whole Tone" ;
-                    rdf:value 16 ],
-                [ rdfs:label "Altered" ;
-                    rdf:value 17 ],
-                [ rdfs:label "Half-Whole Dim" ;
-                    rdf:value 18 ],
-                [ rdfs:label "Whole-Half Dim" ;
-                    rdf:value 19 ],
-                [ rdfs:label "Minor" ;
-                    rdf:value 2 ],
-                [ rdfs:label "Bebop Dom" ;
-                    rdf:value 20 ],
-                [ rdfs:label "Bebop Major" ;
-                    rdf:value 21 ],
-                [ rdfs:label "Bebop Minor" ;
-                    rdf:value 22 ],
-                [ rdfs:label "Harm Minor" ;
-                    rdf:value 3 ],
-                [ rdfs:label "Mel Minor" ;
-                    rdf:value 4 ],
-                [ rdfs:label "Dorian" ;
-                    rdf:value 5 ],
-                [ rdfs:label "Phrygian" ;
-                    rdf:value 6 ],
-                [ rdfs:label "Lydian" ;
-                    rdf:value 7 ],
-                [ rdfs:label "Mixolydian" ;
-                    rdf:value 8 ],
-                [ rdfs:label "Locrian" ;
-                    rdf:value 9 ] ;
-            trn:default 0 ;
-            trn:paramId 2083 ;
-            trn:symbol "scale" ],
-        [ rdfs:label "Register" ;
-            lv2:index 10 ;
-            lv2:maximum 4 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:default 1 ;
-            trn:paramId 2092 ;
-            trn:raises trn:Register ;
-            trn:symbol "register" ],
-        [ rdfs:label "Hold" ;
-            lv2:index 11 ;
-            lv2:maximum 1 ;
-            lv2:minimum 0 ;
-            trn:default 4.2e-01 ;
-            trn:paramId 2093 ;
-            trn:symbol "hold" ],
-        [ rdfs:label "Accent" ;
-            lv2:index 12 ;
-            lv2:maximum 1 ;
-            lv2:minimum 0 ;
-            trn:default 4.5e-01 ;
-            trn:paramId 2094 ;
-            trn:raises trn:Energy ;
-            trn:symbol "accent" ],
-        [ rdfs:label "Structure" ;
-            lv2:index 13 ;
-            lv2:maximum 1 ;
-            lv2:minimum 0 ;
-            trn:default 6.2e-01 ;
-            trn:paramId 2095 ;
-            trn:symbol "structure" ],
-        [ rdfs:label "Range" ;
-            lv2:index 14 ;
-            lv2:maximum 1 ;
-            lv2:minimum 0 ;
-            trn:default 4.5e-01 ;
-            trn:paramId 2096 ;
-            trn:symbol "range" ],
-        [ rdfs:label "Leap" ;
-            lv2:index 15 ;
-            lv2:maximum 1 ;
-            lv2:minimum 0 ;
-            trn:default 2.8e-01 ;
-            trn:paramId 2097 ;
-            trn:raises trn:Complexity ;
-            trn:symbol "leap" ],
-        [ rdfs:label "Rest" ;
-            lv2:index 16 ;
-            lv2:maximum 1 ;
-            lv2:minimum 0 ;
-            trn:default 2.4e-01 ;
-            trn:lowers trn:Density ;
-            trn:paramId 2098 ;
-            trn:symbol "rest" ],
-        [ rdfs:label "Cadence" ;
-            lv2:index 17 ;
-            lv2:maximum 1 ;
-            lv2:minimum 0 ;
-            trn:default 5.5e-01 ;
-            trn:paramId 2099 ;
-            trn:symbol "cadence" ],
-        [ rdfs:label "Seed" ;
-            lv2:index 18 ;
-            lv2:maximum 65535 ;
-            lv2:minimum 1 ;
-            lv2:portProperty lv2:integer ;
-            trn:default 1 ;
-            trn:paramId 2100 ;
-            trn:symbol "seed" ],
-        [ rdfs:label "Vary" ;
-            lv2:index 19 ;
-            lv2:maximum 100 ;
-            lv2:minimum 0 ;
-            trn:default 0 ;
-            trn:paramId 2101 ;
-            trn:raises trn:Movement ;
-            trn:symbol "vary" ],
-        [ rdfs:label "Channel" ;
-            lv2:index 2 ;
-            lv2:maximum 16 ;
-            lv2:minimum 1 ;
-            lv2:portProperty lv2:integer ;
-            trn:default 1 ;
-            trn:paramId 2084 ;
-            trn:symbol "channel" ],
-        [ rdfs:label "New" ;
-            lv2:index 20 ;
-            lv2:maximum 1048576 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:default 0 ;
-            trn:paramId 2102 ;
-            trn:symbol "new" ;
-            rdfs:comment "v0.2: request counters (each change is one press), no longer trigger parameters, which DPF's VST3 bridge dropped. New redraws rhythm and notes, Notes keeps the rhythm, Rhythm keeps the tune." ],
-        [ rdfs:label "Notes" ;
-            lv2:index 21 ;
-            lv2:maximum 1048576 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:default 0 ;
-            trn:paramId 2103 ;
-            trn:symbol "notes" ;
-            rdfs:comment "v0.2: request counters (each change is one press), no longer trigger parameters, which DPF's VST3 bridge dropped. New redraws rhythm and notes, Notes keeps the rhythm, Rhythm keeps the tune." ],
-        [ rdfs:label "Rhythm" ;
-            lv2:index 22 ;
-            lv2:maximum 1048576 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:default 0 ;
-            trn:paramId 2104 ;
-            trn:symbol "rhythm" ;
-            rdfs:comment "v0.2: request counters (each change is one press), no longer trigger parameters, which DPF's VST3 bridge dropped. New redraws rhythm and notes, Notes keeps the rhythm, Rhythm keeps the tune." ],
-        [ rdfs:label "Follow" ;
-            lv2:index 23 ;
-            lv2:maximum 1 ;
-            lv2:minimum 0 ;
-            trn:default 0 ;
-            trn:paramId 2105 ;
-            trn:symbol "follow" ],
-        [ rdfs:label "Color" ;
-            lv2:index 24 ;
-            lv2:maximum 1 ;
-            lv2:minimum 0 ;
-            trn:default 5e-01 ;
-            trn:paramId 2106 ;
-            trn:symbol "color" ],
-        [ rdfs:label "Conductor Ch" ;
-            lv2:index 25 ;
-            lv2:maximum 16 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:default 0 ;
-            trn:paramId 2107 ;
-            trn:symbol "conductor_ch" ],
-        [ rdfs:label "Inertia" ;
-            lv2:index 26 ;
-            lv2:maximum 1 ;
-            lv2:minimum 0 ;
-            trn:default 0 ;
-            trn:paramId 2108 ;
-            trn:symbol "inertia" ],
-        [ rdfs:label "Harmony" ;
-            lv2:index 27 ;
-            lv2:maximum 1 ;
-            lv2:minimum 0 ;
-            trn:default 0 ;
-            trn:paramId 2109 ;
-            trn:symbol "harmony" ;
-            rdfs:comment "v0.3: how often a note on a beat, or a note held a beat or more, moves to the nearest note of the implied chord (one scale step). 0 leaves the line exactly as before. Values: 0-1 (default 0 = off)." ],
-        [ rdfs:label "Progression" ;
-            lv2:index 28 ;
-            lv2:maximum 5 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:default 0 ;
-            trn:paramId 2110 ;
-            trn:symbol "progression" ;
-            rdfs:comment "v0.3: the four chords Harmony spreads evenly across each phrase. Values: I IV V I, I vi IV V, I V vi IV, ii V I I, I IV I V, vi IV I V." ],
-        [ rdfs:label "Play Step" ;
-            lv2:index 29 ;
-            lv2:maximum 383 ;
-            lv2:minimum -1 ;
-            lv2:portProperty lv2:integer ;
-            trn:paramId 2111 ;
-            trn:readonly true ;
-            trn:symbol "play_step" ;
-            rdfs:comment "Read-only (v0.2): the step playing, -1 when stopped. Drives the panel's playhead." ],
-        [ rdfs:label "Length Beats" ;
-            lv2:index 3 ;
-            lv2:maximum 64 ;
-            lv2:minimum 4 ;
-            lv2:portProperty lv2:integer ;
-            trn:default 16 ;
-            trn:paramId 2085 ;
-            trn:symbol "length_beats" ],
-        [ rdfs:label "Strip Layout" ;
-            lv2:index 30 ;
-            lv2:maximum 4194303 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:paramId 2112 ;
-            trn:readonly true ;
-            trn:symbol "strip_layout" ;
-            rdfs:comment "Read-only (v0.2): the melody for the panel's piano-roll strip (loop length, grid and cell stride, then three one-byte cells per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
-        [ rdfs:label "Strip 0" ;
-            lv2:index 31 ;
-            lv2:maximum 16777215 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:paramId 2113 ;
-            trn:readonly true ;
-            trn:symbol "strip_0" ;
-            rdfs:comment "Read-only (v0.2): the melody for the panel's piano-roll strip (loop length, grid and cell stride, then three one-byte cells per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
-        [ rdfs:label "Strip 1" ;
-            lv2:index 32 ;
-            lv2:maximum 16777215 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:paramId 2114 ;
-            trn:readonly true ;
-            trn:symbol "strip_1" ;
-            rdfs:comment "Read-only (v0.2): the melody for the panel's piano-roll strip (loop length, grid and cell stride, then three one-byte cells per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
-        [ rdfs:label "Strip 2" ;
-            lv2:index 33 ;
-            lv2:maximum 16777215 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:paramId 2115 ;
-            trn:readonly true ;
-            trn:symbol "strip_2" ;
-            rdfs:comment "Read-only (v0.2): the melody for the panel's piano-roll strip (loop length, grid and cell stride, then three one-byte cells per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
-        [ rdfs:label "Strip 3" ;
-            lv2:index 34 ;
-            lv2:maximum 16777215 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:paramId 2116 ;
-            trn:readonly true ;
-            trn:symbol "strip_3" ;
-            rdfs:comment "Read-only (v0.2): the melody for the panel's piano-roll strip (loop length, grid and cell stride, then three one-byte cells per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
-        [ rdfs:label "Strip 4" ;
-            lv2:index 35 ;
-            lv2:maximum 16777215 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:paramId 2117 ;
-            trn:readonly true ;
-            trn:symbol "strip_4" ;
-            rdfs:comment "Read-only (v0.2): the melody for the panel's piano-roll strip (loop length, grid and cell stride, then three one-byte cells per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
-        [ rdfs:label "Strip 5" ;
-            lv2:index 36 ;
-            lv2:maximum 16777215 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:paramId 2118 ;
-            trn:readonly true ;
-            trn:symbol "strip_5" ;
-            rdfs:comment "Read-only (v0.2): the melody for the panel's piano-roll strip (loop length, grid and cell stride, then three one-byte cells per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
-        [ rdfs:label "Strip 6" ;
-            lv2:index 37 ;
-            lv2:maximum 16777215 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:paramId 2119 ;
-            trn:readonly true ;
-            trn:symbol "strip_6" ;
-            rdfs:comment "Read-only (v0.2): the melody for the panel's piano-roll strip (loop length, grid and cell stride, then three one-byte cells per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
-        [ rdfs:label "Strip 7" ;
-            lv2:index 38 ;
-            lv2:maximum 16777215 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:paramId 2120 ;
-            trn:readonly true ;
-            trn:symbol "strip_7" ;
-            rdfs:comment "Read-only (v0.2): the melody for the panel's piano-roll strip (loop length, grid and cell stride, then three one-byte cells per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
-        [ rdfs:label "Strip 8" ;
-            lv2:index 39 ;
-            lv2:maximum 16777215 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:paramId 2121 ;
-            trn:readonly true ;
-            trn:symbol "strip_8" ;
-            rdfs:comment "Read-only (v0.2): the melody for the panel's piano-roll strip (loop length, grid and cell stride, then three one-byte cells per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
-        [ rdfs:label "Phrase Bars" ;
-            lv2:index 4 ;
-            lv2:maximum 8 ;
-            lv2:minimum 1 ;
-            lv2:portProperty lv2:integer ;
-            trn:default 2 ;
-            trn:paramId 2086 ;
-            trn:symbol "phrase_bars" ],
-        [ rdfs:label "Strip 9" ;
-            lv2:index 40 ;
-            lv2:maximum 16777215 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:paramId 2122 ;
-            trn:readonly true ;
-            trn:symbol "strip_9" ;
-            rdfs:comment "Read-only (v0.2): the melody for the panel's piano-roll strip (loop length, grid and cell stride, then three one-byte cells per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
-        [ rdfs:label "Strip 10" ;
-            lv2:index 41 ;
-            lv2:maximum 16777215 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:paramId 2123 ;
-            trn:readonly true ;
-            trn:symbol "strip_10" ;
-            rdfs:comment "Read-only (v0.2): the melody for the panel's piano-roll strip (loop length, grid and cell stride, then three one-byte cells per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
-        [ rdfs:label "Strip 11" ;
-            lv2:index 42 ;
-            lv2:maximum 16777215 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:paramId 2124 ;
-            trn:readonly true ;
-            trn:symbol "strip_11" ;
-            rdfs:comment "Read-only (v0.2): the melody for the panel's piano-roll strip (loop length, grid and cell stride, then three one-byte cells per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
-        [ rdfs:label "Strip 12" ;
-            lv2:index 43 ;
-            lv2:maximum 16777215 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:paramId 2125 ;
-            trn:readonly true ;
-            trn:symbol "strip_12" ;
-            rdfs:comment "Read-only (v0.2): the melody for the panel's piano-roll strip (loop length, grid and cell stride, then three one-byte cells per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
-        [ rdfs:label "Strip 13" ;
-            lv2:index 44 ;
-            lv2:maximum 16777215 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:paramId 2126 ;
-            trn:readonly true ;
-            trn:symbol "strip_13" ;
-            rdfs:comment "Read-only (v0.2): the melody for the panel's piano-roll strip (loop length, grid and cell stride, then three one-byte cells per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
-        [ rdfs:label "Strip 14" ;
-            lv2:index 45 ;
-            lv2:maximum 16777215 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:paramId 2127 ;
-            trn:readonly true ;
-            trn:symbol "strip_14" ;
-            rdfs:comment "Read-only (v0.2): the melody for the panel's piano-roll strip (loop length, grid and cell stride, then three one-byte cells per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
-        [ rdfs:label "Strip 15" ;
-            lv2:index 46 ;
-            lv2:maximum 16777215 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:paramId 2128 ;
-            trn:readonly true ;
-            trn:symbol "strip_15" ;
-            rdfs:comment "Read-only (v0.2): the melody for the panel's piano-roll strip (loop length, grid and cell stride, then three one-byte cells per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
-        [ rdfs:label "Strip 16" ;
-            lv2:index 47 ;
-            lv2:maximum 16777215 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:paramId 2129 ;
-            trn:readonly true ;
-            trn:symbol "strip_16" ;
-            rdfs:comment "Read-only (v0.2): the melody for the panel's piano-roll strip (loop length, grid and cell stride, then three one-byte cells per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
-        [ rdfs:label "Strip 17" ;
-            lv2:index 48 ;
-            lv2:maximum 16777215 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:paramId 2130 ;
-            trn:readonly true ;
-            trn:symbol "strip_17" ;
-            rdfs:comment "Read-only (v0.2): the melody for the panel's piano-roll strip (loop length, grid and cell stride, then three one-byte cells per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
-        [ rdfs:label "Strip 18" ;
-            lv2:index 49 ;
-            lv2:maximum 16777215 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:paramId 2131 ;
-            trn:readonly true ;
-            trn:symbol "strip_18" ;
-            rdfs:comment "Read-only (v0.2): the melody for the panel's piano-roll strip (loop length, grid and cell stride, then three one-byte cells per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
-        [ rdfs:label "Subdivision" ;
-            lv2:index 5 ;
-            lv2:maximum 3 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:default 1 ;
-            trn:paramId 2087 ;
-            trn:symbol "subdivision" ],
-        [ rdfs:label "Strip 19" ;
-            lv2:index 50 ;
-            lv2:maximum 16777215 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:paramId 2132 ;
-            trn:readonly true ;
-            trn:symbol "strip_19" ;
-            rdfs:comment "Read-only (v0.2): the melody for the panel's piano-roll strip (loop length, grid and cell stride, then three one-byte cells per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
-        [ rdfs:label "Strip 20" ;
-            lv2:index 51 ;
-            lv2:maximum 16777215 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:paramId 2133 ;
-            trn:readonly true ;
-            trn:symbol "strip_20" ;
-            rdfs:comment "Read-only (v0.2): the melody for the panel's piano-roll strip (loop length, grid and cell stride, then three one-byte cells per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
-        [ rdfs:label "Strip 21" ;
-            lv2:index 52 ;
-            lv2:maximum 16777215 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:paramId 2134 ;
-            trn:readonly true ;
-            trn:symbol "strip_21" ;
-            rdfs:comment "Read-only (v0.2): the melody for the panel's piano-roll strip (loop length, grid and cell stride, then three one-byte cells per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
-        [ rdfs:label "Strip 22" ;
-            lv2:index 53 ;
-            lv2:maximum 16777215 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:paramId 2135 ;
-            trn:readonly true ;
-            trn:symbol "strip_22" ;
-            rdfs:comment "Read-only (v0.2): the melody for the panel's piano-roll strip (loop length, grid and cell stride, then three one-byte cells per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
-        [ rdfs:label "Strip 23" ;
-            lv2:index 54 ;
-            lv2:maximum 16777215 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:paramId 2136 ;
-            trn:readonly true ;
-            trn:symbol "strip_23" ;
-            rdfs:comment "Read-only (v0.2): the melody for the panel's piano-roll strip (loop length, grid and cell stride, then three one-byte cells per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
-        [ rdfs:label "Strip 24" ;
-            lv2:index 55 ;
-            lv2:maximum 16777215 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:paramId 2137 ;
-            trn:readonly true ;
-            trn:symbol "strip_24" ;
-            rdfs:comment "Read-only (v0.2): the melody for the panel's piano-roll strip (loop length, grid and cell stride, then three one-byte cells per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
-        [ rdfs:label "Strip 25" ;
-            lv2:index 56 ;
-            lv2:maximum 16777215 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:paramId 2138 ;
-            trn:readonly true ;
-            trn:symbol "strip_25" ;
-            rdfs:comment "Read-only (v0.2): the melody for the panel's piano-roll strip (loop length, grid and cell stride, then three one-byte cells per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
-        [ rdfs:label "Strip 26" ;
-            lv2:index 57 ;
-            lv2:maximum 16777215 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:paramId 2139 ;
-            trn:readonly true ;
-            trn:symbol "strip_26" ;
-            rdfs:comment "Read-only (v0.2): the melody for the panel's piano-roll strip (loop length, grid and cell stride, then three one-byte cells per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
-        [ rdfs:label "Strip 27" ;
-            lv2:index 58 ;
-            lv2:maximum 16777215 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:paramId 2140 ;
-            trn:readonly true ;
-            trn:symbol "strip_27" ;
-            rdfs:comment "Read-only (v0.2): the melody for the panel's piano-roll strip (loop length, grid and cell stride, then three one-byte cells per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
-        [ rdfs:label "Strip 28" ;
-            lv2:index 59 ;
-            lv2:maximum 16777215 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:paramId 2141 ;
-            trn:readonly true ;
-            trn:symbol "strip_28" ;
-            rdfs:comment "Read-only (v0.2): the melody for the panel's piano-roll strip (loop length, grid and cell stride, then three one-byte cells per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
-        [ rdfs:label "Period" ;
-            lv2:index 6 ;
-            lv2:maximum 5 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:default 4 ;
-            trn:paramId 2088 ;
-            trn:symbol "period" ],
-        [ rdfs:label "Strip 29" ;
-            lv2:index 60 ;
-            lv2:maximum 16777215 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:paramId 2142 ;
-            trn:readonly true ;
-            trn:symbol "strip_29" ;
-            rdfs:comment "Read-only (v0.2): the melody for the panel's piano-roll strip (loop length, grid and cell stride, then three one-byte cells per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
-        [ rdfs:label "Strip 30" ;
-            lv2:index 61 ;
-            lv2:maximum 16777215 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:paramId 2143 ;
-            trn:readonly true ;
-            trn:symbol "strip_30" ;
-            rdfs:comment "Read-only (v0.2): the melody for the panel's piano-roll strip (loop length, grid and cell stride, then three one-byte cells per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
-        [ rdfs:label "Strip 31" ;
-            lv2:index 62 ;
-            lv2:maximum 16777215 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:paramId 2144 ;
-            trn:readonly true ;
-            trn:symbol "strip_31" ;
-            rdfs:comment "Read-only (v0.2): the melody for the panel's piano-roll strip (loop length, grid and cell stride, then three one-byte cells per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
-        [ rdfs:label "Strip 32" ;
-            lv2:index 63 ;
-            lv2:maximum 16777215 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:paramId 2145 ;
-            trn:readonly true ;
-            trn:symbol "strip_32" ;
-            rdfs:comment "Read-only (v0.2): the melody for the panel's piano-roll strip (loop length, grid and cell stride, then three one-byte cells per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
-        [ rdfs:label "Strip 33" ;
-            lv2:index 64 ;
-            lv2:maximum 16777215 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:paramId 2146 ;
-            trn:readonly true ;
-            trn:symbol "strip_33" ;
-            rdfs:comment "Read-only (v0.2): the melody for the panel's piano-roll strip (loop length, grid and cell stride, then three one-byte cells per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
-        [ rdfs:label "Strip 34" ;
-            lv2:index 65 ;
-            lv2:maximum 16777215 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:paramId 2147 ;
-            trn:readonly true ;
-            trn:symbol "strip_34" ;
-            rdfs:comment "Read-only (v0.2): the melody for the panel's piano-roll strip (loop length, grid and cell stride, then three one-byte cells per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
-        [ rdfs:label "Strip 35" ;
-            lv2:index 66 ;
-            lv2:maximum 16777215 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:paramId 2148 ;
-            trn:readonly true ;
-            trn:symbol "strip_35" ;
-            rdfs:comment "Read-only (v0.2): the melody for the panel's piano-roll strip (loop length, grid and cell stride, then three one-byte cells per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
-        [ rdfs:label "Strip 36" ;
-            lv2:index 67 ;
-            lv2:maximum 16777215 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:paramId 2149 ;
-            trn:readonly true ;
-            trn:symbol "strip_36" ;
-            rdfs:comment "Read-only (v0.2): the melody for the panel's piano-roll strip (loop length, grid and cell stride, then three one-byte cells per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
-        [ rdfs:label "Strip 37" ;
-            lv2:index 68 ;
-            lv2:maximum 16777215 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:paramId 2150 ;
-            trn:readonly true ;
-            trn:symbol "strip_37" ;
-            rdfs:comment "Read-only (v0.2): the melody for the panel's piano-roll strip (loop length, grid and cell stride, then three one-byte cells per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
-        [ rdfs:label "Strip 38" ;
-            lv2:index 69 ;
-            lv2:maximum 16777215 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:paramId 2151 ;
-            trn:readonly true ;
-            trn:symbol "strip_38" ;
-            rdfs:comment "Read-only (v0.2): the melody for the panel's piano-roll strip (loop length, grid and cell stride, then three one-byte cells per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
-        [ rdfs:label "Contour" ;
-            lv2:index 7 ;
-            lv2:maximum 5 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:default 4 ;
-            trn:paramId 2089 ;
-            trn:symbol "contour" ],
-        [ rdfs:label "Strip 39" ;
-            lv2:index 70 ;
-            lv2:maximum 16777215 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:paramId 2152 ;
-            trn:readonly true ;
-            trn:symbol "strip_39" ;
-            rdfs:comment "Read-only (v0.2): the melody for the panel's piano-roll strip (loop length, grid and cell stride, then three one-byte cells per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
-        [ rdfs:label "Strip 40" ;
-            lv2:index 71 ;
-            lv2:maximum 16777215 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:paramId 2153 ;
-            trn:readonly true ;
-            trn:symbol "strip_40" ;
-            rdfs:comment "Read-only (v0.2): the melody for the panel's piano-roll strip (loop length, grid and cell stride, then three one-byte cells per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
-        [ rdfs:label "Strip 41" ;
-            lv2:index 72 ;
-            lv2:maximum 16777215 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:paramId 2154 ;
-            trn:readonly true ;
-            trn:symbol "strip_41" ;
-            rdfs:comment "Read-only (v0.2): the melody for the panel's piano-roll strip (loop length, grid and cell stride, then three one-byte cells per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
-        [ rdfs:label "Strip 42" ;
-            lv2:index 73 ;
-            lv2:maximum 16777215 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:paramId 2155 ;
-            trn:readonly true ;
-            trn:symbol "strip_42" ;
-            rdfs:comment "Read-only (v0.2): the melody for the panel's piano-roll strip (loop length, grid and cell stride, then three one-byte cells per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
-        [ rdfs:label "Strip 43" ;
-            lv2:index 74 ;
-            lv2:maximum 16777215 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:paramId 2156 ;
-            trn:readonly true ;
-            trn:symbol "strip_43" ;
-            rdfs:comment "Read-only (v0.2): the melody for the panel's piano-roll strip (loop length, grid and cell stride, then three one-byte cells per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
-        [ rdfs:label "Strip 44" ;
-            lv2:index 75 ;
-            lv2:maximum 16777215 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:paramId 2157 ;
-            trn:readonly true ;
-            trn:symbol "strip_44" ;
-            rdfs:comment "Read-only (v0.2): the melody for the panel's piano-roll strip (loop length, grid and cell stride, then three one-byte cells per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
-        [ rdfs:label "Strip 45" ;
-            lv2:index 76 ;
-            lv2:maximum 16777215 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:paramId 2158 ;
-            trn:readonly true ;
-            trn:symbol "strip_45" ;
-            rdfs:comment "Read-only (v0.2): the melody for the panel's piano-roll strip (loop length, grid and cell stride, then three one-byte cells per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
-        [ rdfs:label "Strip 46" ;
-            lv2:index 77 ;
-            lv2:maximum 16777215 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:paramId 2159 ;
-            trn:readonly true ;
-            trn:symbol "strip_46" ;
-            rdfs:comment "Read-only (v0.2): the melody for the panel's piano-roll strip (loop length, grid and cell stride, then three one-byte cells per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
-        [ rdfs:label "Strip 47" ;
-            lv2:index 78 ;
-            lv2:maximum 16777215 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:paramId 2160 ;
-            trn:readonly true ;
-            trn:symbol "strip_47" ;
-            rdfs:comment "Read-only (v0.2): the melody for the panel's piano-roll strip (loop length, grid and cell stride, then three one-byte cells per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
-        [ rdfs:label "Strip 48" ;
-            lv2:index 79 ;
-            lv2:maximum 16777215 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:paramId 2161 ;
-            trn:readonly true ;
-            trn:symbol "strip_48" ;
-            rdfs:comment "Read-only (v0.2): the melody for the panel's piano-roll strip (loop length, grid and cell stride, then three one-byte cells per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
-        [ rdfs:label "Answer" ;
-            lv2:index 8 ;
-            lv2:maximum 5 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:default 0 ;
-            trn:paramId 2090 ;
-            trn:symbol "answer" ],
-        [ rdfs:label "Strip 49" ;
-            lv2:index 80 ;
-            lv2:maximum 16777215 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:paramId 2162 ;
-            trn:readonly true ;
-            trn:symbol "strip_49" ;
-            rdfs:comment "Read-only (v0.2): the melody for the panel's piano-roll strip (loop length, grid and cell stride, then three one-byte cells per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
-        [ rdfs:label "Strip 50" ;
-            lv2:index 81 ;
-            lv2:maximum 16777215 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:paramId 2163 ;
-            trn:readonly true ;
-            trn:symbol "strip_50" ;
-            rdfs:comment "Read-only (v0.2): the melody for the panel's piano-roll strip (loop length, grid and cell stride, then three one-byte cells per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
-        [ rdfs:label "Strip 51" ;
-            lv2:index 82 ;
-            lv2:maximum 16777215 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:paramId 2164 ;
-            trn:readonly true ;
-            trn:symbol "strip_51" ;
-            rdfs:comment "Read-only (v0.2): the melody for the panel's piano-roll strip (loop length, grid and cell stride, then three one-byte cells per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
-        [ rdfs:label "Strip 52" ;
-            lv2:index 83 ;
-            lv2:maximum 16777215 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:paramId 2165 ;
-            trn:readonly true ;
-            trn:symbol "strip_52" ;
-            rdfs:comment "Read-only (v0.2): the melody for the panel's piano-roll strip (loop length, grid and cell stride, then three one-byte cells per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
-        [ rdfs:label "Strip 53" ;
-            lv2:index 84 ;
-            lv2:maximum 16777215 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:paramId 2166 ;
-            trn:readonly true ;
-            trn:symbol "strip_53" ;
-            rdfs:comment "Read-only (v0.2): the melody for the panel's piano-roll strip (loop length, grid and cell stride, then three one-byte cells per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
-        [ rdfs:label "Strip 54" ;
-            lv2:index 85 ;
-            lv2:maximum 16777215 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:paramId 2167 ;
-            trn:readonly true ;
-            trn:symbol "strip_54" ;
-            rdfs:comment "Read-only (v0.2): the melody for the panel's piano-roll strip (loop length, grid and cell stride, then three one-byte cells per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
-        [ rdfs:label "Strip 55" ;
-            lv2:index 86 ;
-            lv2:maximum 16777215 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:paramId 2168 ;
-            trn:readonly true ;
-            trn:symbol "strip_55" ;
-            rdfs:comment "Read-only (v0.2): the melody for the panel's piano-roll strip (loop length, grid and cell stride, then three one-byte cells per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
-        [ rdfs:label "Strip 56" ;
-            lv2:index 87 ;
-            lv2:maximum 16777215 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:paramId 2169 ;
-            trn:readonly true ;
-            trn:symbol "strip_56" ;
-            rdfs:comment "Read-only (v0.2): the melody for the panel's piano-roll strip (loop length, grid and cell stride, then three one-byte cells per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
-        [ rdfs:label "Strip 57" ;
-            lv2:index 88 ;
-            lv2:maximum 16777215 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:paramId 2170 ;
-            trn:readonly true ;
-            trn:symbol "strip_57" ;
-            rdfs:comment "Read-only (v0.2): the melody for the panel's piano-roll strip (loop length, grid and cell stride, then three one-byte cells per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
-        [ rdfs:label "Strip 58" ;
-            lv2:index 89 ;
-            lv2:maximum 16777215 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:paramId 2171 ;
-            trn:readonly true ;
-            trn:symbol "strip_58" ;
-            rdfs:comment "Read-only (v0.2): the melody for the panel's piano-roll strip (loop length, grid and cell stride, then three one-byte cells per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
-        [ rdfs:label "Density" ;
-            lv2:index 9 ;
-            lv2:maximum 1 ;
-            lv2:minimum 0 ;
-            trn:default 4.8e-01 ;
-            trn:paramId 2091 ;
-            trn:raises trn:Density ;
-            trn:symbol "density" ],
-        [ rdfs:label "Strip 59" ;
-            lv2:index 90 ;
-            lv2:maximum 16777215 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:paramId 2172 ;
-            trn:readonly true ;
-            trn:symbol "strip_59" ;
-            rdfs:comment "Read-only (v0.2): the melody for the panel's piano-roll strip (loop length, grid and cell stride, then three one-byte cells per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
-        [ rdfs:label "Strip 60" ;
-            lv2:index 91 ;
-            lv2:maximum 16777215 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:paramId 2173 ;
-            trn:readonly true ;
-            trn:symbol "strip_60" ;
-            rdfs:comment "Read-only (v0.2): the melody for the panel's piano-roll strip (loop length, grid and cell stride, then three one-byte cells per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
-        [ rdfs:label "Strip 61" ;
-            lv2:index 92 ;
-            lv2:maximum 16777215 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:paramId 2174 ;
-            trn:readonly true ;
-            trn:symbol "strip_61" ;
-            rdfs:comment "Read-only (v0.2): the melody for the panel's piano-roll strip (loop length, grid and cell stride, then three one-byte cells per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
-        [ rdfs:label "Strip 62" ;
-            lv2:index 93 ;
-            lv2:maximum 16777215 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:paramId 2175 ;
-            trn:readonly true ;
-            trn:symbol "strip_62" ;
-            rdfs:comment "Read-only (v0.2): the melody for the panel's piano-roll strip (loop length, grid and cell stride, then three one-byte cells per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
-        [ rdfs:label "Strip 63" ;
-            lv2:index 94 ;
-            lv2:maximum 16777215 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:paramId 2176 ;
-            trn:readonly true ;
-            trn:symbol "strip_63" ;
-            rdfs:comment "Read-only (v0.2): the melody for the panel's piano-roll strip (loop length, grid and cell stride, then three one-byte cells per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
-        [ rdfs:label "Grid Edit" ;
-            lv2:index 95 ;
-            lv2:maximum 8388608 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:default 0 ;
-            trn:paramId 2177 ;
-            trn:symbol "grid_edit" ;
-            rdfs:comment "Appended: one idempotent note edit from the panel's strip (add, re-pitch, lengthen, remove), addressed by strip cell (melgen_edit.hpp). The processor resets it to 0 once applied. Edits last until the melody is regenerated, unless Lock is on. Values: 0-8388608 (0 = no edit)." ],
-        [ rdfs:label "Lock" ;
-            lv2:index 96 ;
-            lv2:maximum 1 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer,
-                lv2:toggled ;
-            trn:default 0 ;
-            trn:paramId 2178 ;
-            trn:symbol "lock" ;
-            rdfs:comment "Appended: freezes the melody. Moved controls, New/Notes/Rhythm, Vary and a meter change leave it alone; grid edits and Follow still apply. Unlocking redraws nothing until a control moves. Values: off/on (default off)." ] ;
-    trn:produces trn:MelodyMidi,
-        trn:Midi ;
-    trn:reaperName "VST3: MelGen (danja)" ;
-    trn:requires trn:HostTransport ;
-    trn:role trn:MidiGenerator ;
-    trn:sidechainInputs 0 ;
-    trn:state [ trn:default """version=1
-rootNote=60
-scale=0
-channel=1
-lengthBeats=16
-phraseLengthBars=2
-subdivision=1
-period=4
-contour=4
-answer=0
-density=0.48
-reg=1
-hold=0.42
-accent=0.45
-structure=0.62
-range=0.45
-leap=0.28
-inertia...""" ;
-            trn:stateKey "controls" ],
-        [ trn:default """version=1
-patternSteps=64
-stepsPerBeat=4
-stepsPerBar=16
-meterNumerator=4
-meterDenominator=4
-eventCount=14
-phraseCount=2
-generationSerial=1
-rhythmSerial=1
-noteSerial=1
-phrase=0,32,1,-1
-phrase=32,32,2,0...""" ;
-            trn:stateKey "pattern" ],
-        [ trn:default """version=1
-completedLoops=0
-lastMutationLoop=0
-""" ;
-            trn:stateKey "variation" ] ;
-    trn:vendor "danja" ;
-    trn:version "0.3.0" ;
-    trn:vstClassId "2046504473616C636E476C4D70536E44" ;
-    rdfs:comment "Phrase-aware melody generator with contour, question/answer structure, and reactions to incoming context." ;
-    foaf:homepage <https://danja.github.io/downspout/plugins/melgen/> .
-
 dsp:t-mix a trn:PluginProfile ;
     rdfs:label "T-Mix" ;
     pu:supportedPlatform pu:Linux,
@@ -44444,6 +45493,981 @@ dsp:drumkit a trn:PluginProfile ;
     trn:vstClassId "2046504473616C6374496B4470536E44" ;
     rdfs:comment "Stereo synthesised drum instrument (eleven voices, eight controls each, with modal, comb and wavefolding extras) and natural sound source for DrumGen and Xoxolo." ;
     foaf:homepage <https://danja.github.io/downspout/plugins/drumkit/> .
+
+dsp:melgen a trn:PluginProfile ;
+    rdfs:label "MelGen" ;
+    pu:supportedPlatform pu:Linux,
+        pu:MacOS,
+        pu:Windows ;
+    trn:accepts trn:ControlMidi,
+        trn:Midi ;
+    trn:audioInputs 0 ;
+    trn:audioOutputs 2 ;
+    trn:bundleName "melgen.vst3" ;
+    trn:busRole trn:BusReceiver ;
+    trn:ccMapping [ trn:ccNumber 21 ;
+            trn:ccRole "Instrument" ;
+            trn:targetParameter "scale" ;
+            rdfs:comment "Maps value (0-127) to scale selection (0-22)." ],
+        [ trn:ccNumber 23 ;
+            trn:ccRole "Mutation" ;
+            trn:targetParameter "vary" ;
+            rdfs:comment "Overrides variation amount (0-1 internally, 0-100 in UI)." ],
+        [ trn:ccNumber 22 ;
+            trn:ccRole "Energy" ;
+            trn:targetParameter "density" ;
+            rdfs:comment "Overrides note density (0-1)." ],
+        [ trn:ccNumber 24 ;
+            trn:ccRole "Reset" ;
+            rdfs:comment "Value 127 triggers a new pattern generation." ],
+        [ trn:ccNumber 20 ;
+            trn:ccRole "Scene" ;
+            trn:targetParameter "contour" ;
+            rdfs:comment """CC20 is decoded with the shared Conductor seven-block scene table (other values snap to the nearest block):
+  Null=1 and Intro=0 → Wandering (0), Theme=16 → Flat (1), Develop=32 → Rising (2),
+  Break=64 → Falling (3), Reprise=96 → Arch (4), Coda=127 → Inverted Arch (5).""" ] ;
+    trn:fillsPart trn:LeadPart,
+        trn:MelodyPart ;
+    trn:midiInputs 1 ;
+    trn:midiOutputs 1 ;
+    trn:parameter [ rdfs:label "Root Note" ;
+            lv2:index 0 ;
+            lv2:maximum 127 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:default 60 ;
+            trn:paramId 2082 ;
+            trn:symbol "root_note" ],
+        [ rdfs:label "Scale" ;
+            lv2:index 1 ;
+            lv2:maximum 22 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            lv2:scalePoint [ rdfs:label "Major" ;
+                    rdf:value 0 ],
+                [ rdfs:label "Ionian #5" ;
+                    rdf:value 1 ],
+                [ rdfs:label "Phryg Dom" ;
+                    rdf:value 10 ],
+                [ rdfs:label "Neo Major" ;
+                    rdf:value 11 ],
+                [ rdfs:label "Neo Minor" ;
+                    rdf:value 12 ],
+                [ rdfs:label "Pent Major" ;
+                    rdf:value 13 ],
+                [ rdfs:label "Pent Minor" ;
+                    rdf:value 14 ],
+                [ rdfs:label "Blues" ;
+                    rdf:value 15 ],
+                [ rdfs:label "Whole Tone" ;
+                    rdf:value 16 ],
+                [ rdfs:label "Altered" ;
+                    rdf:value 17 ],
+                [ rdfs:label "Half-Whole Dim" ;
+                    rdf:value 18 ],
+                [ rdfs:label "Whole-Half Dim" ;
+                    rdf:value 19 ],
+                [ rdfs:label "Minor" ;
+                    rdf:value 2 ],
+                [ rdfs:label "Bebop Dom" ;
+                    rdf:value 20 ],
+                [ rdfs:label "Bebop Major" ;
+                    rdf:value 21 ],
+                [ rdfs:label "Bebop Minor" ;
+                    rdf:value 22 ],
+                [ rdfs:label "Harm Minor" ;
+                    rdf:value 3 ],
+                [ rdfs:label "Mel Minor" ;
+                    rdf:value 4 ],
+                [ rdfs:label "Dorian" ;
+                    rdf:value 5 ],
+                [ rdfs:label "Phrygian" ;
+                    rdf:value 6 ],
+                [ rdfs:label "Lydian" ;
+                    rdf:value 7 ],
+                [ rdfs:label "Mixolydian" ;
+                    rdf:value 8 ],
+                [ rdfs:label "Locrian" ;
+                    rdf:value 9 ] ;
+            trn:default 0 ;
+            trn:paramId 2083 ;
+            trn:symbol "scale" ],
+        [ rdfs:label "Register" ;
+            lv2:index 10 ;
+            lv2:maximum 4 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:default 1 ;
+            trn:paramId 2092 ;
+            trn:raises trn:Register ;
+            trn:symbol "register" ],
+        [ rdfs:label "Hold" ;
+            lv2:index 11 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 4.2e-01 ;
+            trn:paramId 2093 ;
+            trn:symbol "hold" ],
+        [ rdfs:label "Accent" ;
+            lv2:index 12 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 4.5e-01 ;
+            trn:paramId 2094 ;
+            trn:raises trn:Energy ;
+            trn:symbol "accent" ],
+        [ rdfs:label "Structure" ;
+            lv2:index 13 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 6.2e-01 ;
+            trn:paramId 2095 ;
+            trn:symbol "structure" ],
+        [ rdfs:label "Range" ;
+            lv2:index 14 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 4.5e-01 ;
+            trn:paramId 2096 ;
+            trn:symbol "range" ],
+        [ rdfs:label "Leap" ;
+            lv2:index 15 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 2.8e-01 ;
+            trn:paramId 2097 ;
+            trn:raises trn:Complexity ;
+            trn:symbol "leap" ],
+        [ rdfs:label "Rest" ;
+            lv2:index 16 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 2.4e-01 ;
+            trn:lowers trn:Density ;
+            trn:paramId 2098 ;
+            trn:symbol "rest" ],
+        [ rdfs:label "Cadence" ;
+            lv2:index 17 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 5.5e-01 ;
+            trn:paramId 2099 ;
+            trn:symbol "cadence" ],
+        [ rdfs:label "Seed" ;
+            lv2:index 18 ;
+            lv2:maximum 65535 ;
+            lv2:minimum 1 ;
+            lv2:portProperty lv2:integer ;
+            trn:default 1 ;
+            trn:paramId 2100 ;
+            trn:symbol "seed" ],
+        [ rdfs:label "Vary" ;
+            lv2:index 19 ;
+            lv2:maximum 100 ;
+            lv2:minimum 0 ;
+            trn:default 0 ;
+            trn:paramId 2101 ;
+            trn:raises trn:Movement ;
+            trn:symbol "vary" ],
+        [ rdfs:label "Channel" ;
+            lv2:index 2 ;
+            lv2:maximum 16 ;
+            lv2:minimum 1 ;
+            lv2:portProperty lv2:integer ;
+            trn:default 1 ;
+            trn:paramId 2084 ;
+            trn:symbol "channel" ],
+        [ rdfs:label "New" ;
+            lv2:index 20 ;
+            lv2:maximum 1048576 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:default 0 ;
+            trn:paramId 2102 ;
+            trn:symbol "new" ;
+            rdfs:comment "v0.2: request counters (each change is one press), no longer trigger parameters, which DPF's VST3 bridge dropped. New redraws rhythm and notes, Notes keeps the rhythm, Rhythm keeps the tune." ],
+        [ rdfs:label "Notes" ;
+            lv2:index 21 ;
+            lv2:maximum 1048576 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:default 0 ;
+            trn:paramId 2103 ;
+            trn:symbol "notes" ;
+            rdfs:comment "v0.2: request counters (each change is one press), no longer trigger parameters, which DPF's VST3 bridge dropped. New redraws rhythm and notes, Notes keeps the rhythm, Rhythm keeps the tune." ],
+        [ rdfs:label "Rhythm" ;
+            lv2:index 22 ;
+            lv2:maximum 1048576 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:default 0 ;
+            trn:paramId 2104 ;
+            trn:symbol "rhythm" ;
+            rdfs:comment "v0.2: request counters (each change is one press), no longer trigger parameters, which DPF's VST3 bridge dropped. New redraws rhythm and notes, Notes keeps the rhythm, Rhythm keeps the tune." ],
+        [ rdfs:label "Follow" ;
+            lv2:index 23 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 0 ;
+            trn:paramId 2105 ;
+            trn:symbol "follow" ],
+        [ rdfs:label "Color" ;
+            lv2:index 24 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 5e-01 ;
+            trn:paramId 2106 ;
+            trn:symbol "color" ],
+        [ rdfs:label "Conductor Ch" ;
+            lv2:index 25 ;
+            lv2:maximum 16 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:default 0 ;
+            trn:paramId 2107 ;
+            trn:symbol "conductor_ch" ],
+        [ rdfs:label "Inertia" ;
+            lv2:index 26 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 0 ;
+            trn:paramId 2108 ;
+            trn:symbol "inertia" ],
+        [ rdfs:label "Harmony" ;
+            lv2:index 27 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 0 ;
+            trn:paramId 2109 ;
+            trn:symbol "harmony" ;
+            rdfs:comment "v0.3: how often a note on a beat, or a note held a beat or more, moves to the nearest note of the implied chord (one scale step). 0 leaves the line exactly as before. Values: 0-1 (default 0 = off)." ],
+        [ rdfs:label "Progression" ;
+            lv2:index 28 ;
+            lv2:maximum 5 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:default 0 ;
+            trn:paramId 2110 ;
+            trn:symbol "progression" ;
+            rdfs:comment "v0.3: the four chords Harmony spreads evenly across each phrase. Values: I IV V I, I vi IV V, I V vi IV, ii V I I, I IV I V, vi IV I V." ],
+        [ rdfs:label "Play Step" ;
+            lv2:index 29 ;
+            lv2:maximum 383 ;
+            lv2:minimum -1 ;
+            lv2:portProperty lv2:integer ;
+            trn:paramId 2111 ;
+            trn:readonly true ;
+            trn:symbol "play_step" ;
+            rdfs:comment "Read-only (v0.2): the step playing, -1 when stopped. Drives the panel's playhead." ],
+        [ rdfs:label "Length Beats" ;
+            lv2:index 3 ;
+            lv2:maximum 64 ;
+            lv2:minimum 4 ;
+            lv2:portProperty lv2:integer ;
+            trn:default 16 ;
+            trn:paramId 2085 ;
+            trn:symbol "length_beats" ],
+        [ rdfs:label "Strip Layout" ;
+            lv2:index 30 ;
+            lv2:maximum 4194303 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:paramId 2112 ;
+            trn:readonly true ;
+            trn:symbol "strip_layout" ;
+            rdfs:comment "Read-only (v0.2): the melody for the panel's piano-roll strip (loop length, grid and cell stride, then three one-byte cells per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
+        [ rdfs:label "Strip 0" ;
+            lv2:index 31 ;
+            lv2:maximum 16777215 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:paramId 2113 ;
+            trn:readonly true ;
+            trn:symbol "strip_0" ;
+            rdfs:comment "Read-only (v0.2): the melody for the panel's piano-roll strip (loop length, grid and cell stride, then three one-byte cells per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
+        [ rdfs:label "Strip 1" ;
+            lv2:index 32 ;
+            lv2:maximum 16777215 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:paramId 2114 ;
+            trn:readonly true ;
+            trn:symbol "strip_1" ;
+            rdfs:comment "Read-only (v0.2): the melody for the panel's piano-roll strip (loop length, grid and cell stride, then three one-byte cells per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
+        [ rdfs:label "Strip 2" ;
+            lv2:index 33 ;
+            lv2:maximum 16777215 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:paramId 2115 ;
+            trn:readonly true ;
+            trn:symbol "strip_2" ;
+            rdfs:comment "Read-only (v0.2): the melody for the panel's piano-roll strip (loop length, grid and cell stride, then three one-byte cells per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
+        [ rdfs:label "Strip 3" ;
+            lv2:index 34 ;
+            lv2:maximum 16777215 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:paramId 2116 ;
+            trn:readonly true ;
+            trn:symbol "strip_3" ;
+            rdfs:comment "Read-only (v0.2): the melody for the panel's piano-roll strip (loop length, grid and cell stride, then three one-byte cells per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
+        [ rdfs:label "Strip 4" ;
+            lv2:index 35 ;
+            lv2:maximum 16777215 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:paramId 2117 ;
+            trn:readonly true ;
+            trn:symbol "strip_4" ;
+            rdfs:comment "Read-only (v0.2): the melody for the panel's piano-roll strip (loop length, grid and cell stride, then three one-byte cells per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
+        [ rdfs:label "Strip 5" ;
+            lv2:index 36 ;
+            lv2:maximum 16777215 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:paramId 2118 ;
+            trn:readonly true ;
+            trn:symbol "strip_5" ;
+            rdfs:comment "Read-only (v0.2): the melody for the panel's piano-roll strip (loop length, grid and cell stride, then three one-byte cells per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
+        [ rdfs:label "Strip 6" ;
+            lv2:index 37 ;
+            lv2:maximum 16777215 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:paramId 2119 ;
+            trn:readonly true ;
+            trn:symbol "strip_6" ;
+            rdfs:comment "Read-only (v0.2): the melody for the panel's piano-roll strip (loop length, grid and cell stride, then three one-byte cells per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
+        [ rdfs:label "Strip 7" ;
+            lv2:index 38 ;
+            lv2:maximum 16777215 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:paramId 2120 ;
+            trn:readonly true ;
+            trn:symbol "strip_7" ;
+            rdfs:comment "Read-only (v0.2): the melody for the panel's piano-roll strip (loop length, grid and cell stride, then three one-byte cells per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
+        [ rdfs:label "Strip 8" ;
+            lv2:index 39 ;
+            lv2:maximum 16777215 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:paramId 2121 ;
+            trn:readonly true ;
+            trn:symbol "strip_8" ;
+            rdfs:comment "Read-only (v0.2): the melody for the panel's piano-roll strip (loop length, grid and cell stride, then three one-byte cells per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
+        [ rdfs:label "Phrase Bars" ;
+            lv2:index 4 ;
+            lv2:maximum 8 ;
+            lv2:minimum 1 ;
+            lv2:portProperty lv2:integer ;
+            trn:default 2 ;
+            trn:paramId 2086 ;
+            trn:symbol "phrase_bars" ],
+        [ rdfs:label "Strip 9" ;
+            lv2:index 40 ;
+            lv2:maximum 16777215 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:paramId 2122 ;
+            trn:readonly true ;
+            trn:symbol "strip_9" ;
+            rdfs:comment "Read-only (v0.2): the melody for the panel's piano-roll strip (loop length, grid and cell stride, then three one-byte cells per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
+        [ rdfs:label "Strip 10" ;
+            lv2:index 41 ;
+            lv2:maximum 16777215 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:paramId 2123 ;
+            trn:readonly true ;
+            trn:symbol "strip_10" ;
+            rdfs:comment "Read-only (v0.2): the melody for the panel's piano-roll strip (loop length, grid and cell stride, then three one-byte cells per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
+        [ rdfs:label "Strip 11" ;
+            lv2:index 42 ;
+            lv2:maximum 16777215 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:paramId 2124 ;
+            trn:readonly true ;
+            trn:symbol "strip_11" ;
+            rdfs:comment "Read-only (v0.2): the melody for the panel's piano-roll strip (loop length, grid and cell stride, then three one-byte cells per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
+        [ rdfs:label "Strip 12" ;
+            lv2:index 43 ;
+            lv2:maximum 16777215 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:paramId 2125 ;
+            trn:readonly true ;
+            trn:symbol "strip_12" ;
+            rdfs:comment "Read-only (v0.2): the melody for the panel's piano-roll strip (loop length, grid and cell stride, then three one-byte cells per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
+        [ rdfs:label "Strip 13" ;
+            lv2:index 44 ;
+            lv2:maximum 16777215 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:paramId 2126 ;
+            trn:readonly true ;
+            trn:symbol "strip_13" ;
+            rdfs:comment "Read-only (v0.2): the melody for the panel's piano-roll strip (loop length, grid and cell stride, then three one-byte cells per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
+        [ rdfs:label "Strip 14" ;
+            lv2:index 45 ;
+            lv2:maximum 16777215 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:paramId 2127 ;
+            trn:readonly true ;
+            trn:symbol "strip_14" ;
+            rdfs:comment "Read-only (v0.2): the melody for the panel's piano-roll strip (loop length, grid and cell stride, then three one-byte cells per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
+        [ rdfs:label "Strip 15" ;
+            lv2:index 46 ;
+            lv2:maximum 16777215 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:paramId 2128 ;
+            trn:readonly true ;
+            trn:symbol "strip_15" ;
+            rdfs:comment "Read-only (v0.2): the melody for the panel's piano-roll strip (loop length, grid and cell stride, then three one-byte cells per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
+        [ rdfs:label "Strip 16" ;
+            lv2:index 47 ;
+            lv2:maximum 16777215 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:paramId 2129 ;
+            trn:readonly true ;
+            trn:symbol "strip_16" ;
+            rdfs:comment "Read-only (v0.2): the melody for the panel's piano-roll strip (loop length, grid and cell stride, then three one-byte cells per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
+        [ rdfs:label "Strip 17" ;
+            lv2:index 48 ;
+            lv2:maximum 16777215 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:paramId 2130 ;
+            trn:readonly true ;
+            trn:symbol "strip_17" ;
+            rdfs:comment "Read-only (v0.2): the melody for the panel's piano-roll strip (loop length, grid and cell stride, then three one-byte cells per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
+        [ rdfs:label "Strip 18" ;
+            lv2:index 49 ;
+            lv2:maximum 16777215 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:paramId 2131 ;
+            trn:readonly true ;
+            trn:symbol "strip_18" ;
+            rdfs:comment "Read-only (v0.2): the melody for the panel's piano-roll strip (loop length, grid and cell stride, then three one-byte cells per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
+        [ rdfs:label "Subdivision" ;
+            lv2:index 5 ;
+            lv2:maximum 3 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:default 1 ;
+            trn:paramId 2087 ;
+            trn:symbol "subdivision" ],
+        [ rdfs:label "Strip 19" ;
+            lv2:index 50 ;
+            lv2:maximum 16777215 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:paramId 2132 ;
+            trn:readonly true ;
+            trn:symbol "strip_19" ;
+            rdfs:comment "Read-only (v0.2): the melody for the panel's piano-roll strip (loop length, grid and cell stride, then three one-byte cells per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
+        [ rdfs:label "Strip 20" ;
+            lv2:index 51 ;
+            lv2:maximum 16777215 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:paramId 2133 ;
+            trn:readonly true ;
+            trn:symbol "strip_20" ;
+            rdfs:comment "Read-only (v0.2): the melody for the panel's piano-roll strip (loop length, grid and cell stride, then three one-byte cells per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
+        [ rdfs:label "Strip 21" ;
+            lv2:index 52 ;
+            lv2:maximum 16777215 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:paramId 2134 ;
+            trn:readonly true ;
+            trn:symbol "strip_21" ;
+            rdfs:comment "Read-only (v0.2): the melody for the panel's piano-roll strip (loop length, grid and cell stride, then three one-byte cells per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
+        [ rdfs:label "Strip 22" ;
+            lv2:index 53 ;
+            lv2:maximum 16777215 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:paramId 2135 ;
+            trn:readonly true ;
+            trn:symbol "strip_22" ;
+            rdfs:comment "Read-only (v0.2): the melody for the panel's piano-roll strip (loop length, grid and cell stride, then three one-byte cells per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
+        [ rdfs:label "Strip 23" ;
+            lv2:index 54 ;
+            lv2:maximum 16777215 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:paramId 2136 ;
+            trn:readonly true ;
+            trn:symbol "strip_23" ;
+            rdfs:comment "Read-only (v0.2): the melody for the panel's piano-roll strip (loop length, grid and cell stride, then three one-byte cells per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
+        [ rdfs:label "Strip 24" ;
+            lv2:index 55 ;
+            lv2:maximum 16777215 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:paramId 2137 ;
+            trn:readonly true ;
+            trn:symbol "strip_24" ;
+            rdfs:comment "Read-only (v0.2): the melody for the panel's piano-roll strip (loop length, grid and cell stride, then three one-byte cells per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
+        [ rdfs:label "Strip 25" ;
+            lv2:index 56 ;
+            lv2:maximum 16777215 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:paramId 2138 ;
+            trn:readonly true ;
+            trn:symbol "strip_25" ;
+            rdfs:comment "Read-only (v0.2): the melody for the panel's piano-roll strip (loop length, grid and cell stride, then three one-byte cells per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
+        [ rdfs:label "Strip 26" ;
+            lv2:index 57 ;
+            lv2:maximum 16777215 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:paramId 2139 ;
+            trn:readonly true ;
+            trn:symbol "strip_26" ;
+            rdfs:comment "Read-only (v0.2): the melody for the panel's piano-roll strip (loop length, grid and cell stride, then three one-byte cells per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
+        [ rdfs:label "Strip 27" ;
+            lv2:index 58 ;
+            lv2:maximum 16777215 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:paramId 2140 ;
+            trn:readonly true ;
+            trn:symbol "strip_27" ;
+            rdfs:comment "Read-only (v0.2): the melody for the panel's piano-roll strip (loop length, grid and cell stride, then three one-byte cells per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
+        [ rdfs:label "Strip 28" ;
+            lv2:index 59 ;
+            lv2:maximum 16777215 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:paramId 2141 ;
+            trn:readonly true ;
+            trn:symbol "strip_28" ;
+            rdfs:comment "Read-only (v0.2): the melody for the panel's piano-roll strip (loop length, grid and cell stride, then three one-byte cells per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
+        [ rdfs:label "Period" ;
+            lv2:index 6 ;
+            lv2:maximum 5 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:default 4 ;
+            trn:paramId 2088 ;
+            trn:symbol "period" ],
+        [ rdfs:label "Strip 29" ;
+            lv2:index 60 ;
+            lv2:maximum 16777215 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:paramId 2142 ;
+            trn:readonly true ;
+            trn:symbol "strip_29" ;
+            rdfs:comment "Read-only (v0.2): the melody for the panel's piano-roll strip (loop length, grid and cell stride, then three one-byte cells per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
+        [ rdfs:label "Strip 30" ;
+            lv2:index 61 ;
+            lv2:maximum 16777215 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:paramId 2143 ;
+            trn:readonly true ;
+            trn:symbol "strip_30" ;
+            rdfs:comment "Read-only (v0.2): the melody for the panel's piano-roll strip (loop length, grid and cell stride, then three one-byte cells per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
+        [ rdfs:label "Strip 31" ;
+            lv2:index 62 ;
+            lv2:maximum 16777215 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:paramId 2144 ;
+            trn:readonly true ;
+            trn:symbol "strip_31" ;
+            rdfs:comment "Read-only (v0.2): the melody for the panel's piano-roll strip (loop length, grid and cell stride, then three one-byte cells per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
+        [ rdfs:label "Strip 32" ;
+            lv2:index 63 ;
+            lv2:maximum 16777215 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:paramId 2145 ;
+            trn:readonly true ;
+            trn:symbol "strip_32" ;
+            rdfs:comment "Read-only (v0.2): the melody for the panel's piano-roll strip (loop length, grid and cell stride, then three one-byte cells per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
+        [ rdfs:label "Strip 33" ;
+            lv2:index 64 ;
+            lv2:maximum 16777215 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:paramId 2146 ;
+            trn:readonly true ;
+            trn:symbol "strip_33" ;
+            rdfs:comment "Read-only (v0.2): the melody for the panel's piano-roll strip (loop length, grid and cell stride, then three one-byte cells per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
+        [ rdfs:label "Strip 34" ;
+            lv2:index 65 ;
+            lv2:maximum 16777215 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:paramId 2147 ;
+            trn:readonly true ;
+            trn:symbol "strip_34" ;
+            rdfs:comment "Read-only (v0.2): the melody for the panel's piano-roll strip (loop length, grid and cell stride, then three one-byte cells per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
+        [ rdfs:label "Strip 35" ;
+            lv2:index 66 ;
+            lv2:maximum 16777215 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:paramId 2148 ;
+            trn:readonly true ;
+            trn:symbol "strip_35" ;
+            rdfs:comment "Read-only (v0.2): the melody for the panel's piano-roll strip (loop length, grid and cell stride, then three one-byte cells per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
+        [ rdfs:label "Strip 36" ;
+            lv2:index 67 ;
+            lv2:maximum 16777215 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:paramId 2149 ;
+            trn:readonly true ;
+            trn:symbol "strip_36" ;
+            rdfs:comment "Read-only (v0.2): the melody for the panel's piano-roll strip (loop length, grid and cell stride, then three one-byte cells per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
+        [ rdfs:label "Strip 37" ;
+            lv2:index 68 ;
+            lv2:maximum 16777215 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:paramId 2150 ;
+            trn:readonly true ;
+            trn:symbol "strip_37" ;
+            rdfs:comment "Read-only (v0.2): the melody for the panel's piano-roll strip (loop length, grid and cell stride, then three one-byte cells per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
+        [ rdfs:label "Strip 38" ;
+            lv2:index 69 ;
+            lv2:maximum 16777215 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:paramId 2151 ;
+            trn:readonly true ;
+            trn:symbol "strip_38" ;
+            rdfs:comment "Read-only (v0.2): the melody for the panel's piano-roll strip (loop length, grid and cell stride, then three one-byte cells per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
+        [ rdfs:label "Contour" ;
+            lv2:index 7 ;
+            lv2:maximum 5 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:default 4 ;
+            trn:paramId 2089 ;
+            trn:symbol "contour" ],
+        [ rdfs:label "Strip 39" ;
+            lv2:index 70 ;
+            lv2:maximum 16777215 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:paramId 2152 ;
+            trn:readonly true ;
+            trn:symbol "strip_39" ;
+            rdfs:comment "Read-only (v0.2): the melody for the panel's piano-roll strip (loop length, grid and cell stride, then three one-byte cells per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
+        [ rdfs:label "Strip 40" ;
+            lv2:index 71 ;
+            lv2:maximum 16777215 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:paramId 2153 ;
+            trn:readonly true ;
+            trn:symbol "strip_40" ;
+            rdfs:comment "Read-only (v0.2): the melody for the panel's piano-roll strip (loop length, grid and cell stride, then three one-byte cells per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
+        [ rdfs:label "Strip 41" ;
+            lv2:index 72 ;
+            lv2:maximum 16777215 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:paramId 2154 ;
+            trn:readonly true ;
+            trn:symbol "strip_41" ;
+            rdfs:comment "Read-only (v0.2): the melody for the panel's piano-roll strip (loop length, grid and cell stride, then three one-byte cells per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
+        [ rdfs:label "Strip 42" ;
+            lv2:index 73 ;
+            lv2:maximum 16777215 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:paramId 2155 ;
+            trn:readonly true ;
+            trn:symbol "strip_42" ;
+            rdfs:comment "Read-only (v0.2): the melody for the panel's piano-roll strip (loop length, grid and cell stride, then three one-byte cells per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
+        [ rdfs:label "Strip 43" ;
+            lv2:index 74 ;
+            lv2:maximum 16777215 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:paramId 2156 ;
+            trn:readonly true ;
+            trn:symbol "strip_43" ;
+            rdfs:comment "Read-only (v0.2): the melody for the panel's piano-roll strip (loop length, grid and cell stride, then three one-byte cells per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
+        [ rdfs:label "Strip 44" ;
+            lv2:index 75 ;
+            lv2:maximum 16777215 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:paramId 2157 ;
+            trn:readonly true ;
+            trn:symbol "strip_44" ;
+            rdfs:comment "Read-only (v0.2): the melody for the panel's piano-roll strip (loop length, grid and cell stride, then three one-byte cells per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
+        [ rdfs:label "Strip 45" ;
+            lv2:index 76 ;
+            lv2:maximum 16777215 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:paramId 2158 ;
+            trn:readonly true ;
+            trn:symbol "strip_45" ;
+            rdfs:comment "Read-only (v0.2): the melody for the panel's piano-roll strip (loop length, grid and cell stride, then three one-byte cells per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
+        [ rdfs:label "Strip 46" ;
+            lv2:index 77 ;
+            lv2:maximum 16777215 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:paramId 2159 ;
+            trn:readonly true ;
+            trn:symbol "strip_46" ;
+            rdfs:comment "Read-only (v0.2): the melody for the panel's piano-roll strip (loop length, grid and cell stride, then three one-byte cells per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
+        [ rdfs:label "Strip 47" ;
+            lv2:index 78 ;
+            lv2:maximum 16777215 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:paramId 2160 ;
+            trn:readonly true ;
+            trn:symbol "strip_47" ;
+            rdfs:comment "Read-only (v0.2): the melody for the panel's piano-roll strip (loop length, grid and cell stride, then three one-byte cells per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
+        [ rdfs:label "Strip 48" ;
+            lv2:index 79 ;
+            lv2:maximum 16777215 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:paramId 2161 ;
+            trn:readonly true ;
+            trn:symbol "strip_48" ;
+            rdfs:comment "Read-only (v0.2): the melody for the panel's piano-roll strip (loop length, grid and cell stride, then three one-byte cells per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
+        [ rdfs:label "Answer" ;
+            lv2:index 8 ;
+            lv2:maximum 5 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:default 0 ;
+            trn:paramId 2090 ;
+            trn:symbol "answer" ],
+        [ rdfs:label "Strip 49" ;
+            lv2:index 80 ;
+            lv2:maximum 16777215 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:paramId 2162 ;
+            trn:readonly true ;
+            trn:symbol "strip_49" ;
+            rdfs:comment "Read-only (v0.2): the melody for the panel's piano-roll strip (loop length, grid and cell stride, then three one-byte cells per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
+        [ rdfs:label "Strip 50" ;
+            lv2:index 81 ;
+            lv2:maximum 16777215 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:paramId 2163 ;
+            trn:readonly true ;
+            trn:symbol "strip_50" ;
+            rdfs:comment "Read-only (v0.2): the melody for the panel's piano-roll strip (loop length, grid and cell stride, then three one-byte cells per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
+        [ rdfs:label "Strip 51" ;
+            lv2:index 82 ;
+            lv2:maximum 16777215 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:paramId 2164 ;
+            trn:readonly true ;
+            trn:symbol "strip_51" ;
+            rdfs:comment "Read-only (v0.2): the melody for the panel's piano-roll strip (loop length, grid and cell stride, then three one-byte cells per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
+        [ rdfs:label "Strip 52" ;
+            lv2:index 83 ;
+            lv2:maximum 16777215 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:paramId 2165 ;
+            trn:readonly true ;
+            trn:symbol "strip_52" ;
+            rdfs:comment "Read-only (v0.2): the melody for the panel's piano-roll strip (loop length, grid and cell stride, then three one-byte cells per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
+        [ rdfs:label "Strip 53" ;
+            lv2:index 84 ;
+            lv2:maximum 16777215 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:paramId 2166 ;
+            trn:readonly true ;
+            trn:symbol "strip_53" ;
+            rdfs:comment "Read-only (v0.2): the melody for the panel's piano-roll strip (loop length, grid and cell stride, then three one-byte cells per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
+        [ rdfs:label "Strip 54" ;
+            lv2:index 85 ;
+            lv2:maximum 16777215 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:paramId 2167 ;
+            trn:readonly true ;
+            trn:symbol "strip_54" ;
+            rdfs:comment "Read-only (v0.2): the melody for the panel's piano-roll strip (loop length, grid and cell stride, then three one-byte cells per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
+        [ rdfs:label "Strip 55" ;
+            lv2:index 86 ;
+            lv2:maximum 16777215 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:paramId 2168 ;
+            trn:readonly true ;
+            trn:symbol "strip_55" ;
+            rdfs:comment "Read-only (v0.2): the melody for the panel's piano-roll strip (loop length, grid and cell stride, then three one-byte cells per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
+        [ rdfs:label "Strip 56" ;
+            lv2:index 87 ;
+            lv2:maximum 16777215 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:paramId 2169 ;
+            trn:readonly true ;
+            trn:symbol "strip_56" ;
+            rdfs:comment "Read-only (v0.2): the melody for the panel's piano-roll strip (loop length, grid and cell stride, then three one-byte cells per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
+        [ rdfs:label "Strip 57" ;
+            lv2:index 88 ;
+            lv2:maximum 16777215 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:paramId 2170 ;
+            trn:readonly true ;
+            trn:symbol "strip_57" ;
+            rdfs:comment "Read-only (v0.2): the melody for the panel's piano-roll strip (loop length, grid and cell stride, then three one-byte cells per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
+        [ rdfs:label "Strip 58" ;
+            lv2:index 89 ;
+            lv2:maximum 16777215 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:paramId 2171 ;
+            trn:readonly true ;
+            trn:symbol "strip_58" ;
+            rdfs:comment "Read-only (v0.2): the melody for the panel's piano-roll strip (loop length, grid and cell stride, then three one-byte cells per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
+        [ rdfs:label "Density" ;
+            lv2:index 9 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 4.8e-01 ;
+            trn:paramId 2091 ;
+            trn:raises trn:Density ;
+            trn:symbol "density" ],
+        [ rdfs:label "Strip 59" ;
+            lv2:index 90 ;
+            lv2:maximum 16777215 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:paramId 2172 ;
+            trn:readonly true ;
+            trn:symbol "strip_59" ;
+            rdfs:comment "Read-only (v0.2): the melody for the panel's piano-roll strip (loop length, grid and cell stride, then three one-byte cells per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
+        [ rdfs:label "Strip 60" ;
+            lv2:index 91 ;
+            lv2:maximum 16777215 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:paramId 2173 ;
+            trn:readonly true ;
+            trn:symbol "strip_60" ;
+            rdfs:comment "Read-only (v0.2): the melody for the panel's piano-roll strip (loop length, grid and cell stride, then three one-byte cells per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
+        [ rdfs:label "Strip 61" ;
+            lv2:index 92 ;
+            lv2:maximum 16777215 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:paramId 2174 ;
+            trn:readonly true ;
+            trn:symbol "strip_61" ;
+            rdfs:comment "Read-only (v0.2): the melody for the panel's piano-roll strip (loop length, grid and cell stride, then three one-byte cells per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
+        [ rdfs:label "Strip 62" ;
+            lv2:index 93 ;
+            lv2:maximum 16777215 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:paramId 2175 ;
+            trn:readonly true ;
+            trn:symbol "strip_62" ;
+            rdfs:comment "Read-only (v0.2): the melody for the panel's piano-roll strip (loop length, grid and cell stride, then three one-byte cells per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
+        [ rdfs:label "Strip 63" ;
+            lv2:index 94 ;
+            lv2:maximum 16777215 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:paramId 2176 ;
+            trn:readonly true ;
+            trn:symbol "strip_63" ;
+            rdfs:comment "Read-only (v0.2): the melody for the panel's piano-roll strip (loop length, grid and cell stride, then three one-byte cells per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
+        [ rdfs:label "Grid Edit" ;
+            lv2:index 95 ;
+            lv2:maximum 8388608 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:default 0 ;
+            trn:paramId 2177 ;
+            trn:symbol "grid_edit" ;
+            rdfs:comment "Appended: one idempotent note edit from the panel's strip (add, re-pitch, lengthen, remove), addressed by strip cell (melgen_edit.hpp). The processor resets it to 0 once applied. Edits last until the melody is regenerated, unless Lock is on. Values: 0-8388608 (0 = no edit)." ],
+        [ rdfs:label "Lock" ;
+            lv2:index 96 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer,
+                lv2:toggled ;
+            trn:default 0 ;
+            trn:paramId 2178 ;
+            trn:symbol "lock" ;
+            rdfs:comment "Appended: freezes the melody. Moved controls, New/Notes/Rhythm, Vary and a meter change leave it alone; grid edits and Follow still apply. Unlocking redraws nothing until a control moves. Values: off/on (default off)." ] ;
+    trn:produces trn:MelodyMidi,
+        trn:Midi ;
+    trn:reaperName "VST3: MelGen (danja)" ;
+    trn:requires trn:HostTransport ;
+    trn:role trn:MidiGenerator ;
+    trn:sidechainInputs 0 ;
+    trn:state [ trn:default """version=1
+rootNote=60
+scale=0
+channel=1
+lengthBeats=16
+phraseLengthBars=2
+subdivision=1
+period=4
+contour=4
+answer=0
+density=0.48
+reg=1
+hold=0.42
+accent=0.45
+structure=0.62
+range=0.45
+leap=0.28
+inertia...""" ;
+            trn:stateKey "controls" ],
+        [ trn:default """version=1
+patternSteps=64
+stepsPerBeat=4
+stepsPerBar=16
+meterNumerator=4
+meterDenominator=4
+eventCount=14
+phraseCount=2
+generationSerial=1
+rhythmSerial=1
+noteSerial=1
+phrase=0,32,1,-1
+phrase=32,32,2,0...""" ;
+            trn:stateKey "pattern" ],
+        [ trn:default """version=1
+completedLoops=0
+lastMutationLoop=0
+""" ;
+            trn:stateKey "variation" ] ;
+    trn:vendor "danja" ;
+    trn:version "0.3.0" ;
+    trn:vstClassId "2046504473616C636E476C4D70536E44" ;
+    rdfs:comment "Phrase-aware melody generator with contour, question/answer structure, and reactions to incoming context." ;
+    foaf:homepage <https://danja.github.io/downspout/plugins/melgen/> .
 
 dsp:lightverb a trn:PluginProfile ;
     rdfs:label "Lightverb" ;
