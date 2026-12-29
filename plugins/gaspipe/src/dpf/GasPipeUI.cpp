@@ -7,6 +7,7 @@
 
 #include <algorithm>
 #include <array>
+#include <chrono>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -60,7 +61,25 @@ protected:
         const int i = static_cast<int>(index);
         if (i < gp::kValueCount) sound_[index] = value;
         else if (i < gp::kInputCount) others_[index - gp::kValueCount] = value;
-        else if (i < gp::kParameterCount) status_[index - gp::kStatusStart] = value;
+        else if (i < gp::kParameterCount) {
+            // Meters arrive with every audio block. Only a change that shows is drawn, and uiIdle() limits how often.
+            float& shown = status_[index - gp::kStatusStart];
+            const int s = i - gp::kStatusStart;
+            const float steps = s < gp::kStatusCents1 || s == gp::kStatusMeterL || s == gp::kStatusMeterR ? 200.0f : 1.0f;
+            if (std::round(shown * steps) != std::round(value * steps)) statusMoved_ = true;
+            shown = value;
+            return;
+        }
+        repaint();
+    }
+
+    void uiIdle() override
+    {
+        if (!statusMoved_) return;
+        const auto now = std::chrono::steady_clock::now();
+        if (now - statusDrawn_ < std::chrono::milliseconds(50)) return;
+        statusDrawn_ = now;
+        statusMoved_ = false;
         repaint();
     }
 
@@ -533,6 +552,8 @@ private:
     std::array<float, gp::kStatusCount> status_ {};
     gp::MidiMix desk_ {};
     std::vector<Hit> hits_ {};
+    std::chrono::steady_clock::time_point statusDrawn_ {};
+    bool statusMoved_ = false;
     bool demo_ = false, solo_ = false, dragFader_ = false;
     int held_ = -1, dragging_ = -1, lastPressed_ = -1, hoverPatch_ = -1;
     uint lastPressTime_ = 0;

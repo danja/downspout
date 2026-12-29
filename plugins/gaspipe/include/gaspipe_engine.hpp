@@ -85,8 +85,17 @@ private:
 
     enum class Stage : std::uint8_t { Idle, Attack, Decay, Release };
 
+    // A circular buffer that is emptied by forgetting: `valid` samples behind the write position are real, and older ones are
+    // zeroed only when a read is about to reach them. Wiping whole buffers cost a burst of memory traffic at each note.
+    struct Line {
+        std::vector<float> data;
+        int valid = 0;
+        void ensure(int write, int reach) noexcept;
+        void advance(const int frames) noexcept { valid = valid + frames < kBufferSize ? valid + frames : kBufferSize; }
+    };
+
     struct Pipe {
-        std::vector<float> lineA, lineB, history;
+        Line lineA, lineB, history;
         int write = 0;
         LoopTuning tuning {}, previous {};
         bool tuned = false;
@@ -99,6 +108,9 @@ private:
         float lip1 = 0.0f, lip2 = 0.0f;
         std::array<float, 4> apX {}, apY {};
         float last = 0.0f;
+        float shaped = 0.0f;       // the saturator's last output
+        float step = 0.0f;         // what is left of a jump when the mouth changed; dies away
+        bool mouthChanged = false;
         float peak = 0.0f;
         float fade = 0.0f;         // on/off ramp
         float drift = 0.0f, driftTarget = 0.0f;
@@ -116,6 +128,7 @@ private:
         double seconds = 0.0;      // since note-on
         float unison = 0.0f;       // -1..1
         float level = 1.0f;
+        float gainL = -1.0f, gainR = -1.0f;   // -1: not placed yet
         std::array<Pipe, kPipes> pipes {};
     };
 
@@ -174,7 +187,7 @@ private:
     std::uint32_t rng_ = 0x6a5b1c3du;
     Transport transport_ {};
 
-    float follower_ = 0.0f, extLast_ = 0.0f;
+    float follower_ = 0.0f, extLast_ = 0.0f, followerFast_ = 1.0f, followerSlow_ = 1.0f;
     std::array<float, kControlFrames * 2> ext_ {}, extEnv_ {}, busL_ {}, busR_ {};
     std::array<float, kTaps> taps_ {};
     std::array<std::array<float, kTaps * 2>, 2> decimator_ {};
@@ -183,6 +196,7 @@ private:
     int blockPos_ = kControlFrames;
     Reverb reverb_ {};
     float spaceSmooth_ = 0.2f, volumeSmooth_ = 0.7f;
+    float wetFor_ = -1.0f, wet_ = 0.0f, dry_ = 1.0f;
 
     std::array<float, kPipes> pipeMeter_ {}, pipeCents_ {};
     std::array<float, 2> meter_ {};

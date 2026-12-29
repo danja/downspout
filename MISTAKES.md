@@ -413,3 +413,8 @@ Format: what happened, root cause, prevention.
 - **What happened:** reopening saved state in a running plugin brought scenes back but reset the knobs.
 - **Root cause:** DPF restores the request counters as ordinary parameters. With audio already running, the restored counts looked like presses of Undo and scene recall. Core tests only restored into a stopped plugin.
 - **Prevention:** counters that change within 0.4 s of the state arriving are taken as restored. `testRestoringIntoARunningPluginPressesNothing` covers it. Test restore into a running plugin wherever request counters exist, and compare panels before and after in a host.
+
+## gaspipe: glitchy playback from denormals and load spikes (2026-12-29)
+- **What happened:** the user heard glitches. Held notes that had died away cost up to nine times a sounding one, with single blocks at 70 % of their time limit. Mouth changes and Mono notes also clicked.
+- **Root cause:** filter states were flushed but the envelope was not, so everything it fed went denormal. The speed test timed only two seconds of loud notes and reported an average, so it missed both the decay and the worst block.
+- **Prevention:** `testDyingNotesStayCheap` and `testMouthChangesDoNotClick`. Time every factory patch over a long decay, and report the worst block as well as the average. Null-test each optimisation against the old audio: one that looked harmless changed the sound.

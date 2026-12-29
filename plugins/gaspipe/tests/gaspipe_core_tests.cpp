@@ -793,6 +793,59 @@ void testPatchesAreLevelMatched()
     assert(loudest - quietest < 3.0);
 }
 
+// Held notes that have died away used to run on denormal numbers, at many times the cost of a loud one.
+void testDyingNotesStayCheap()
+{
+    Values v = defaultValues();
+    applyPatch(8, v);   // Iron String: struck, so its envelope falls towards zero while the key is down
+    const auto e = std::make_unique<Engine>();
+    e->setTargets(v);
+    e->prepare(48000.0);
+    for (int n = 0; n < kVoices; ++n) e->noteOn(36 + 5 * n, 100, 0);
+    std::vector<float> l(12000), r(l.size());
+    double early = 1.0e9, late = 1.0e9;   // the fastest quarter second of each half
+    for (int i = 0; i < 24; ++i) {
+        const auto start = std::chrono::steady_clock::now();
+        e->render(nullptr, nullptr, l.data(), r.data(), static_cast<std::uint32_t>(l.size()));
+        const double took = std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
+        double& best = i < 4 ? early : late;
+        if (i < 4 || i >= 12) best = std::min(best, took);
+    }
+    std::printf("  dying notes cost %.1f times sounding ones\n", late / early);
+    assert(late < 2.5 * early);
+}
+
+// Changing the mouth of a sounding pipe bends the wave; it must not tear it.
+void testMouthChangesDoNotClick()
+{
+    Values v = defaultValues();
+    for (int p = 0; p < kPipes; ++p) { at(v, pipeIndex(p, kAirNoise)) = 0.0f; at(v, pipeIndex(p, kPipeOn)) = p == 0 ? 1.0f : 0.0f; }
+    at(v, globalIndex(kSpace)) = 0.0f;
+    const auto e = std::make_unique<Engine>();
+    e->setTargets(v);
+    e->prepare(48000.0);
+    e->noteOn(48, 100, 0);
+    std::vector<float> l(24000), r(l.size());
+    const auto roughest = [&](const int from, const int to) {
+        float worst = 0.0f;
+        for (int i = std::max(from, 2); i < to; ++i) {
+            const auto s = static_cast<std::size_t>(i);
+            worst = std::max(worst, std::fabs(l[s] - 2.0f * l[s - 1] + l[s - 2]));
+        }
+        return worst;
+    };
+    e->render(nullptr, nullptr, l.data(), r.data(), 24000);
+    for (int mouth = 1; mouth <= 4; ++mouth) {
+        const float before = roughest(12000, 24000);
+        at(v, pipeIndex(0, kMouth)) = static_cast<float>(mouth % 4);
+        e->setTargets(v);
+        e->render(nullptr, nullptr, l.data(), r.data(), 24000);
+        const float after = roughest(12000, 24000), during = roughest(0, 2400);
+        std::printf("  to %s: roughness %.4f, %.4f while changing, %.4f\n", kMouthNames[static_cast<std::size_t>(mouth % 4)], before, during, after);
+        assert(during < 4.0f * std::max(before, after));
+    }
+}
+
 void testFasterThanRealTime()
 {
     Values v = defaultValues();
@@ -838,6 +891,8 @@ int main()
     run("activation", testHostActivationKeepsThePatch);
     run("midi", testMidiReachesTheSound);
     run("every control is heard", testEveryControlIsHeard);
+    run("dying notes", testDyingNotesStayCheap);
+    run("mouth changes", testMouthChangesDoNotClick);
     run("speed", testFasterThanRealTime);
     run("patch levels", testPatchesAreLevelMatched);
     std::printf("gaspipe core tests passed\n");

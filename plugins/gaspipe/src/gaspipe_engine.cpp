@@ -1,5 +1,7 @@
 #include "gaspipe_engine.hpp"
 
+#include "gaspipe_denormals.hpp"
+
 #include <algorithm>
 #include <cmath>
 #include <complex>
@@ -15,7 +17,15 @@ constexpr float kSilence = 1.0e-5f;
 
 using Cx = std::complex<double>;
 
-inline float flush(const float v) noexcept { return std::fabs(v) < 1.0e-18f ? 0.0f : v; }
+// Only needed where NoDenormals cannot do the work.
+inline float flush(const float v) noexcept
+{
+#if GASPIPE_FLUSHES_DENORMALS
+    return v;
+#else
+    return std::fabs(v) < 1.0e-18f ? 0.0f : v;
+#endif
+}
 
 inline double onePoleG(const double hz, const double rate) noexcept
 {
@@ -267,9 +277,10 @@ void Engine::prepare(const double sampleRate)
     loopRate_ = sampleRate_ * oversample_;
     for (Voice& v : voices_)
         for (Pipe& p : v.pipes) {
-            p.lineA.assign(kBufferSize, 0.0f);
-            p.lineB.assign(kBufferSize, 0.0f);
-            p.history.assign(kBufferSize, 0.0f);
+            for (Line* const l : {&p.lineA, &p.lineB, &p.history}) {
+                l->data.assign(kBufferSize, 0.0f);
+                l->valid = 0;
+            }
         }
     // Kaiser-windowed half-band low-pass for coming back down from the loop rate.
     const auto bessel = [](const double x) {
@@ -346,16 +357,21 @@ float Engine::random() noexcept
 
 // ── Notes ──────────────────────────────────────────────────────────────────────────────────────────────────
 
+void Engine::Line::ensure(const int write, const int reach) noexcept
+{
+    const int wanted = std::min(reach, kBufferSize);
+    for (int k = valid + 1; k <= wanted; ++k) data[static_cast<std::size_t>((write - k) & kMask)] = 0.0f;
+    valid = std::max(valid, wanted);
+}
+
 void Engine::clearVoice(Voice& v) noexcept
 {
+    v.gainL = v.gainR = -1.0f;
     for (Pipe& p : v.pipes) {
-        if (p.peak > 0.0f || !p.asleep) {
-            std::fill(p.lineA.begin(), p.lineA.end(), 0.0f);
-            std::fill(p.lineB.begin(), p.lineB.end(), 0.0f);
-            std::fill(p.history.begin(), p.history.end(), 0.0f);
-        }
+        p.lineA.valid = p.lineB.valid = p.history.valid = 0;
         p.stage = Stage::Idle;
-        p.envelope = p.steam1 = p.steam2 = p.hp = p.lp = p.lip1 = p.lip2 = p.last = p.peak = 0.0f;
+        p.envelope = p.steam1 = p.steam2 = p.hp = p.lp = p.lip1 = p.lip2 = p.last = p.peak = p.shaped = p.step = 0.0f;
+        p.mouthChanged = false;
         p.apX.fill(0.0f);
         p.apY.fill(0.0f);
         p.tuned = false;
@@ -764,15 +780,20 @@ void Engine::tuneVoice(Voice& v, const double seconds) noexcept
         c.pressure = std::clamp(static_cast<double>(p.envelope * s.gain * breath_) * 3.0, 0.0, 1.0);
         p.previous = p.tuning;
         p.tuning = tuneLoop(hz, c, loopRate_);
+        // The all-pass stages start from the wave as it stands, not from whatever they last held.
+        if (p.tuned && p.previous.stiffStages == 0 && p.tuning.stiffStages > 0) { p.apX.fill(p.shaped); p.apY.fill(p.shaped); }
+        if (p.mouth != s.mouth) { p.mouth = s.mouth; p.lip1 = p.lip2 = 0.0f; p.mouthChanged = p.tuned; }
         if (!p.tuned) { p.previous = p.tuning; p.tuned = true; }
-        if (p.mouth != s.mouth) { p.mouth = s.mouth; p.lip1 = p.lip2 = 0.0f; }
 
         const bool split = p.tuning.splitSin > 1.0e-4;
         if (split && !p.splitOn) {
             // The second delay takes over what the first already holds, so switching Split in is seamless.
             const int from = static_cast<int>(p.previous.delayA);
-            for (int k = 1; k < kBufferSize - from; ++k)
-                p.lineB[static_cast<std::size_t>((p.write - k) & kMask)] = p.lineA[static_cast<std::size_t>((p.write - k - from) & kMask)];
+            const int length = std::min(static_cast<int>(2.0 * std::max(p.previous.delayB, p.tuning.delayB)) + 64, kBufferSize - from - 1);
+            p.lineA.ensure(p.write, from + length);
+            for (int k = 1; k <= length; ++k)
+                p.lineB.data[static_cast<std::size_t>((p.write - k) & kMask)] = p.lineA.data[static_cast<std::size_t>((p.write - k - from) & kMask)];
+            p.lineB.valid = length;
         }
         p.splitOn = split;
     }
@@ -793,6 +814,13 @@ void Engine::renderVoice(Voice& v, const int loopFrames) noexcept
     const float spread = 0.8f * global(kVoiceSpread) * voicePan;
     const float voiceL = std::sqrt(std::max(0.0f, 1.0f - spread)) * v.level;
     const float voiceR = std::sqrt(std::max(0.0f, 1.0f + spread)) * v.level;
+    // A voice that takes a new note moves across the stereo field instead of jumping.
+    if (v.gainL < 0.0f) { v.gainL = voiceL; v.gainR = voiceR; }
+    const float glideGain = static_cast<float>(1.0 - std::exp(-loopFrames / (0.004 * loopRate_)));
+    const float gainStepL = glideGain * (voiceL - v.gainL) * step, gainStepR = glideGain * (voiceR - v.gainR) * step;
+    const float stepDecay = static_cast<float>(std::exp(-1.0 / (0.001 * loopRate_)));
+    // A pipe switched during a note fades over 5 ms; a new note keeps its full bite.
+    const float fadeMost = v.seconds < 0.005 ? 1.0f : 1.0f / static_cast<float>(0.005 * loopRate_);
     const double air = global(kDistance) / 343.0 * loopRate_;
     const float phaseShift = global(kPhase) / 360.0f;
 
@@ -813,12 +841,15 @@ void Engine::renderVoice(Voice& v, const int loopFrames) noexcept
         const PipeSettings& s = settings_[static_cast<std::size_t>(i)];
         if (!s.on && p.fade <= 0.0f) {
             if (!p.asleep) {
-                std::fill(p.lineA.begin(), p.lineA.end(), 0.0f);
-                std::fill(p.lineB.begin(), p.lineB.end(), 0.0f);
-                std::fill(p.history.begin(), p.history.end(), 0.0f);
+                // Switched on again, it speaks from the start.
+                p.lineA.valid = p.lineB.valid = p.history.valid = 0;
+                p.envelope = p.steam1 = p.steam2 = p.hp = p.lp = p.lip1 = p.lip2 = p.last = p.shaped = p.step = p.peak = 0.0f;
+                p.apX.fill(0.0f);
+                p.apY.fill(0.0f);
+                p.stage = open ? Stage::Attack : Stage::Idle;
                 p.asleep = true;
-                p.peak = 0.0f;
                 p.tuned = false;
+                p.mouthChanged = false;
             }
             continue;
         }
@@ -868,11 +899,28 @@ void Engine::renderVoice(Voice& v, const int loopFrames) noexcept
         r.lipG = static_cast<float>(t.lipG);
         r.lipD = 1.0f / (1.0f + r.lipG * (r.lipG + static_cast<float>(kLipDamping)));
         r.pm = s.phaseMod * static_cast<float>(t.period);
-        r.fadeStep = ((s.on ? 1.0f : 0.0f) - p.fade) * step;
+        r.fadeStep = std::clamp(((s.on ? 1.0f : 0.0f) - p.fade) * step, -fadeMost, fadeMost);
+
+        // How far back this block can read. Self phase modulation swings the delay with the wave, which the saturator holds near +-1.
+        const double swing = r.pm > 0.0f ? r.pm * (4.0 + 4.0 * r.normalise) : 0.0;
+        const double pipeReach = std::max({u.delayA + (split ? 0.0 : u.delayB), t.delayA + (split ? 0.0 : t.delayB), u.halfDelay, t.halfDelay}) + swing;
+        const auto margin = [](const double delay) { return static_cast<int>(std::min(delay, static_cast<double>(kBufferSize))) + 4; };
+        p.lineA.ensure(p.write, margin(pipeReach));
+        if (split) p.lineB.ensure(p.write, margin(std::max(u.delayB, t.delayB)));
+        p.history.ensure(p.write, margin(std::max(u.jetDelay, t.jetDelay)));
     }
     if (count == 0) {
         if (!open) v.active = false;
         return;
+    }
+
+    for (int k = 0; k < count; ++k) {
+        const Run& r = runs[static_cast<std::size_t>(k)];
+        for (int j = 0; j < kPipes; ++j)
+            if (r.coupleGain[static_cast<std::size_t>(j)] != 0.0f) {
+                Pipe& other = v.pipes[static_cast<std::size_t>(j)];
+                other.history.ensure(other.write, static_cast<int>(r.couple[static_cast<std::size_t>(j)]) + 4);
+            }
     }
 
     std::array<float, kPipes> peaks {};
@@ -918,21 +966,22 @@ void Engine::renderVoice(Voice& v, const int loopFrames) noexcept
 
             // Delay box
             const double wobble = r.pm * p.last;
-            float back = readCubic(p.lineA, kMask, p.write, std::max(r.a + wobble, 2.0));
+            float back = readCubic(p.lineA.data, kMask, p.write, std::max(r.a + wobble, 2.0));
             if (p.splitOn) {
-                const float b = readCubic(p.lineB, kMask, p.write, r.b);
+                const float b = readCubic(p.lineB.data, kMask, p.write, r.b);
                 const float sn = static_cast<float>(p.tuning.splitSin), cs = static_cast<float>(p.tuning.splitCos);
-                p.lineB[static_cast<std::size_t>(p.write)] = flush(cs * back + sn * b * 0.9998f);
+                p.lineB.data[static_cast<std::size_t>(p.write)] = flush(cs * back + sn * b * 0.9998f);
                 back = cs * b - sn * back;
                 r.b += r.bStep;
             }
             if (s.bore > 0.0f)
-                back = (1.0f - s.bore) * back - s.bore * readCubic(p.lineA, kMask, p.write, std::max(r.h + wobble, 2.0));
+                back = (1.0f - s.bore) * back - s.bore * readCubic(p.lineA.data, kMask, p.write, std::max(r.h + wobble, 2.0));
             r.a += r.aStep;
             r.h += r.hStep;
 
             // Saturator, stiffness, filters
             float x = (saturate(back + s.bias, s.softHard) - s.biasOut) * s.biasScale;
+            p.shaped = x;
             for (int a = 0; a < p.tuning.stiffStages; ++a) {
                 const auto i = static_cast<std::size_t>(a);
                 const float c = static_cast<float>(p.tuning.stiffness);
@@ -955,7 +1004,7 @@ void Engine::renderVoice(Voice& v, const int loopFrames) noexcept
             }
             const float ring = x * r.normalise;
             p.last = ring;
-            p.history[static_cast<std::size_t>(p.write)] = ring;
+            p.history.data[static_cast<std::size_t>(p.write)] = ring;
 
             // Mouth: how the steam feeds the pipe, and how the pipe pushes back
             float in = 0.0f;
@@ -967,14 +1016,14 @@ void Engine::renderVoice(Voice& v, const int loopFrames) noexcept
                 const float lean = 1.2f * (s.embouchure - 0.5f);
                 float pushed = ring;
                 const float blow = 0.5f + (1.0f - s.push) * (1.0f - s.push);   // what does not push the wave strikes it
-                if (lean != 0.0f) pushed = (ring + lean * readNearest(p.history, kMask, p.write, r.jet)) / (1.0f + std::fabs(lean));
+                if (lean != 0.0f) pushed = (ring + lean * readNearest(p.history.data, kMask, p.write, r.jet)) / (1.0f + std::fabs(lean));
                 in = blow * steam + ring * r.ring + s.push * steam * pushed;
                 r.jet += r.jetStep;
                 break;
             }
             case Mouth::Flue: {
                 // The jet swings against the pipe's own wave, one jet travel time late.
-                const float late = readNearest(p.history, kMask, p.write, r.jet);
+                const float late = readNearest(p.history.data, kMask, p.write, r.jet);
                 const float d = (late - p.lip1) * r.jetG;
                 const float seen = d + p.lip1;
                 p.lip1 = flush(seen + d);
@@ -1017,6 +1066,14 @@ void Engine::renderVoice(Voice& v, const int loopFrames) noexcept
             }
             }
 
+            if (p.mouthChanged) {
+                p.mouthChanged = false;
+                p.step = std::clamp(p.lineA.data[static_cast<std::size_t>((p.write - 1) & kMask)] - in, -2.0f, 2.0f);
+            }
+            if (p.step != 0.0f) {
+                in += p.step;
+                p.step = std::fabs(p.step) > 1.0e-6f ? p.step * stepDecay : 0.0f;
+            }
             if (p.strikeLeft > 0) {
                 const float phase = 1.0f - static_cast<float>(p.strikeLeft) / static_cast<float>(p.strikeLength);
                 const float shape = 4.0f * phase * (1.0f - phase);
@@ -1028,17 +1085,19 @@ void Engine::renderVoice(Voice& v, const int loopFrames) noexcept
                 const float g = r.coupleGain[static_cast<std::size_t>(j)];
                 if (g != 0.0f) {
                     const Pipe& other = v.pipes[static_cast<std::size_t>(j)];
-                    if (!other.asleep) in += g * readNearest(other.history, kMask, other.write, r.couple[static_cast<std::size_t>(j)]);
+                    if (!other.asleep) in += g * readNearest(other.history.data, kMask, other.write, r.couple[static_cast<std::size_t>(j)]);
                 }
             }
-            p.lineA[static_cast<std::size_t>(p.write)] = flush(std::clamp(in, -4.0f, 4.0f));
+            p.lineA.data[static_cast<std::size_t>(p.write)] = flush(std::clamp(in, -4.0f, 4.0f));
 
             p.fade += r.fadeStep;
             const float heard = ring * p.fade * s.level;
             peaks[static_cast<std::size_t>(r.index)] = std::max(peaks[static_cast<std::size_t>(r.index)], std::fabs(ring));
-            busL_[static_cast<std::size_t>(n)] += heard * s.panL * voiceL;
-            busR_[static_cast<std::size_t>(n)] += heard * s.panR * voiceR;
+            busL_[static_cast<std::size_t>(n)] += heard * s.panL * v.gainL;
+            busR_[static_cast<std::size_t>(n)] += heard * s.panR * v.gainR;
         }
+        v.gainL += gainStepL;
+        v.gainR += gainStepR;
         for (int k = 0; k < count; ++k) runs[static_cast<std::size_t>(k)].p->write = (runs[static_cast<std::size_t>(k)].p->write + 1) & kMask;
     }
 
@@ -1046,6 +1105,10 @@ void Engine::renderVoice(Voice& v, const int loopFrames) noexcept
     for (int k = 0; k < count; ++k) {
         Run& r = runs[static_cast<std::size_t>(k)];
         Pipe& p = *r.p;
+        p.lineA.advance(loopFrames);
+        if (p.splitOn) p.lineB.advance(loopFrames);
+        p.history.advance(loopFrames);
+        if (p.stage != Stage::Attack && std::fabs(p.envelope) < 1.0e-9f) p.envelope = 0.0f;   // an exponential never gets there
         if (std::fabs(p.fade - (r.s->on ? 1.0f : 0.0f)) < 1.0e-3f) p.fade = r.s->on ? 1.0f : 0.0f;
         p.peak = std::max(peaks[static_cast<std::size_t>(r.index)], p.peak * 0.9f);
         pipeMeter_[static_cast<std::size_t>(r.index)] = std::max(pipeMeter_[static_cast<std::size_t>(r.index)], p.peak * r.s->level * v.level);
@@ -1070,21 +1133,22 @@ void Engine::measurePitch() noexcept
 {
     const int index = measurePipe_;
     measurePipe_ = (measurePipe_ + 1) % kPipes;
-    const Voice* newest = nullptr;
-    for (const Voice& v : voices_)
+    Voice* newest = nullptr;
+    for (Voice& v : voices_)
         if (v.active && (newest == nullptr || v.age > newest->age)) newest = &v;
     float& cents = pipeCents_[static_cast<std::size_t>(index)];
     if (newest == nullptr) { cents = 0.0f; return; }
-    const Pipe& p = newest->pipes[static_cast<std::size_t>(index)];
+    Pipe& p = newest->pipes[static_cast<std::size_t>(index)];
     if (p.asleep || !settings_[static_cast<std::size_t>(index)].on || p.peak < 0.01f || p.tuning.period > 4000.0) { cents = 0.0f; return; }
     const double period = p.tuning.period;
     const int low = std::max(2, static_cast<int>(period * 0.94)), high = static_cast<int>(period * 1.06) + 2;
     const int length = std::min(static_cast<int>(period * 3.0), 3000);
     const int stride = std::max(1, length / 300);
+    p.history.ensure(p.write, length + high + 2);
     const auto score = [&](const int lag) {
         double cross = 0.0, a = 1.0e-12, b = 1.0e-12;
         for (int i = 1; i < length; i += stride) {
-            const double x = p.history[static_cast<std::size_t>((p.write - i) & kMask)], y = p.history[static_cast<std::size_t>((p.write - i - lag) & kMask)];
+            const double x = p.history.data[static_cast<std::size_t>((p.write - i) & kMask)], y = p.history.data[static_cast<std::size_t>((p.write - i - lag) & kMask)];
             cross += x * y; a += x * x; b += y * y;
         }
         return cross / std::sqrt(a * b);
@@ -1102,9 +1166,13 @@ void Engine::measurePitch() noexcept
 
 void Engine::render(const float* inL, const float* inR, float* outL, float* outR, const std::uint32_t frames) noexcept
 {
+    const NoDenormals guard;
     for (std::uint32_t f = 0; f < frames; ++f) {
         if (blockPos_ == 0) {
             controlTick(kControlFrames);
+            const auto follow = [&](const float ms) { return 1.0f - std::exp(-1.0f / (ms * 0.001f * static_cast<float>(sampleRate_))); };
+            followerFast_ = follow(2.0f);
+            followerSlow_ = follow(effective(globalIndex(kFollower)));
             const double seconds = kControlFrames / sampleRate_;
             const int loopFrames = kControlFrames * oversample_;
             busL_.fill(0.0f);
@@ -1141,9 +1209,13 @@ void Engine::render(const float* inL, const float* inR, float* outL, float* outR
                 reverb_.process(l, r, wetL, wetR);
                 spaceSmooth_ += 0.002f * (global(kSpace) - spaceSmooth_);
                 volumeSmooth_ += 0.002f * (global(kVolume) - volumeSmooth_);
-                const float wet = std::sin(spaceSmooth_ * static_cast<float>(kPi) * 0.5f), dry = std::cos(spaceSmooth_ * static_cast<float>(kPi) * 0.5f);
+                if (spaceSmooth_ != wetFor_) {
+                    wetFor_ = spaceSmooth_;
+                    wet_ = std::sin(spaceSmooth_ * static_cast<float>(kPi) * 0.5f);
+                    dry_ = std::cos(spaceSmooth_ * static_cast<float>(kPi) * 0.5f);
+                }
                 const float gain = volumeSmooth_ * volumeSmooth_ * 0.42f;
-                std::array<float, 2> y {(dry * l + 1.6f * wet * wetL) * gain, (dry * r + 1.6f * wet * wetR) * gain};
+                std::array<float, 2> y {(dry_ * l + 1.6f * wet_ * wetL) * gain, (dry_ * r + 1.6f * wet_ * wetR) * gain};
                 for (std::size_t c = 0; c < 2; ++c) {
                     const float a = std::fabs(y[c]);
                     // Clean below 0.7, then rounded off towards 1.
@@ -1158,8 +1230,7 @@ void Engine::render(const float* inL, const float* inR, float* outL, float* outR
         {
             const float x = 0.5f * ((inL != nullptr ? inL[f] : 0.0f) + (inR != nullptr ? inR[f] : inL != nullptr ? inL[f] : 0.0f));
             const float a = std::fabs(x);
-            const float ms = a > follower_ ? 2.0f : effective(globalIndex(kFollower));
-            follower_ = flush(follower_ + (1.0f - std::exp(-1.0f / (ms * 0.001f * static_cast<float>(sampleRate_)))) * (a - follower_));
+            follower_ = flush(follower_ + (a > follower_ ? followerFast_ : followerSlow_) * (a - follower_));
             const float env = std::min(2.0f * follower_, 1.5f);
             const auto n = static_cast<std::size_t>(blockPos_ * oversample_);
             // ext_ is read by the next block, after this one's audio has been taken.

@@ -47,10 +47,18 @@ These weights, and the small phase corrections for Flue and Lip, were fitted to 
 |---|---|
 | Tuning, notes 36 to 84, at 44.1, 48 and 96 kHz | worst +3.8 cents (test limit 5) |
 | Two Steam pipes 20 cents apart, Couple 70 % | within 2 cents of each other |
-| 32 pipes at 48 kHz | 13 % of one core on the development machine |
+| 32 pipes at 48 kHz, every loop stage in use | 12 % of one core on the development machine |
 | 16 patches | within 1.4 dB (struck ones matched by peak) |
 
 Random patches stay finite and bounded, silent voices fall asleep, and output does not depend on block size.
+
+## Keeping it cheap
+
+- **Denormals.** Dying loops and envelopes end in numbers that x86 handles many times slower. `NoDenormals` switches them off during `render()`, because not every host does. Before that, eight held notes of Iron String cost 30 % of a core once they had died away, against 4 % now.
+- **Starting notes.** Delay lines are emptied by forgetting: `Line::valid` counts the real samples, and older ones are zeroed only when a read is about to reach them. Wiping a voice's lines touched 768 KB.
+- **Tuning is solved in full every 32 samples.** Rescaling the last solution on a steady note saved a fifth of the load, but changed Lip pipes and coupled patches by up to 3.8 dB in one band, so it was dropped.
+- **Panel.** Meters redraw the whole panel, so `uiIdle()` limits them to 20 frames a second. Controls still redraw at once.
+- **Clicks.** A changed mouth, a pipe switched during a note and a voice moving across the stereo field are each smoothed over a few milliseconds. New notes keep their full attack.
 
 ## Limits
 
