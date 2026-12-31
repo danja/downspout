@@ -383,7 +383,9 @@ note or MIDI chord and route a MIDI track (an arpeggiator, Melgen, Cadence) to i
 gives the stepped, hard-tuned sound; a longer glide and a lower **Amount** nudges a performance.
 **Quality** trades latency (Fast about 4 ms, Good 16-61 ms, Best about 43 ms) for smoothness
 and formant control; the host is told the latency, so it compensates. One pitch at a time:
-not for chords or full mixes.
+not for chords or full mixes. With **Harmony** on (use Quality Good), route a chord track to its
+MIDI input and the voice sings those notes as well, up to eight, whenever it is singing;
+**Lead Level** at minimum leaves only the harmony.
 
 ### Polyscribe (`polyscribe.vst3`)
 

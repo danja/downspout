@@ -37,6 +37,8 @@ constexpr EnumTable enumFor(const core::ParamId id)
     case core::ParamId::quality: return table(core::kQualityNames);
     case core::ParamId::formantMode: return table(core::kFormantNames);
     case core::ParamId::midiOut: return table(core::kMidiOutNames);
+    case core::ParamId::harmony: return table(core::kHarmonyNames);
+    case core::ParamId::harmonyRegister: return table(core::kRegisterNames);
     default: return {nullptr, 0};
     }
 }
@@ -58,7 +60,8 @@ protected:
     const char* getDescription() const override
     {
         return "Pitch quantiser: detects the pitch of a voice or instrument and shifts it to the "
-               "nearest note of a chosen scale, or to incoming MIDI notes. Three quality levels, "
+               "nearest note of a chosen scale, or to incoming MIDI notes. A held MIDI chord can be "
+               "sung in harmony with the same voice. Three quality levels, "
                "optional formant preservation and glide.";
     }
 
@@ -135,8 +138,14 @@ protected:
 
     float getParameterValue(const uint32_t index) const override
     {
-        if (index < core::kInputParameterCount)
+        if (index >= core::kParameterCount)
+            return 0.0f;
+        if (core::kParameterFields[index] != nullptr)
             return parameters_.*core::kParameterFields[index];
+
+        const auto firstVoice = static_cast<uint32_t>(core::ParamId::outHarmony1);
+        if (index >= firstVoice && index < firstVoice + core::kHarmonyVoices)
+            return outHarmony_[index - firstVoice];
 
         switch (static_cast<core::ParamId>(index))
         {
@@ -150,7 +159,7 @@ protected:
 
     void setParameterValue(const uint32_t index, const float value) override
     {
-        if (index >= core::kInputParameterCount)
+        if (index >= core::kParameterCount || core::kParameterFields[index] == nullptr)
             return;  // outputs are read-only
         parameters_.*core::kParameterFields[index] = value;
         parameters_ = core::clampParameters(parameters_);
@@ -198,6 +207,8 @@ protected:
         outPitch_ = core::detectedNote(engine_);
         outTarget_ = core::targetNote(engine_);
         outShift_ = core::shiftSemitones(engine_);
+        for (std::size_t v = 0; v < core::kHarmonyVoices; ++v)
+            outHarmony_[v] = core::harmonyNote(engine_, v);
         reportLatency();
     }
 
@@ -239,6 +250,7 @@ private:
     float outTarget_ = 0.0f;
     float outShift_ = 0.0f;
     float outLatency_ = 0.0f;
+    std::array<float, core::kHarmonyVoices> outHarmony_ {};
 
     DISTRHO_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(QunePlugin)
 };

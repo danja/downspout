@@ -156,7 +156,7 @@ prose and example chains see `docs/summary.md`; for scale tables see `docs/scale
 | pratt | pratt.vst3 | instrument + filter | 2/2 | yes/no | no |
 | primefold | primefold.vst3 | audio effect (pitch) | 2/2 | yes/no | no |
 | quefrency | quefrency.vst3 | audio effect (formant) | 2/2 | yes/no | no |
-| qune | qune.vst3 | audio effect (pitch quantiser) | 2/2 | yes/yes | no |
+| qune | qune.vst3 | audio effect (pitch quantiser, harmoniser) | 2/2 | yes/yes | no |
 | prism | prism.vst3 | audio effect (banded spectral delay, tempo sync, LFO) | 2/2 | no/no | no |
 | mouth | mouth.vst3 | audio effect (vowel / formant filter) | 2/2 | yes/no | no |
 | sieve | sieve.vst3 | audio effect (spectral sieve) | 2/2 | yes/no | no |
@@ -695,7 +695,11 @@ Lead/Voice/Bass at 48 kHz) or Best (phase vocoder, about 43 ms); Good and Best t
 Unvoiced input passes through. Latency is reported to the host (it changes with Quality and
 Range) and an output parameter shows it. MIDI in maps only notes, pitch bend, CC 64 (hold)
 and CC 120/123 (clear). MIDI out (**MIDI Out**, **Out Channel**, **Out Velocity**) sends the
-quantised target as legato note-on/note-off; everything else is a host parameter. No plugin state. Monophonic: one
+quantised target as legato note-on/note-off; everything else is a host parameter. **Harmony** (off by
+default) sings up to 8 held MIDI notes with the incoming voice: heard only while a pitch is sung, keys
+delayed by the latency, consonants left to the lead. **Harmony Level**, **Lead Level** (minimum = off),
+**Harmony Register** (As played / Near voice), **Formant**, **Vibrato**, **Fade** (1-1000 ms), **Spread**,
+**Humanise**, **Velocity**. Use Quality Good for it. No plugin state. Monophonic input: one
 pitch at a time.
 
 ### prism

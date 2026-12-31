@@ -75,6 +75,7 @@ Open work only. Completed builds are recorded in plugin docs; resolved lessons g
 - [ ] Prism: listen to the LFO/delay modulation (capture already accepted).
 - [ ] Mouth phase 2: tempo-synced vowel sequencer using Prism's tempo plumbing.
 - [ ] Harmonic-atlas: listen to Gravity and voice-leading; consider centre pull and a gravity bias for `cadence`.
+- [ ] Qune harmony: listen with a live singer and a held chord in REAPER (Quality Good); check chord changes on long notes, and Fade, Humanise and Formant defaults.
 - [ ] Generator follow-ups: audition Markov, Sprout, Conductor awareness and drumgen/xoxolo CA lanes; decide on undo/pass-through and a chord-graph walker.
 - [ ] Jig port of Sprout, Markov and Moka from Farelo (outside this repo; keep cores DPF-free).
 

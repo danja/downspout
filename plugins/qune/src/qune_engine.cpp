@@ -39,6 +39,15 @@ void removeNote(EngineState& s, const std::uint8_t note)
     }
 }
 
+// Releases a key for the targets and, if it was down, for the harmony.
+void releaseNote(EngineState& s, const std::uint8_t note)
+{
+    const std::size_t before = s.noteCount;
+    removeNote(s, note);
+    if (s.harmonyOn && s.noteCount != before)
+        s.harmony.noteOff(note, latencySamples(s));
+}
+
 [[nodiscard]] std::uint16_t heldPitchClasses(const EngineState& s) noexcept
 {
     std::uint16_t mask = 0;
@@ -52,6 +61,7 @@ void applyRange(EngineState& s, const int range)
     const PitchRange& r = kRanges[static_cast<std::size_t>(range)];
     s.tracker.setRange(r.minHz, r.maxHz);
     s.psola.setLowestPitch(r.minHz);
+    s.harmony.setLowestPitch(r.minHz);
     s.activeRange = range;
     s.lastHop = s.tracker.result().hop;
 }
@@ -109,6 +119,7 @@ void updateControl(EngineState& s, const Parameters& p)
     const PitchTracker::Result& result = s.tracker.result();
     const bool wasVoiced = s.voiced;
     s.voiced = result.voiced;
+    s.harmony.pushPitch(result.voiced, result.voiced ? hzToMidi(result.f0Hz) : 0.0f, result.periodSamples);
     if (!result.voiced)
     {
         s.hasTarget = false;
@@ -233,6 +244,7 @@ void activate(EngineState& s, const double sampleRate)
     s.fast.prepare(sampleRate);
     s.psola.prepare(sampleRate);
     s.spectral.prepare(sampleRate);
+    s.harmony.prepare(sampleRate);
 
     const double psolaWorst = 2.4 * sampleRate / static_cast<double>(kAbsoluteMinHz) + 256.0;
     const double spectralWorst = static_cast<double>(s.spectral.latencySamples()) + 256.0;
@@ -248,6 +260,9 @@ void reset(EngineState& s)
     s.history.clear();
     s.tracker.reset();
     resetShifters(s);
+    s.harmony.reset();
+    s.harmonyOn = false;
+    s.leadGain = -1.0f;
 
     s.noteCount = 0;
     s.pendingRelease.fill(false);
@@ -298,8 +313,13 @@ void midiEvent(EngineState& s, const Parameters& p, const std::uint8_t* data, co
             removeNote(s, note);
             s.pendingRelease[note] = false;
             if (s.noteCount == kMaxHeldNotes)
-                removeNote(s, s.noteStack[0]);
+                releaseNote(s, s.noteStack[0]);
+            if (s.noteCount >= kMaxHeldNotes)
+                break;  // cannot happen after the release above
             s.noteStack[s.noteCount++] = note;
+            s.velocity[note] = data[2] & 0x7F;
+            if (s.harmonyOn)
+                s.harmony.noteOn(note, s.velocity[note], latencySamples(s), s.activeQuality);
             break;
         }
         [[fallthrough]];
@@ -309,7 +329,7 @@ void midiEvent(EngineState& s, const Parameters& p, const std::uint8_t* data, co
         if (s.pedal)
             s.pendingRelease[note] = true;
         else
-            removeNote(s, note);
+            releaseNote(s, note);
         break;
     }
     case 0xB0:
@@ -324,7 +344,7 @@ void midiEvent(EngineState& s, const Parameters& p, const std::uint8_t* data, co
                 {
                     if (s.pendingRelease[n])
                     {
-                        removeNote(s, static_cast<std::uint8_t>(n));
+                        releaseNote(s, static_cast<std::uint8_t>(n));
                         s.pendingRelease[n] = false;
                     }
                 }
@@ -335,6 +355,8 @@ void midiEvent(EngineState& s, const Parameters& p, const std::uint8_t* data, co
         {
             s.noteCount = 0;
             s.pendingRelease.fill(false);
+            if (s.harmonyOn)
+                s.harmony.allNotesOff(latencySamples(s));
         }
         break;
     case 0xE0:
@@ -386,6 +408,20 @@ void processBlock(EngineState& s, const Parameters& rawParameters, const float* 
         s.activeQuality = wantedQuality;
     }
 
+    // Switching the harmony on picks up the keys already held; off lets it fade.
+    if (const bool wanted = clampInt(p.harmony, 0, 1) == 1; wanted != s.harmonyOn)
+    {
+        s.harmonyOn = wanted;
+        if (!wanted)
+            s.harmony.release();
+        else
+            for (std::size_t i = 0; i < s.noteCount; ++i)
+                s.harmony.noteOn(s.noteStack[i], s.velocity[s.noteStack[i]], 0, s.activeQuality);
+    }
+    const float leadWanted = p.leadLevel <= kLeadOffDb ? 0.0f : dbToGain(p.leadLevel);
+    if (s.leadGain < 0.0f)
+        s.leadGain = leadWanted;
+
     const float glideSeconds = p.glide * 0.001f;
     const float fadeStep = 1.0f / (0.005f * sr);
 
@@ -401,6 +437,7 @@ void processBlock(EngineState& s, const Parameters& rawParameters, const float* 
         s.history.push(left, right, n);
         for (int i = 0; i < n; ++i)
             s.mono[static_cast<std::size_t>(i)] = 0.5f * (left[i] + right[i]);
+        s.harmony.pushAudio(s.mono.data(), n);
         s.tracker.process(s.mono.data(), n);
         if (s.tracker.result().hop != s.lastHop)
         {
@@ -434,6 +471,7 @@ void processBlock(EngineState& s, const Parameters& rawParameters, const float* 
                     applyRange(s, wantedRange);
                 s.activeQuality = wantedQuality;
                 resetShifters(s);
+                s.harmony.restartShifters(s.activeQuality);
                 s.switching = false;
             }
         }
@@ -458,6 +496,14 @@ void processBlock(EngineState& s, const Parameters& rawParameters, const float* 
         }
 
         const int delay = latencySamples(s);
+        std::fill_n(s.chordLeft.begin(), n, 0.0f);
+        std::fill_n(s.chordRight.begin(), n, 0.0f);
+        s.harmony.process(p, s.bendSemitones, s.activeQuality, delay, s.chordLeft.data(), s.chordRight.data(), n);
+
+        const float leadStart = s.leadGain;
+        s.leadGain += (leadWanted - s.leadGain) * (1.0f - std::exp(-static_cast<float>(n) / (0.008f * sr)));
+        if (std::fabs(s.leadGain - leadWanted) < 1.0e-5f)
+            s.leadGain = leadWanted;
         const std::int64_t base = s.history.count() - n;
         for (int i = 0; i < n; ++i)
         {
@@ -469,10 +515,11 @@ void processBlock(EngineState& s, const Parameters& rawParameters, const float* 
             // A quality or range change alters the latency of both paths, so the
             // whole output ducks around it rather than just the wet signal.
             const float gain = outputGain * fade;
+            const float lead = leadStart + (s.leadGain - leadStart) * t;
             outLeft[offset + static_cast<std::uint32_t>(i)] =
-                gain * (dryLeft + p.mix * (s.wetLeft[k] - dryLeft));
+                gain * (lead * (dryLeft + p.mix * (s.wetLeft[k] - dryLeft)) + s.chordLeft[k]);
             outRight[offset + static_cast<std::uint32_t>(i)] =
-                gain * (dryRight + p.mix * (s.wetRight[k] - dryRight));
+                gain * (lead * (dryRight + p.mix * (s.wetRight[k] - dryRight)) + s.chordRight[k]);
         }
 
         offset += static_cast<std::uint32_t>(n);

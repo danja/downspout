@@ -156,6 +156,12 @@ inline constexpr std::array<const char*, 3> kSourceNames = {{"Scale", "MIDI chor
 
 inline constexpr std::array<const char*, 2> kMidiOutNames = {{"Off", "On"}};
 
+inline constexpr std::array<const char*, 2> kHarmonyNames = {{"Off", "On"}};
+
+// Which octave a harmony note is sung in.
+enum class Register : int { asPlayed = 0, nearVoice = 1 };
+inline constexpr std::array<const char*, 2> kRegisterNames = {{"As played", "Near voice"}};
+
 inline constexpr std::array<const char*, 2> kNoNotesNames = {{"Bypass", "Use scale"}};
 
 inline constexpr std::array<const char*, 12> kNoteNames = {{
@@ -201,10 +207,27 @@ enum class ParamId : std::uint32_t {
     outTarget,
     outShift,
     outLatency,
+    // Harmony. Appended after the outputs: hosts save parameters by index, so
+    // nothing above may move.
+    harmony,
+    harmonyLevel,
+    leadLevel,
+    harmonyRegister,
+    harmonyFormant,
+    harmonyVibrato,
+    harmonyFade,
+    harmonySpread,
+    harmonyHumanise,
+    harmonyVelocity,
+    // Read-only: the note each harmony voice is singing, 0 when it is free
+    outHarmony1,
+    outHarmony8 = outHarmony1 + 7,
 };
 
-inline constexpr std::size_t kParameterCount = 24;
-inline constexpr std::size_t kInputParameterCount = 20;
+inline constexpr std::size_t kHarmonyVoices = 8;
+inline constexpr std::size_t kParameterCount = 42;
+
+inline constexpr float kLeadOffDb = -60.0f;  // the bottom of the lead level mutes it
 
 struct ParamSpec {
     const char* symbol;
@@ -247,6 +270,26 @@ inline constexpr std::array<ParamSpec, kParameterCount> kParameterSpecs = {{
     {"out_target", "Target Note", "", 0.0f, 127.0f, 0.0f, false, true},
     {"out_shift", "Shift", "st", -48.0f, 48.0f, 0.0f, false, true},
     {"out_latency", "Latency", "ms", 0.0f, 200.0f, 0.0f, false, true},
+
+    {"harmony", "Harmony", "", 0.0f, 1.0f, 0.0f, true, false},
+    {"harmony_level", "Harmony Level", "dB", -36.0f, 6.0f, -6.0f, false, false},
+    {"lead_level", "Lead Level", "dB", kLeadOffDb, 6.0f, 0.0f, false, false},
+    {"harmony_register", "Harmony Register", "", 0.0f, 1.0f, 0.0f, true, false},
+    {"harmony_formant", "Harmony Formant", "", 0.0f, 1.0f, 0.2f, false, false},
+    {"harmony_vibrato", "Harmony Vibrato", "", 0.0f, 1.0f, 0.6f, false, false},
+    {"harmony_fade", "Harmony Fade", "ms", 1.0f, 1000.0f, 25.0f, false, false},
+    {"harmony_spread", "Harmony Spread", "", 0.0f, 1.0f, 0.5f, false, false},
+    {"harmony_humanise", "Harmony Humanise", "", 0.0f, 1.0f, 0.25f, false, false},
+    {"harmony_velocity", "Harmony Velocity", "", 0.0f, 1.0f, 0.5f, false, false},
+
+    {"out_harmony_1", "Harmony Note 1", "", 0.0f, 127.0f, 0.0f, false, true},
+    {"out_harmony_2", "Harmony Note 2", "", 0.0f, 127.0f, 0.0f, false, true},
+    {"out_harmony_3", "Harmony Note 3", "", 0.0f, 127.0f, 0.0f, false, true},
+    {"out_harmony_4", "Harmony Note 4", "", 0.0f, 127.0f, 0.0f, false, true},
+    {"out_harmony_5", "Harmony Note 5", "", 0.0f, 127.0f, 0.0f, false, true},
+    {"out_harmony_6", "Harmony Note 6", "", 0.0f, 127.0f, 0.0f, false, true},
+    {"out_harmony_7", "Harmony Note 7", "", 0.0f, 127.0f, 0.0f, false, true},
+    {"out_harmony_8", "Harmony Note 8", "", 0.0f, 127.0f, 0.0f, false, true},
 }};
 
 struct Parameters {
@@ -274,10 +317,21 @@ struct Parameters {
     float midiOut = 1.0f;
     float outChannel = 1.0f;
     float outVelocity = 100.0f;
+
+    float harmony = 0.0f;
+    float harmonyLevel = -6.0f;
+    float leadLevel = 0.0f;
+    float harmonyRegister = 0.0f;
+    float harmonyFormant = 0.2f;
+    float harmonyVibrato = 0.6f;
+    float harmonyFade = 25.0f;
+    float harmonySpread = 0.5f;
+    float harmonyHumanise = 0.25f;
+    float harmonyVelocity = 0.5f;
 };
 
-// Address of each host-writable field, in ParamId order.
-inline constexpr std::array<float Parameters::*, kInputParameterCount> kParameterFields = {{
+// Address of each host-writable field, in ParamId order; null for the read-only outputs.
+inline constexpr std::array<float Parameters::*, kParameterCount> kParameterFields = {{
     &Parameters::root,
     &Parameters::scale,
     &Parameters::source,
@@ -298,6 +352,18 @@ inline constexpr std::array<float Parameters::*, kInputParameterCount> kParamete
     &Parameters::midiOut,
     &Parameters::outChannel,
     &Parameters::outVelocity,
+    nullptr, nullptr, nullptr, nullptr,
+    &Parameters::harmony,
+    &Parameters::harmonyLevel,
+    &Parameters::leadLevel,
+    &Parameters::harmonyRegister,
+    &Parameters::harmonyFormant,
+    &Parameters::harmonyVibrato,
+    &Parameters::harmonyFade,
+    &Parameters::harmonySpread,
+    &Parameters::harmonyHumanise,
+    &Parameters::harmonyVelocity,
+    nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr,
 }};
 
 // ── Helpers ────────────────────────────────────────────────────────────────
@@ -319,34 +385,18 @@ inline constexpr std::array<float Parameters::*, kInputParameterCount> kParamete
 
 [[nodiscard]] inline Parameters clampParameters(Parameters p) noexcept
 {
-    const auto clampField = [](float& field, const ParamId id) {
-        const ParamSpec& spec = kParameterSpecs[static_cast<std::size_t>(id)];
+    for (std::size_t i = 0; i < kParameterCount; ++i)
+    {
+        if (kParameterFields[i] == nullptr)
+            continue;  // read-only status
+        const ParamSpec& spec = kParameterSpecs[i];
+        float& field = p.*kParameterFields[i];
         if (!std::isfinite(field))
             field = spec.defaultValue;
         field = std::clamp(field, spec.minimum, spec.maximum);
         if (spec.integer)
             field = std::round(field);
-    };
-    clampField(p.root, ParamId::root);
-    clampField(p.scale, ParamId::scale);
-    clampField(p.source, ParamId::source);
-    clampField(p.noNotes, ParamId::noNotes);
-    clampField(p.midiCh, ParamId::midiCh);
-    clampField(p.bendRange, ParamId::bendRange);
-    clampField(p.amount, ParamId::amount);
-    clampField(p.glide, ParamId::glide);
-    clampField(p.stickiness, ParamId::stickiness);
-    clampField(p.transpose, ParamId::transpose);
-    clampField(p.quality, ParamId::quality);
-    clampField(p.range, ParamId::range);
-    clampField(p.voicing, ParamId::voicing);
-    clampField(p.formantMode, ParamId::formantMode);
-    clampField(p.formantShift, ParamId::formantShift);
-    clampField(p.mix, ParamId::mix);
-    clampField(p.level, ParamId::level);
-    clampField(p.midiOut, ParamId::midiOut);
-    clampField(p.outChannel, ParamId::outChannel);
-    clampField(p.outVelocity, ParamId::outVelocity);
+    }
     return p;
 }
 

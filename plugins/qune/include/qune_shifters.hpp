@@ -11,6 +11,10 @@ namespace downspout::qune {
 // All three shifters take the input history after the current sub-block has been
 // pushed, and write `frames` samples of wet output at their own fixed (or, for
 // Fast, nominal) latency.
+//
+// setHarmonyVoice(true) turns a shifter into one harmony voice: it reads only the
+// left channel (the caller supplies a mono history), writes only outLeft, and
+// PSOLA stays silent rather than passing the dry signal when nothing is voiced.
 
 // ── Fast ───────────────────────────────────────────────────────────────────
 //
@@ -24,6 +28,7 @@ class FastShifter {
 public:
     void prepare(double sampleRate);
     void reset();
+    void setHarmonyVoice(const bool on) noexcept { harmonyVoice_ = on; }
     [[nodiscard]] int latencySamples() const noexcept { return nominalDelay_; }
     void process(const History& history, const ShiftControl& control, float* outLeft, float* outRight,
                  int frames);
@@ -33,6 +38,7 @@ private:
                    bool voiced);
 
     double sampleRate_ = 48000.0;
+    bool harmonyVoice_ = false;
     int nominalDelay_ = 192;
     float minimumSpan_ = 144.0f;
     float lastPeriod_ = 240.0f;
@@ -55,6 +61,7 @@ public:
     void prepare(double sampleRate);
     void setLowestPitch(float minHz);
     void reset();
+    void setHarmonyVoice(const bool on) noexcept { harmonyVoice_ = on; }
     [[nodiscard]] int latencySamples() const noexcept { return latency_; }
     void process(const History& history, const ShiftControl& control, float* outLeft, float* outRight,
                  int frames);
@@ -65,6 +72,7 @@ private:
     [[nodiscard]] double snapToPeak(const History& history, double ideal, double period, double limit) const;
 
     double sampleRate_ = 48000.0;
+    bool harmonyVoice_ = false;
     int latency_ = 1024;
     int maxGrain_ = 8192;
 
@@ -91,6 +99,12 @@ class SpectralShifter {
 public:
     void prepare(double sampleRate);
     void reset();
+    // Starts with frames that reach back into the history, so the output is
+    // complete after one latency instead of fading in over a window. `phase`
+    // (0..1) offsets the frame grid, so several voices do not all do their
+    // transforms in the same sub-block.
+    void prime(const History& history, float phase);
+    void setHarmonyVoice(const bool on) noexcept { harmonyVoice_ = on; }
     [[nodiscard]] int latencySamples() const noexcept { return size_; }
     void process(const History& history, const ShiftControl& control, float* outLeft, float* outRight,
                  int frames);
@@ -101,11 +115,13 @@ private:
     };
 
     void processFrame(const History& history, std::int64_t start, const ShiftControl& control);
+    [[nodiscard]] int channelCount() const noexcept { return harmonyVoice_ ? 1 : 2; }
     void computeEnvelopes(float period);
     void shiftChannel(Channel& channel, float ratio, float formantRatio, bool correctFormants);
     [[nodiscard]] static float envelopeAt(const Channel& channel, float bin, int bins);
 
     double sampleRate_ = 48000.0;
+    bool harmonyVoice_ = false;
     int size_ = 2048;
     int hop_ = 512;
     int bins_ = 1025;

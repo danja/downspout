@@ -78,6 +78,13 @@ void SpectralShifter::reset()
     initialised_ = false;
 }
 
+void SpectralShifter::prime(const History& history, const float phase)
+{
+    reset();
+    initialised_ = true;
+    nextFrame_ = history.count() - 3 * hop_ + static_cast<std::int64_t>(phase * static_cast<float>(hop_));
+}
+
 void SpectralShifter::process(const History& history, const ShiftControl& control, float* outLeft,
                               float* outRight, const int frames)
 {
@@ -100,8 +107,10 @@ void SpectralShifter::process(const History& history, const ShiftControl& contro
         const std::int64_t index = start + i - size_;
         const std::size_t slot = static_cast<std::size_t>(static_cast<std::uint64_t>(index) & outputMask_);
         outLeft[i] = output_[0][slot];
-        outRight[i] = output_[1][slot];
         output_[0][slot] = 0.0f;
+        if (harmonyVoice_)
+            continue;
+        outRight[i] = output_[1][slot];
         output_[1][slot] = 0.0f;
     }
 }
@@ -118,7 +127,7 @@ void SpectralShifter::processFrame(const History& history, const std::int64_t st
     {
         const float w = window_[static_cast<std::size_t>(j)];
         work_[static_cast<std::size_t>(2 * j)] = w * history.sample(0, start + j);
-        work_[static_cast<std::size_t>(2 * j + 1)] = w * history.sample(1, start + j);
+        work_[static_cast<std::size_t>(2 * j + 1)] = harmonyVoice_ ? 0.0f : w * history.sample(1, start + j);
     }
     fft_.forward(work_.data());
 
@@ -142,8 +151,10 @@ void SpectralShifter::processFrame(const History& history, const std::int64_t st
         right.im[s] = -0.5f * (a - c);
     }
 
-    for (Channel& c : channels_)
+    const int channelsUsed = channelCount();
+    for (int ch = 0; ch < channelsUsed; ++ch)
     {
+        Channel& c = channels_[ch];
         for (int k = 0; k < bins_; ++k)
         {
             const auto s = static_cast<std::size_t>(k);
@@ -158,8 +169,9 @@ void SpectralShifter::processFrame(const History& history, const std::int64_t st
 
     if (identity)
     {
-        for (Channel& c : channels_)
+        for (int ch = 0; ch < channelsUsed; ++ch)
         {
+            Channel& c = channels_[ch];
             c.outRe = c.re;
             c.outIm = c.im;
             c.psi = c.phase;
@@ -171,8 +183,8 @@ void SpectralShifter::processFrame(const History& history, const std::int64_t st
         const bool correct = std::fabs(std::log(formant / ratio)) > 1.0e-3f;
         if (correct)
             computeEnvelopes(control.period);
-        for (Channel& c : channels_)
-            shiftChannel(c, ratio, formant, correct);
+        for (int ch = 0; ch < channelsUsed; ++ch)
+            shiftChannel(channels_[ch], ratio, formant, correct);
     }
 
     // Recombine the two channels into one complex spectrum.
@@ -195,7 +207,8 @@ void SpectralShifter::processFrame(const History& history, const std::int64_t st
         const float w = olaScale_ * window_[static_cast<std::size_t>(j)];
         const std::size_t slot = static_cast<std::size_t>(static_cast<std::uint64_t>(start + j) & outputMask_);
         output_[0][slot] += w * work_[static_cast<std::size_t>(2 * j)];
-        output_[1][slot] += w * work_[static_cast<std::size_t>(2 * j + 1)];
+        if (!harmonyVoice_)
+            output_[1][slot] += w * work_[static_cast<std::size_t>(2 * j + 1)];
     }
 }
 
@@ -213,7 +226,7 @@ void SpectralShifter::computeEnvelopes(const float period)
     {
         const auto s = static_cast<std::size_t>(k);
         const float l = std::log(left.mag[s] + kLogFloor);
-        const float r = std::log(right.mag[s] + kLogFloor);
+        const float r = harmonyVoice_ ? 0.0f : std::log(right.mag[s] + kLogFloor);
         work_[static_cast<std::size_t>(2 * k)] = l;
         work_[static_cast<std::size_t>(2 * k + 1)] = r;
         if (k > 0 && k < half)

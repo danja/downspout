@@ -3,7 +3,8 @@
 Stereo pitch quantiser. It tracks the pitch of a voice or a single-note instrument and
 moves it to the nearest note of a chosen scale, or to the MIDI notes you hold. Three
 quality tiers trade latency against smoothness, formants can be kept or moved, and a glide
-control chooses between hard-tuned steps and a slide.
+control chooses between hard-tuned steps and a slide. Hold a MIDI chord with **Harmony** on
+and the same voice sings those notes as well.
 
 Magneto look: header, accent-banded panels, sliders and steppers, a dropdown for the scale
 list, and a scrolling pitch trace showing what was heard and where it was sent.
@@ -12,7 +13,9 @@ list, and a scrolling pitch trace showing what was heard and where it was sent.
 
 ```
 in L/R ─┬─ mono sum ─ pitch tracker ─ target note ─ glide ─ shift ─┐
-        └────────── shifter (Fast / Good / Best) ◄───────────────┘ ─ mix ─ level ─ out L/R
+        └────────── shifter (Fast / Good / Best) ◄───────────────┘ ─ mix ─ lead level ─┐
+                                                                                       + ─ level ─ out L/R
+MIDI chord ─ up to 8 voices, each a shifter from the sung pitch to its key ─ harmony ──┘
 ```
 
 One pitch is tracked from the sum of the two channels and applied identically to both, so
@@ -41,6 +44,42 @@ pitch.
 | Formant shift | Moves the envelope by up to +-24 semitones (chipmunk to monster) on top of the mode. Good and Best only |
 | Mix, Level | Dry/corrected balance (dry is delayed to match) and output gain |
 
+## Harmony
+
+Switch **Harmony** on, hold a chord on the MIDI input and sing. Each key gets its own voice,
+made by shifting the incoming voice to that key.
+
+Nothing is generated, so timing comes from the performance:
+
+- **Chord held first:** nothing sounds until you sing. The harmony then starts, swells and
+  stops with each sung note.
+- **Chord played or changed during a held note:** the voices fade in, or cross over, at that
+  moment, over the **Fade** time. Keys are delayed by the plugin's latency, so a chord lands on
+  the syllable it was played with, live or from a recorded MIDI track.
+- **You change note while the chord stays:** the harmony holds the chord.
+- **Breath and consonants** stay with the lead, so they do not pile up.
+
+| Control | Meaning |
+|---|---|
+| Harmony | Off (default) or on. Keys already held are picked up |
+| Octave | **As played**: the notes you hold, moved by octaves only when more than 24 semitones from the voice. **Near voice**: each note in the octave closest to the singer |
+| Harmony, Lead voice | Levels. Lead voice at the bottom is off, leaving the harmony alone |
+| Fade | Fade-in and fade-out of a key, 1 to 1000 ms |
+| Spread | Stereo width. Voices are made from the mono sum and panned |
+| Vibrato | How much of the singer's vibrato and small slides the harmony copies |
+| Humanise | Small tuning offsets, slow drift and up to 25 ms of lateness, different for each voice. The lateness is set when a voice starts |
+| Formant | 0 keeps the singer's own formants on every note; 100 % lets them follow the pitch (small voices high, large voices low). Good and Best only |
+| Velocity | How much key velocity sets each voice's level |
+
+**Good is the tier to use for harmony.** It holds the chord through the singer's note changes;
+Best smears fast singing, and Fast has no look-ahead, so its harmony slips for about 20 to 35 ms
+at each change and starts slightly late.
+
+The lead is still whatever **Take notes from** says. The usual setting is **Scale**, or Amount 0
+for an untouched lead. With MIDI chord or MIDI note the lead lands on a key that a harmony voice
+is singing too, which doubles it. Amount, Glide, Transpose, Formant shift and Mix act on the lead
+only; pitch bend moves the harmony as well.
+
 ## Quality tiers
 
 | Tier | Algorithm | Latency | Formants | Notes |
@@ -55,7 +94,7 @@ change, because it changes the latency of both paths.
 
 ## MIDI
 
-Notes in: a note is a target, never a voice, so nothing is generated. Pitch bend moves MIDI
+Notes in: a note is a target for the lead, for the harmony, or both; nothing is synthesised. Pitch bend moves MIDI
 targets. CC 64 (sustain) holds released notes. CC 120 and 123 clear held notes. There are
 no other CC mappings; every control is a host parameter, so automate those.
 
@@ -72,11 +111,15 @@ timed at detection, so it leads the delayed audio by the reported latency.
 - **Transport.** Not used. The effect has no tempo behaviour.
 - **MIDI.** One MIDI input. Held notes are runtime state, not saved. MIDI events are applied
   at their sample position by splitting the host block.
-- **UI.** The panel shows live pitch, target, shift and latency through four output
-  parameters, because DPF has no DSP-to-panel path for incoming MIDI. The trace samples
+- **UI.** The panel shows live pitch, target, shift, latency and the eight harmony notes
+  through output parameters, because DPF has no DSP-to-panel path for incoming MIDI. The trace samples
   those at about 33 Hz.
 - **Block size.** Control updates run on a 32-sample grid that restarts at each host block
   edge, so output differs by rounding-scale amounts between host block sizes.
+
+- **Parameter order.** The harmony parameters come after the original status outputs, so
+  projects and automation saved with earlier versions keep their meaning. With Harmony off the
+  output is the same as before, except that Fast is now in tune on large downward shifts.
 
 ## Known limits
 

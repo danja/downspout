@@ -1,5 +1,10 @@
 # Mistakes log
 
+## qune: Fast went flat on big downward shifts (2026-12-31)
+- **What happened:** the Fast tier was up to 53 cents flat two octaves down. It had shipped with a passing accuracy test.
+- **Root cause:** that test covered -1 to +7 semitones only, while Transpose reaches -24. The splice landed too close to the newest sample to slide earlier, and its position was rounded to whole samples.
+- **Prevention:** `testFastTierIsInTuneOverTheWholeRange` covers -24 to +19. Test pitch accuracy over the parameter's whole range, both directions.
+
 ## sam: the Gecko voice clipped when sung above about C4 (2026-12-25)
 - **What happened:** at the default Level and full velocity, sung Gecko words reached full scale from about C4 up (true peaks up to 3.7), and speech with a low Pitch value ran about 6 dB hot. The port had been reported as finished.
 - **Root cause:** loudness was only tested for the default spoken voice. The tube gets about 6 dB louder with each octave of pitch, and nothing took that out.

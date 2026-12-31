@@ -12,6 +12,7 @@ repository.
 | `include/qune_pitch.hpp`, `src/qune_pitch.cpp` | Pitch tracker |
 | `include/qune_history.hpp` | Stereo input ring by absolute index, cubic reads, `ShiftControl` |
 | `include/qune_shifters.hpp`, `src/qune_fast.cpp`, `src/qune_psola.cpp`, `src/qune_spectral.cpp` | The three shifters |
+| `include/qune_harmony.hpp`, `src/qune_harmony.cpp` | The held chord: voices, key timing, pitch history |
 | `include/qune_fft.hpp` | Radix-2 FFT, used by the spectral shifter |
 | `include/qune_engine.hpp`, `src/qune_engine.cpp` | Target selection, MIDI, glide, tier switching, mixing |
 | `src/dpf/` | Thin DPF wrapper and NanoVG panel |
@@ -91,6 +92,10 @@ sliding the landing point (+-T0/8) to maximise correlation with the waveform jus
 Pitching up leaves room before the newest sample for the outgoing head, which keeps moving
 during the crossfade; without that margin the outgoing head reads the future.
 
+Two details keep big downward shifts in tune. A jump lands with room for the slide on both
+sides, and the head moves by the distance the correlation measured, to a fraction of a sample.
+Without them each splice came up short: 53 cents flat at two octaves down (now 0.0).
+
 At ratio 1 the head stands still and the signal is a plain delay: no comb filter, no
 modulation. Latency is the head's position (4 ms nominal at 48 kHz).
 
@@ -135,6 +140,48 @@ through untouched, which is an exact reconstruction.
 
 Latency is N: an output sample needs every frame that covers it.
 
+## Harmony
+
+Each held key is one voice: a shifter of the active tier, fed with the mono sum, whose shift is
+`key - sung pitch`. A shifter in harmony mode does one channel only, and PSOLA goes silent
+rather than passing the dry signal when nothing is voiced.
+
+**Onset.** The voice is the exciter. There is no envelope started by a key; a key opens a gate,
+and what comes through is the singer. Three consequences:
+
+- *Keys are delayed by the latency.* The audio leaves one latency late, so an immediate key would
+  change the chord under the previous syllable. The voice's shifter starts when the key arrives
+  and stays silent until it is due, so Best is not fading in its first window.
+- *The shift uses the pitch of the audio being shifted.* The tracker is ahead of the output in
+  Good and Best. The lead can afford to ignore that, because its shift is small; a harmony a
+  fifth away would lurch by the size of the sung interval. A 64-hop history of pitch is read at
+  the emitted time plus 1.5 periods (Good) or 0.35 of a frame behind the input (Best). A leap is
+  written back over the hop before it, since the tracker waits one hop to believe a leap. Those
+  constants minimise the time spent off the key across six sung intervals.
+- *One gate for all voices follows the voiced decision*, 4 ms, so noise is never multiplied.
+
+**Expression.** `key + vibrato * f(sung - slow average)`. `f` passes deviations of a few tenths
+of a semitone and returns to zero for large ones, so vibrato carries over and leaps do not.
+
+**Voices.** Eight. A ninth key takes the quietest releasing voice, else the oldest, over a 5 ms
+fade. The key queue acts early on its oldest entry when full, so a release is never lost. In Best
+the voices' frames are staggered over one hop, so eight transforms never share a sub-block.
+
+Eight voices at 48 kHz, Voice range, everything included: Fast 1.8 %, Good 2.9 %, Best 6.3 % of
+one core (Core Ultra 7 265K). At 96 kHz in the Wide range: 7 %, 7 %, 14 %.
+
+**On real singing** (three CC0 Freesound recordings, 442571, 478626 and 464239; measured, not
+shipped): share of clearly pitched time within 35 cents of the key, for keys 7 below to 7 above.
+
+| | Sung scale | Chopped phrases | Fast scat |
+|---|---|---|---|
+| Fast | 98-99 % | 97 % | 87-90 % |
+| Good | 91-100 % | 99 % | 97-98 % |
+| Best | 94-98 % | 90-94 % | 64-86 % |
+
+The tracker sometimes reports a wrong octave as a sung note dies away; the harmony jumps with it
+for that moment.
+
 ## Engine
 
 - Sub-blocks lie on an absolute 32-sample grid, split at host block edges and at MIDI event
@@ -171,12 +218,11 @@ where it says.
 
 ## Not tested, not done
 
-- **Listening.** Everything above is numerical. No vocal or instrument recording has been
-  through it. Artefacts the numbers do not show (smearing, a "tube" sound in Best, the
+- **Listening.** Everything above is numerical. Recorded singing has been measured through the
+  harmony, but nobody has judged it by ear. Artefacts the numbers do not show (smearing, a "tube" sound in Best, the
   character of Fast's splices on real voice) are unjudged.
-- **A real host.** Latency reporting, quality switching under automation, MIDI input and
-  parameter persistence are unexercised in REAPER or any other host. The core tests never
-  touch the wrapper.
+- **REAPER.** Carla has loaded the VST3 with a voice playing: notes, panel controls, latency
+  reporting and save/reopen work there. REAPER and automation of Quality are unexercised.
 - **Tracker robustness on real voice.** Tests use clean synthetic vowels, noise, silence and a
   short glitch. Breathy, creaky or strongly vibrato'd singing, and noisy rooms, are the next
   thing to try; Voicing and Stickiness exist to tune for them.

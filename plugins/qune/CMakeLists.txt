@@ -3,6 +3,7 @@ add_library(downspout_qune_core STATIC
     src/qune_fast.cpp
     src/qune_psola.cpp
     src/qune_spectral.cpp
+    src/qune_harmony.cpp
     src/qune_engine.cpp
 )
 target_link_libraries(downspout_qune_core PUBLIC downspout-project-options)

@@ -346,8 +346,13 @@ void testParameterTable()
 {
     std::printf("parameter table\n");
     check(kParameterSpecs.size() == kParameterCount, "spec count");
-    check(static_cast<std::size_t>(ParamId::outPitch) == kInputParameterCount, "outputs follow inputs");
-    check(kParameterFields.size() == kInputParameterCount, "field table covers every input");
+    // Hosts save parameters by position: these are fixed for good.
+    check(static_cast<int>(ParamId::outVelocity) == 19 && static_cast<int>(ParamId::outPitch) == 20
+              && static_cast<int>(ParamId::outLatency) == 23 && static_cast<int>(ParamId::harmony) == 24
+              && static_cast<int>(ParamId::harmonyVelocity) == 33 && static_cast<int>(ParamId::outHarmony8) == 41,
+          "parameter positions are stable");
+    check(std::string(kParameterSpecs[24].symbol) == "harmony" && std::string(kParameterSpecs[41].symbol) == "out_harmony_8",
+          "spec order matches the ids");
 
     const Parameters defaults;
     for (std::size_t i = 0; i < kParameterCount; ++i)
@@ -355,10 +360,10 @@ void testParameterTable()
         const ParamSpec& spec = kParameterSpecs[i];
         check(spec.minimum <= spec.defaultValue && spec.defaultValue <= spec.maximum,
               std::string("default in range: ") + spec.symbol);
-        check(spec.output == (i >= kInputParameterCount), std::string("output flag: ") + spec.symbol);
+        check(spec.output == (kParameterFields[i] == nullptr), std::string("output flag: ") + spec.symbol);
         for (std::size_t j = i + 1; j < kParameterCount; ++j)
             check(std::string(spec.symbol) != kParameterSpecs[j].symbol, std::string("unique symbol: ") + spec.symbol);
-        if (i < kInputParameterCount)
+        if (!spec.output)
             check(defaults.*kParameterFields[i] == spec.defaultValue,
                   std::string("Parameters default matches spec: ") + spec.symbol);
     }
@@ -1616,7 +1621,7 @@ void testEveryControlHasAnEffect()
     // Voicing and Stickiness only show on marginal material, so
     // testVoicingControlsSensitivity and testStickinessHoldsTheNote prove them.
     // Every input parameter has to be accounted for in one place or the other.
-    std::array<bool, kInputParameterCount> covered {};
+    std::array<bool, kParameterCount> covered {};
     for (const Probe& probe : probes)
         covered[static_cast<std::size_t>(probe.id)] = true;
     covered[static_cast<std::size_t>(ParamId::voicing)] = true;
@@ -1625,8 +1630,11 @@ void testEveryControlHasAnEffect()
     covered[static_cast<std::size_t>(ParamId::midiOut)] = true;
     covered[static_cast<std::size_t>(ParamId::outChannel)] = true;
     covered[static_cast<std::size_t>(ParamId::outVelocity)] = true;
-    for (std::size_t i = 0; i < kInputParameterCount; ++i)
-        check(covered[i], std::string("effect test exists for '") + kParameterSpecs[i].name + "'");
+    // testHarmonyControlsHaveAnEffect covers these.
+    for (auto id = static_cast<std::size_t>(ParamId::harmony); id <= static_cast<std::size_t>(ParamId::harmonyVelocity); ++id)
+        covered[id] = true;
+    for (std::size_t i = 0; i < kParameterCount; ++i)
+        check(covered[i] || kParameterSpecs[i].output, std::string("effect test exists for '") + kParameterSpecs[i].name + "'");
 }
 
 // Note messages the host would receive: the quantised notes, one at a time.
@@ -1719,6 +1727,571 @@ void testMidiOutFollowsTheTargetNotes()
     check(balanced(rig), "notes are balanced");
 }
 
+// ── Harmony ────────────────────────────────────────────────────────────────
+
+// A rig that outputs the harmony alone, with nothing humanised or panned.
+Rig harmonyRig(const int quality, const double sr = 48000.0)
+{
+    Rig rig(sr);
+    rig.p.quality = static_cast<float>(quality);
+    rig.p.harmony = 1.0f;
+    rig.p.leadLevel = kLeadOffDb;
+    rig.p.harmonyLevel = 0.0f;
+    rig.p.harmonyHumanise = 0.0f;
+    rig.p.harmonySpread = 0.0f;
+    rig.p.harmonyVelocity = 0.0f;
+    return rig;
+}
+
+double levelDb(const std::vector<float>& x, const double from, const double to, const double sr = 48000.0)
+{
+    const auto a = static_cast<std::size_t>(from * sr);
+    return 20.0 * std::log10(rms(&x[a], static_cast<int>((to - from) * sr)) + 1.0e-9);
+}
+
+void testHarmonySingsTheHeldChord()
+{
+    std::printf("harmony: the held chord\n");
+    for (int quality = 0; quality < 3; ++quality)
+    {
+        const std::string tier = std::string(" [") + kQualityLabel[quality] + "]";
+        for (const double sr : {44100.0, 48000.0, 96000.0})
+        {
+            // One key at a time: pitch, from an octave and a half below the voice to as far above.
+            for (const double sung : {147.0, 220.0, 330.0})
+            {
+                for (const int offset : {-19, -12, -5, -1, 3, 7, 12, 19})
+                {
+                    const int key = static_cast<int>(std::lround(hzToMidi(static_cast<float>(sung)))) + offset;
+                    Rig rig = harmonyRig(quality, sr);
+                    rig.note(key);
+                    const auto out = rig.run(vowel(sung, sr, static_cast<int>(sr)));
+                    int n = 0;
+                    const float* t = tail(out, sr, 0.5, n);
+                    const double want = midiToHz(static_cast<float>(key));
+                    checkNear(cents(measureHz(t, n, sr, want * 0.8, want * 1.25), want), 0.0, 2.0,
+                              "key " + std::to_string(key) + " over " + std::to_string(sung) + tier);
+                }
+            }
+        }
+
+        // Three keys at once: energy at each note's fundamental, none at the notes between.
+        Rig rig = harmonyRig(quality);
+        for (const int key : {60, 64, 67})
+            rig.note(key);
+        const auto out = rig.run(vowel(220.0, 48000.0, 72000));
+        int n = 0;
+        const float* t = tail(out, 48000.0, 1.0, n);
+        const auto at = [&](const int key) { return goertzel(t, n, midiToHz(static_cast<float>(key)), 48000.0); };
+        const double weakest = std::min({at(60), at(64), at(67)});
+        for (const int absent : {57, 58, 62, 66, 69})
+            check(at(absent) < 0.05 * weakest, "no stray note " + std::to_string(absent) + tier);
+
+        // The panel is told what is sung.
+        check(harmonyNote(rig.state, 0) == 60.0f && harmonyNote(rig.state, 1) == 64.0f
+                  && harmonyNote(rig.state, 2) == 67.0f && harmonyNote(rig.state, 3) == 0.0f,
+              "status reports the voices" + tier);
+    }
+}
+
+void testHarmonyIsOffByDefault()
+{
+    std::printf("harmony: off changes nothing\n");
+    for (int quality = 0; quality < 3; ++quality)
+    {
+        Rig plain, keyed;
+        plain.p.quality = keyed.p.quality = static_cast<float>(quality);
+        keyed.note(60);
+        keyed.note(64);
+        const auto x = vowel(205.0, 48000.0, 24000);
+        check(plain.run(x) == keyed.run(x), std::string("held keys are inert in Scale mode [") + kQualityLabel[quality] + "]");
+    }
+}
+
+// The voice decides when the harmony is heard; the keys decide what it sings.
+void testHarmonyFollowsTheVoice()
+{
+    std::printf("harmony: timing\n");
+    for (int quality = 0; quality < 3; ++quality)
+    {
+        const std::string tier = std::string(" [") + kQualityLabel[quality] + "]";
+        const double sr = 48000.0;
+
+        // Chord first, voice later: silence, then the harmony arrives with the voice.
+        std::vector<float> x(24000, 0.0f);
+        const auto sung = vowel(220.0, sr, 24000);
+        x.insert(x.end(), sung.begin(), sung.end());
+        x.resize(x.size() + 24000, 0.0f);
+        Rig first = harmonyRig(quality);
+        first.note(64);
+        auto out = first.run(x);
+        const double latency = latencySamples(first.state) / sr;
+        check(levelDb(out, 0.0, 0.5 + latency - 0.001) < -100.0, "silent until the voice starts" + tier);
+        // Fast has no look-ahead, so it waits for the tracker; the others do not.
+        const double ready = quality == 0 ? 0.05 : 0.03;
+        const double full = levelDb(out, 0.8, 0.95);
+        check(levelDb(out, 0.5 + latency + ready, 0.5 + latency + ready + 0.02) > full - 3.0, "arrives with the voice" + tier);
+        check(levelDb(out, 1.0 + latency + 0.06, 1.45) < -100.0, "stops with the voice" + tier);
+
+        // Voice first, chord in the middle of the note: it joins one latency after the key.
+        const auto held = vowel(220.0, sr, 96000);
+        const std::vector<float> a(held.begin(), held.begin() + 38400), b(held.begin() + 38400, held.begin() + 67200),
+            c(held.begin() + 67200, held.end());
+        Rig joins = harmonyRig(quality);
+        const auto before = joins.run(a);
+        check(rms(before.data(), static_cast<int>(before.size())) == 0.0, "no keys, no harmony" + tier);
+        joins.note(64);
+        const auto during = joins.run(b);
+        const double steady = levelDb(during, 0.3, 0.55);
+        check(levelDb(during, 0.0, latency) < -100.0, "waits for the audio it was played with" + tier);
+        check(levelDb(during, latency + 0.03, latency + 0.05) > steady - 3.0, "joins mid-note" + tier);
+        joins.noteOff(64);
+        const auto after = joins.run(c);
+        check(levelDb(after, 0.0, latency * 0.9 + 0.001) > steady - 2.0, "release waits the same" + tier);
+        check(levelDb(after, latency + 0.03, 0.5) < -100.0, "then lets go" + tier);
+        check(harmonyNote(joins.state, 0) == 0.0f, "voice is free again" + tier);
+    }
+}
+
+void testHarmonyLeavesConsonantsToTheLead()
+{
+    std::printf("harmony: consonants\n");
+    for (int quality = 0; quality < 3; ++quality)
+    {
+        Rig rig = harmonyRig(quality);
+        for (const int key : {55, 60, 64, 67})
+            rig.note(key);
+        const auto out = rig.run(noise(48000, 0.3f));
+        // -14 dB input; anything heard would be the tracker mistaking noise for a note.
+        check(levelDb(out, 0.1, 1.0) < -50.0, std::string("noise is not harmonised [") + kQualityLabel[quality] + "]");
+    }
+}
+
+// Largest pitch error of `out` against `hz`, in cents, over 20 ms windows; and
+// how many milliseconds were more than half a semitone off.
+double millisecondsAstray(const std::vector<float>& out, const double hz, const double from, const double to)
+{
+    const double sr = 48000.0;
+    double astray = 0.0;
+    const int window = 960;
+    for (double t = from; t < to; t += 0.002)
+    {
+        const float* x = &out[static_cast<std::size_t>(t * sr)];
+        double best = -1.0;
+        int bestLag = 1;
+        for (int lag = static_cast<int>(sr / (hz * 1.6)); lag <= static_cast<int>(sr / (hz * 0.62)); ++lag)
+        {
+            double corr = 0.0, e1 = 1.0e-12, e2 = 1.0e-12;
+            for (int i = 0; i < window; ++i)
+            {
+                corr += x[i] * x[i + lag];
+                e1 += x[i] * x[i];
+                e2 += x[i + lag] * x[i + lag];
+            }
+            const double score = corr / std::sqrt(e1 * e2);
+            if (score > best)
+            {
+                best = score;
+                bestLag = lag;
+            }
+        }
+        if (std::fabs(cents(sr / bestLag, hz)) > 50.0)
+            astray += 2.0;
+    }
+    return astray;
+}
+
+void testHarmonyHoldsWhileTheSingerMoves()
+{
+    std::printf("harmony: steady under a moving voice\n");
+    const double limits[3] = {80.0, 10.0, 30.0};
+    for (int quality = 0; quality < 3; ++quality)
+    {
+        double worst = 0.0;
+        for (const auto& [from, to] : {std::pair {200.0, 267.0}, {300.0, 200.0}, {220.0, 247.0}, {150.0, 300.0}})
+        {
+            Rig rig = harmonyRig(quality);
+            rig.note(60);
+            const auto out = rig.run(sequence({{from, 0.6}, {to, 0.6}}, 48000.0));
+            worst = std::max(worst, millisecondsAstray(out, midiToHz(60.0f), 0.3, 1.1));
+        }
+        std::printf("  %s: at most %.0f ms off the key when the singer changes note\n", kQualityLabel[quality], worst);
+        check(worst <= limits[quality], std::string("the key is held through note changes [") + kQualityLabel[quality] + "]");
+    }
+}
+
+void testHarmonyVibrato()
+{
+    std::printf("harmony: vibrato\n");
+    // +-50 cents at 5.5 Hz.
+    const double sr = 48000.0;
+    std::vector<float> x(72000);
+    double phase = 0.0;
+    for (std::size_t i = 0; i < x.size(); ++i)
+    {
+        phase += 220.0 * std::pow(2.0, 0.5 / 12.0 * std::sin(2.0 * kPi * 5.5 * static_cast<double>(i) / sr)) / sr;
+        for (int h = 1; h <= 12; ++h)
+            x[i] += static_cast<float>(0.2 * vowelEnvelope(h * 220.0) * std::sin(2.0 * kPi * h * phase));
+    }
+    const auto swing = [&](const float amount) {
+        Rig rig = harmonyRig(1);
+        rig.p.harmonyVibrato = amount;
+        rig.note(64);
+        const auto out = rig.run(x);
+        double low = 1.0e9, high = 0.0;
+        for (double t = 0.7; t < 1.4; t += 0.005)
+        {
+            const double hz = measureHz(&out[static_cast<std::size_t>(t * sr)], 2400, sr, 280.0, 390.0);
+            low = std::min(low, hz);
+            high = std::max(high, hz);
+        }
+        return cents(high, low) / 2.0;
+    };
+    const double flat = swing(0.0f), half = swing(0.5f), whole = swing(1.0f);
+    std::printf("  sung +-50 cents; harmony +-%.0f at 0 %%, +-%.0f at 50 %%, +-%.0f at 100 %%\n", flat, half, whole);
+    check(flat < 12.0, "vibrato off: the harmony is steady");
+    check(half > flat + 8.0 && whole > half + 8.0 && whole < 60.0, "vibrato carries over in proportion");
+}
+
+void testHarmonyRegisters()
+{
+    std::printf("harmony: octaves\n");
+    const auto x = vowel(220.0, 48000.0, 24000);  // A3 = 57
+    const auto sungAs = [&](const int key, const Register reg) {
+        Rig rig = harmonyRig(1);
+        rig.p.harmonyRegister = static_cast<float>(reg);
+        rig.note(key);
+        rig.run(x);
+        return harmonyNote(rig.state, 0);
+    };
+    check(sungAs(40, Register::asPlayed) == 40.0f && sungAs(76, Register::asPlayed) == 76.0f, "as played, within reach");
+    check(sungAs(28, Register::asPlayed) == 40.0f, "a key too low to reach moves up by octaves");
+    check(sungAs(96, Register::asPlayed) == 72.0f, "a key too high to reach moves down by octaves");
+    check(sungAs(40, Register::nearVoice) == 52.0f && sungAs(76, Register::nearVoice) == 52.0f
+              && sungAs(60, Register::nearVoice) == 60.0f,
+          "near voice: the octave closest to the singer");
+}
+
+void testHarmonyKeys()
+{
+    std::printf("harmony: keys, pedal and voices\n");
+    const auto x = vowel(220.0, 48000.0, 14400);
+    const auto singing = [](const Rig& rig) {
+        std::vector<int> notes;
+        for (std::size_t v = 0; v < kHarmonyVoices; ++v)
+            if (harmonyNote(rig.state, v) > 0.0f)
+                notes.push_back(static_cast<int>(harmonyNote(rig.state, v)));
+        std::sort(notes.begin(), notes.end());
+        return notes;
+    };
+    using Notes = std::vector<int>;
+
+    Rig pedal = harmonyRig(1);
+    pedal.note(60);
+    pedal.controller(64, 127);
+    pedal.noteOff(60);
+    pedal.run(x);
+    check(singing(pedal) == Notes {60}, "the pedal holds the harmony");
+    pedal.controller(64, 0);
+    pedal.run(x);
+    check(singing(pedal).empty(), "pedal up lets it go");
+
+    Rig off = harmonyRig(1);
+    off.run(x);
+    for (const int key : {60, 64, 67})
+        off.note(key);
+    off.run(x);
+    check(singing(off) == Notes {60, 64, 67}, "keys played later are sung");
+    off.controller(123, 0);
+    off.run(x);
+    check(singing(off).empty(), "all notes off");
+
+    // Switched on with keys down; switched off again.
+    Rig toggle = harmonyRig(1);
+    toggle.p.harmony = 0.0f;
+    toggle.note(62);
+    auto out = toggle.run(x);
+    check(rms(out.data(), static_cast<int>(out.size())) == 0.0, "off is silent");
+    toggle.p.harmony = 1.0f;
+    out = toggle.run(x);
+    check(singing(toggle) == Notes {62} && levelDb(out, 0.15, 0.3) > -40.0, "switching on picks up held keys");
+    toggle.p.harmony = 0.0f;
+    out = toggle.run(x);
+    check(singing(toggle).empty() && levelDb(out, 0.1, 0.3) < -100.0, "switching off lets go");
+
+    // Same key again before the first press has come due.
+    Rig quick = harmonyRig(1);
+    quick.run(x);
+    quick.note(60);
+    quick.noteOff(60);
+    quick.note(60);
+    out = quick.run(x);
+    check(singing(quick) == Notes {60} && levelDb(out, 0.15, 0.3) > -40.0, "a quick repeat keeps the key");
+
+    // A new chord takes over from the old one, repeatedly, without leaking voices.
+    Rig changes = harmonyRig(1);
+    changes.p.harmonyFade = 200.0f;  // old chords are still fading when the next arrives
+    const auto brief = vowel(220.0, 48000.0, 4800);
+    Notes last;
+    for (int step = 0; step < 24; ++step)
+    {
+        for (const int key : last)
+            changes.noteOff(key);
+        last = {50 + step % 7, 55 + step % 5, 60 + step % 3, 65 + step % 4};
+        for (const int key : last)
+            changes.note(key);
+        changes.run(brief);
+    }
+    changes.run(x);
+    std::sort(last.begin(), last.end());
+    check(singing(changes) == last, "after many chord changes only the held chord is sung");
+
+    // More keys than voices: the newest win, and everything is released.
+    Rig many = harmonyRig(1);
+    many.run(x);
+    for (int key = 50; key < 62; ++key)
+        many.note(key);
+    many.run(x);
+    const Notes sung = singing(many);
+    check(sung.size() == kHarmonyVoices && sung.back() == 61, "twelve keys: every voice is used, the last key included");
+    for (int key = 50; key < 62; ++key)
+        many.noteOff(key);
+    many.run(x);
+    many.run(x);
+    check(singing(many).empty(), "and nothing hangs");
+
+    // More messages than the queue holds must not lose a release.
+    Rig flood = harmonyRig(1);
+    for (int i = 0; i < 400; ++i)
+    {
+        flood.run(std::vector<float>(1, 0.0f));
+        flood.note(40 + i % 30);
+        flood.noteOff(40 + i % 30);
+    }
+    flood.run(x);
+    flood.run(x);
+    check(singing(flood).empty(), "a flood of keys leaves nothing hanging");
+
+    Rig stopped = harmonyRig(1);
+    stopped.note(60);
+    stopped.run(x);
+    reset(stopped.state);
+    out = stopped.run(x);
+    check(rms(out.data(), static_cast<int>(out.size())) == 0.0, "reset clears the harmony");
+}
+
+void testHarmonyIsClickFree()
+{
+    std::printf("harmony: clicks\n");
+    // Largest step between samples: a click stands above what the steady chord does.
+    const auto steepest = [](const std::vector<float>& x, const std::size_t from) {
+        double worst = 0.0;
+        for (std::size_t i = from + 2; i < x.size(); ++i)
+            worst = std::max(worst, std::fabs(static_cast<double>(x[i]) - 2.0 * x[i - 1] + x[i - 2]));
+        return worst;
+    };
+    for (int quality = 0; quality < 3; ++quality)
+    {
+        Rig rig = harmonyRig(quality);
+        const auto x = vowel(220.0, 48000.0, 12000 * 11);
+        const auto slice = [&](const int i) {
+            return std::vector<float>(x.begin() + 12000 * i, x.begin() + 12000 * (i + 1));
+        };
+        std::vector<float> all;
+        const auto add = [&](const std::vector<float>& part) { all.insert(all.end(), part.begin(), part.end()); };
+        rig.note(60);
+        rig.note(64);
+        rig.note(67);
+        rig.run(slice(0));
+        const double steady = steepest(rig.run(slice(1)), 0);
+        for (int i = 2; i < 11; ++i)
+        {
+            const int shift = i % 2 == 0 ? 0 : 5;
+            for (const int key : {60, 64, 67})
+                rig.noteOff(key + 5 - shift);
+            for (const int key : {60, 64, 67})
+                rig.note(key + shift, 40 + 9 * i);
+            if (i == 7)
+                rig.p.harmonyLevel = -12.0f;
+            if (i == 9)
+                rig.p.harmonySpread = 1.0f;
+            add(rig.run(slice(i)));
+        }
+        const double worst = steepest(all, 0);
+        std::printf("  %s: steady %.4f, through chord changes %.4f\n", kQualityLabel[quality], steady, worst);
+        check(worst < 2.5 * steady, std::string("chord changes do not click [") + kQualityLabel[quality] + "]");
+    }
+}
+
+void testHarmonyBlockSizeAndRestart()
+{
+    std::printf("harmony: block size, restart, quality change\n");
+    for (int quality = 0; quality < 3; ++quality)
+    {
+        const std::string tier = std::string(" [") + kQualityLabel[quality] + "]";
+        const auto x = sequence({{200.0, 0.4}, {267.0, 0.4}}, 48000.0);
+        const auto render = [&](const std::uint32_t block) {
+            Rig rig = harmonyRig(quality);
+            rig.p.harmonyHumanise = 0.5f;
+            rig.note(60);
+            rig.note(67);
+            return rig.run(x, block);
+        };
+        const auto a = render(480), b = render(97), c = render(480);
+        double difference = 0.0;
+        for (std::size_t i = 0; i < a.size(); ++i)
+            difference = std::max(difference, static_cast<double>(std::fabs(a[i] - b[i])));
+        // Sub-blocks split at host block edges, so control steps land a few samples apart.
+        check(difference < 0.02, "host block size hardly matters" + tier + " (" + std::to_string(difference) + ")");
+        check(a == c, "renders repeat exactly" + tier);
+    }
+
+    Rig rig = harmonyRig(0);
+    rig.note(64);
+    const auto x = vowel(220.0, 48000.0, 24000);
+    rig.run(x);
+    for (const float quality : {1.0f, 2.0f, 0.0f, 2.0f})
+    {
+        rig.p.quality = quality;
+        const auto out = rig.run(x);
+        int n = 0;
+        const float* t = tail(out, 48000.0, 0.3, n);
+        const double want = midiToHz(64.0f);
+        checkNear(cents(measureHz(t, n, 48000.0, want * 0.8, want * 1.25), want), 0.0, 3.0, "the chord survives a quality change");
+        check(levelDb(out, 0.2, 0.5) > -40.0, "and is still heard");
+    }
+}
+
+void testHarmonyFormants()
+{
+    std::printf("harmony: formants\n");
+    for (const int quality : {1, 2})
+    {
+        const int key = 64;  // A3 up a fifth
+        const auto render = [&](const float follow) {
+            Rig rig = harmonyRig(quality);
+            rig.p.harmonyFormant = follow;
+            rig.note(key);
+            return rig.run(vowel(220.0, 48000.0, 72000));
+        };
+        const double hz = midiToHz(static_cast<float>(key));
+        const double ratio = hz / 220.0;
+        const auto kept = render(0.0f), moved = render(1.0f);
+        const double keptOwn = envelopeMismatch(kept, 48000.0, hz, 1.0), keptOther = envelopeMismatch(kept, 48000.0, hz, ratio);
+        const double movedOwn = envelopeMismatch(moved, 48000.0, hz, ratio), movedOther = envelopeMismatch(moved, 48000.0, hz, 1.0);
+        std::printf("  %s: kept %.1f dB (other %.1f), following %.1f dB (other %.1f)\n", kQualityLabel[quality], keptOwn,
+                    keptOther, movedOwn, movedOther);
+        check(keptOwn < keptOther && movedOwn < movedOther,
+              std::string("formants stay or follow as asked [") + kQualityLabel[quality] + "]");
+    }
+}
+
+void testHarmonyControlsHaveAnEffect()
+{
+    std::printf("harmony: every control has an effect\n");
+    const auto x = sequence({{200.0, 0.4}, {212.0, 0.05}, {200.0, 0.3}}, 48000.0);
+    const auto render = [&](const Parameters& p) {
+        Rig rig;
+        rig.p = p;
+        rig.note(76, 60);
+        rig.note(52, 90);
+        std::vector<float> l, r;
+        rig.run(x, x, l, r);
+        l.insert(l.end(), r.begin(), r.end());
+        return l;
+    };
+    Parameters base;
+    base.harmony = 1.0f;
+    const auto reference = render(base);
+    for (const auto& [id, value] : {std::pair {ParamId::harmony, 0.0f}, {ParamId::harmonyLevel, -20.0f},
+                                    {ParamId::leadLevel, -10.0f}, {ParamId::harmonyRegister, 1.0f},
+                                    {ParamId::harmonyFormant, 1.0f}, {ParamId::harmonyVibrato, 0.0f},
+                                    {ParamId::harmonyFade, 400.0f}, {ParamId::harmonySpread, 1.0f},
+                                    {ParamId::harmonyHumanise, 1.0f}, {ParamId::harmonyVelocity, 0.0f}})
+    {
+        Parameters changed = base;
+        changed.*kParameterFields[static_cast<std::size_t>(id)] = value;
+        const auto out = render(changed);
+        double worst = 0.0;
+        for (std::size_t i = 0; i < out.size(); ++i)
+            worst = std::max(worst, static_cast<double>(std::fabs(out[i] - reference[i])));
+        check(worst > 1.0e-3, std::string("changing '") + kParameterSpecs[static_cast<std::size_t>(id)].name + "' changes the result");
+    }
+
+    // Pitch bend moves the harmony; the extremes stay finite.
+    Rig bent = harmonyRig(1);
+    bent.note(60);
+    bent.bend(16383);
+    const auto out = bent.run(vowel(220.0, 48000.0, 48000));
+    int n = 0;
+    const float* t = tail(out, 48000.0, 0.5, n);
+    checkNear(cents(measureHz(t, n, 48000.0, 250.0, 340.0), midiToHz(62.0f)), 0.0, 5.0, "pitch bend");
+
+    for (int quality = 0; quality < 3; ++quality)
+    {
+        Rig wild(96000.0);
+        wild.p.quality = static_cast<float>(quality);
+        wild.p.range = 3.0f;
+        wild.p.harmony = 1.0f;
+        wild.p.harmonyFormant = 1.0f;
+        wild.p.harmonyHumanise = 1.0f;
+        wild.p.harmonyFade = 1.0f;
+        for (const int key : {0, 12, 30, 50, 70, 90, 110, 127})
+            wild.note(key);
+        double peak = 0.0;
+        for (const float hz : {45.0f, 1500.0f, 300.0f})
+            for (const float v : wild.run(vowel(hz, 96000.0, 24000)))
+                peak = std::isfinite(v) ? std::max(peak, static_cast<double>(std::fabs(v))) : 1.0e9;
+        check(peak > 0.01 && peak < 20.0, std::string("the whole keyboard at once stays bounded [") + kQualityLabel[quality] + "]");
+    }
+}
+
+void testFastTierIsInTuneOverTheWholeRange()
+{
+    std::printf("fast tier tuning\n");
+    for (const double hz : {147.0, 330.0, 523.0})
+        for (const int semitones : {-24, -19, -12, -5, 5, 12, 19})
+        {
+            Rig rig;
+            rig.p.quality = 0.0f;
+            rig.p.amount = 0.0f;
+            rig.p.transpose = static_cast<float>(semitones);
+            const auto out = rig.run(vowel(hz, 48000.0, 48000));
+            int n = 0;
+            const float* t = tail(out, 48000.0, 0.5, n);
+            const double want = hz * std::pow(2.0, semitones / 12.0);
+            checkNear(cents(measureHz(t, n, 48000.0, want * 0.8, want * 1.25), want), 0.0, 2.0,
+                      "transpose " + std::to_string(semitones) + " at " + std::to_string(hz));
+        }
+}
+
+void testHarmonyCost()
+{
+    std::printf("harmony: cost\n");
+    using Clock = std::chrono::steady_clock;
+    for (int quality = 0; quality < 3; ++quality)
+    {
+        Rig rig;
+        rig.p.quality = static_cast<float>(quality);
+        rig.p.harmony = 1.0f;
+        for (int i = 0; i < 8; ++i)
+            rig.note(48 + 3 * i);
+        const auto x = vowel(147.0, 48000.0, 96000);
+        const std::vector<float> silence(96000, 0.0f);
+        const auto t0 = Clock::now();
+        rig.run(x, 128);
+        const auto t1 = Clock::now();
+        rig.run(silence, 128);
+        rig.run(silence, 128);
+        const auto t2 = Clock::now();
+        const double active = std::chrono::duration<double>(t1 - t0).count() / 2.0;
+        const double idle = std::chrono::duration<double>(t2 - t1).count() / 4.0;
+        std::printf("  %s, eight voices: %.1f%% of real time, %.1f%% in silence\n", kQualityLabel[quality], active * 100.0, idle * 100.0);
+        check(active < 0.4, std::string("eight voices are affordable [") + kQualityLabel[quality] + "]");
+        check(idle < 1.5 * active + 0.005, std::string("silence costs no more [") + kQualityLabel[quality] + "]");
+    }
+}
+
 }  // namespace
 
 int main()
@@ -1756,6 +2329,22 @@ int main()
     testFormantPreserveKeepsTheEnvelope();
     testFormantShiftMovesTheEnvelope();
     testFastTierFormantsFollowThePitch();
+
+    testFastTierIsInTuneOverTheWholeRange();
+
+    testHarmonySingsTheHeldChord();
+    testHarmonyIsOffByDefault();
+    testHarmonyFollowsTheVoice();
+    testHarmonyLeavesConsonantsToTheLead();
+    testHarmonyHoldsWhileTheSingerMoves();
+    testHarmonyVibrato();
+    testHarmonyRegisters();
+    testHarmonyKeys();
+    testHarmonyIsClickFree();
+    testHarmonyBlockSizeAndRestart();
+    testHarmonyFormants();
+    testHarmonyControlsHaveAnEffect();
+    testHarmonyCost();
 
     testLatencyOfAnImpulse();
     testLatencyValues();

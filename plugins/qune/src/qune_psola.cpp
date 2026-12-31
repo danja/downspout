@@ -89,7 +89,7 @@ void PsolaShifter::process(const History& history, const ShiftControl& control, 
     const double ratio = std::clamp(static_cast<double>(control.ratio), kMinRatio, kMaxRatio);
     const double formant = std::clamp(static_cast<double>(control.formantRatio), kMinFormant, kMaxFormant);
     const bool engaged = control.voiced && control.period > 16.0f
-                         && (std::fabs(std::log(ratio)) > 1.0e-3 || std::fabs(std::log(formant)) > 1.0e-3);
+                         && (harmonyVoice_ || std::fabs(std::log(ratio)) > 1.0e-3 || std::fabs(std::log(formant)) > 1.0e-3);
 
     if (engaged)
     {
@@ -121,10 +121,15 @@ void PsolaShifter::process(const History& history, const ShiftControl& control, 
         // does not become amplitude ripple. Thin edges are left windowed.
         const float norm = 1.0f / std::max(weight_[slot], kMinWeight);
         const float wetLeft = accumulator_[0][slot] * norm;
-        const float wetRight = accumulator_[1][slot] * norm;
         accumulator_[0][slot] = 0.0f;
-        accumulator_[1][slot] = 0.0f;
         weight_[slot] = 0.0f;
+        if (harmonyVoice_)
+        {
+            outLeft[i] = engage_ * wetLeft;
+            continue;
+        }
+        const float wetRight = accumulator_[1][slot] * norm;
+        accumulator_[1][slot] = 0.0f;
 
         const float dryLeft = history.sample(0, index);
         const float dryRight = history.sample(1, index);
@@ -205,7 +210,9 @@ void PsolaShifter::scheduleGrain(const History& history, const ShiftControl& con
             const int length = (2 * half) / stride;
             const int span = 2 * half + 2 * slide + 2;
 
-            const auto sampleMono = [&history](const double position) {
+            const auto sampleMono = [this, &history](const double position) {
+                if (harmonyVoice_)
+                    return history.cubic(0, position);
                 return 0.5f * (history.cubic(0, position) + history.cubic(1, position));
             };
 
@@ -269,7 +276,8 @@ void PsolaShifter::scheduleGrain(const History& history, const ShiftControl& con
         const double position = centre + offset * formant;
         const std::size_t slot = static_cast<std::size_t>(static_cast<std::uint64_t>(i) & accumulatorMask_);
         accumulator_[0][slot] += window * history.cubic(0, position);
-        accumulator_[1][slot] += window * history.cubic(1, position);
+        if (!harmonyVoice_)
+            accumulator_[1][slot] += window * history.cubic(1, position);
         weight_[slot] += window;
     }
 

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "qune_harmony.hpp"
 #include "qune_history.hpp"
 #include "qune_params.hpp"
 #include "qune_pitch.hpp"
@@ -25,7 +26,6 @@ struct NoteChoice {
 
 // ── Engine ─────────────────────────────────────────────────────────────────
 
-inline constexpr int kSubBlock = 32;
 inline constexpr std::size_t kMaxHeldNotes = 32;
 
 // A note message for the host, `frame` counted from the start of the
@@ -46,10 +46,13 @@ struct EngineState {
     FastShifter fast;
     PsolaShifter psola;
     SpectralShifter spectral;
+    Harmony harmony;
+    bool harmonyOn = false;
 
     // MIDI
     std::array<std::uint8_t, kMaxHeldNotes> noteStack {};  // oldest first
     std::size_t noteCount = 0;
+    std::array<std::uint8_t, 128> velocity {};  // of the last note-on of each key
     std::array<bool, 128> pendingRelease {};  // released while the pedal was down
     bool pedal = false;
     float bendSemitones = 0.0f;
@@ -77,10 +80,13 @@ struct EngineState {
     int activeRange = -1;
     bool switching = false;
     float switchGain = 1.0f;
+    float leadGain = -1.0f;  // smoothed; negative = take the setting at once
 
     std::array<float, kSubBlock> mono {};
     std::array<float, kSubBlock> wetLeft {};
     std::array<float, kSubBlock> wetRight {};
+    std::array<float, kSubBlock> chordLeft {};
+    std::array<float, kSubBlock> chordRight {};
 };
 
 // Allocates. Call from a non-realtime thread (constructor, activate, sample
@@ -111,6 +117,7 @@ void processBlock(EngineState& state, const Parameters& parameters, const float*
 // Live status for the panel.
 [[nodiscard]] inline float detectedNote(const EngineState& s) noexcept { return s.voiced ? s.detectedNote : 0.0f; }
 [[nodiscard]] inline float targetNote(const EngineState& s) noexcept { return (s.voiced && s.hasTarget) ? s.targetNote : 0.0f; }
+[[nodiscard]] inline float harmonyNote(const EngineState& s, const std::size_t voice) noexcept { return s.harmony.voiceNote(voice); }
 [[nodiscard]] inline float shiftSemitones(const EngineState& s) noexcept { return s.shiftSmoothed; }
 
 }  // namespace downspout::qune

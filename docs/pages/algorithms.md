@@ -90,7 +90,8 @@ current Downspout plugins.
   from held MIDI notes; the shift is smoothed by an optional glide and applied by one of
   three shifters: a pitch-synchronous splice delay line (Fast), time-domain PSOLA with
   fractional pitch marks (Good), or a peak-locked phase vocoder with cepstral formant
-  correction (Best).
+  correction (Best). The harmony gives each held MIDI note its own shifter, driven by the pitch
+  history at the moment being emitted, so a chord stays put while the singer moves.
 - [`Ambo`]({{ '/plugins/ambo/' | relative_url }}): four rearrangeable module chains (granular smear, frozen-band motion, tape
   colour, shimmer, ping-pong echo, saturation, regenerative feedback).
 - [`Chipper`]({{ '/plugins/chipper/' | relative_url }}): sample-and-hold rate reduction (divider 1-64, optional jitter) followed by

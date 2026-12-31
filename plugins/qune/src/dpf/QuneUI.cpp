@@ -18,6 +18,9 @@ namespace laf = downspout::laf;
 namespace {
 
 using downspout::qune::kFormantNames;
+using downspout::qune::kHarmonyNames;
+using downspout::qune::kHarmonyVoices;
+using downspout::qune::kLeadOffDb;
 using downspout::qune::kMidiChannelNames;
 using downspout::qune::kMidiOutNames;
 using downspout::qune::kNoNotesNames;
@@ -26,6 +29,7 @@ using downspout::qune::kParameterCount;
 using downspout::qune::kParameterSpecs;
 using downspout::qune::kQualityNames;
 using downspout::qune::kRanges;
+using downspout::qune::kRegisterNames;
 using downspout::qune::kScaleNames;
 using downspout::qune::kSourceNames;
 using downspout::qune::ParamId;
@@ -52,9 +56,11 @@ constexpr Accent kPitchAccent {198, 132, 58};    // amber
 constexpr Accent kScaleAccent {124, 148, 104};   // olive
 constexpr Accent kCorrectAccent {176, 88, 62};   // hot metal
 constexpr Accent kEngineAccent {92, 140, 156};   // cold steel
+constexpr Accent kHarmonyAccent {134, 98, 150};  // violet
 
 constexpr std::size_t kTraceLength = 160;        // about five seconds
-constexpr float kTraceSpan = 18.0f;              // semitones shown
+constexpr float kTraceSpan = 18.0f;              // semitones shown, more when a harmony needs it
+constexpr float kMaxTraceSpan = 54.0f;
 constexpr float kItemHeight = 22.0f;
 
 [[nodiscard]] float clampf(const float value, const float lo, const float hi)
@@ -94,6 +100,11 @@ std::string formatValue(const std::uint32_t parameter, const float value)
         break;
     case ParamId::voicing:
     case ParamId::mix:
+    case ParamId::harmonyFormant:
+    case ParamId::harmonyVibrato:
+    case ParamId::harmonySpread:
+    case ParamId::harmonyHumanise:
+    case ParamId::harmonyVelocity:
         std::snprintf(buffer, sizeof(buffer), "%d%%", static_cast<int>(std::lround(clampf(value, 0.0f, 1.0f) * 100.0f)));
         break;
     case ParamId::glide:
@@ -101,6 +112,9 @@ std::string formatValue(const std::uint32_t parameter, const float value)
             std::snprintf(buffer, sizeof(buffer), "off");
         else
             std::snprintf(buffer, sizeof(buffer), "%d ms", static_cast<int>(std::lround(value)));
+        break;
+    case ParamId::harmonyFade:
+        std::snprintf(buffer, sizeof(buffer), "%d ms", static_cast<int>(std::lround(value)));
         break;
     case ParamId::stickiness:
         std::snprintf(buffer, sizeof(buffer), "%d cents", static_cast<int>(std::lround(value)));
@@ -117,6 +131,14 @@ std::string formatValue(const std::uint32_t parameter, const float value)
     case ParamId::formantShift:
         std::snprintf(buffer, sizeof(buffer), "%+.1f st", static_cast<double>(value));
         break;
+    case ParamId::leadLevel:
+        if (value <= kLeadOffDb)
+        {
+            std::snprintf(buffer, sizeof(buffer), "off");
+            break;
+        }
+        [[fallthrough]];
+    case ParamId::harmonyLevel:
     case ParamId::level:
         std::snprintf(buffer, sizeof(buffer), "%+.1f dB", static_cast<double>(value));
         break;
@@ -143,6 +165,8 @@ NameList namesFor(const ParamId id)
     case ParamId::noNotes: return {kNoNotesNames.data(), static_cast<int>(kNoNotesNames.size())};
     case ParamId::midiCh: return {kMidiChannelNames.data(), static_cast<int>(kMidiChannelNames.size())};
     case ParamId::midiOut: return {kMidiOutNames.data(), static_cast<int>(kMidiOutNames.size())};
+    case ParamId::harmony: return {kHarmonyNames.data(), static_cast<int>(kHarmonyNames.size())};
+    case ParamId::harmonyRegister: return {kRegisterNames.data(), static_cast<int>(kRegisterNames.size())};
     case ParamId::outChannel: return {kMidiChannelNames.data(), static_cast<int>(kMidiChannelNames.size())};
     case ParamId::quality: return {kQualityNames.data(), static_cast<int>(kQualityNames.size())};
     case ParamId::formantMode: return {kFormantNames.data(), static_cast<int>(kFormantNames.size())};
@@ -189,10 +213,27 @@ protected:
 
         const float detected = value(ParamId::outPitch);
         const float target = value(ParamId::outTarget);
-        trace_[traceHead_] = {detected, target};
+        TracePoint& point = trace_[traceHead_];
+        point.detected = detected;
+        point.target = target;
+        float low = detected, high = detected;
+        for (std::size_t v = 0; v < kHarmonyVoices; ++v)
+        {
+            const float sung = detected > 0.0f ? harmonyNote(v) : 0.0f;
+            point.harmony[v] = sung;
+            if (sung > 0.0f)
+            {
+                low = std::min(low, sung);
+                high = std::max(high, sung);
+            }
+        }
         traceHead_ = (traceHead_ + 1) % kTraceLength;
         if (detected > 0.0f)
-            viewCentre_ += (detected - viewCentre_) * 0.04f;
+        {
+            // Follow the voice, and open up far enough to show the harmony with it.
+            viewCentre_ += (0.5f * (low + high) - viewCentre_) * 0.04f;
+            viewSpan_ += (clampf(high - low + 8.0f, kTraceSpan, kMaxTraceSpan) - viewSpan_) * 0.04f;
+        }
         repaint();
     }
 
@@ -209,12 +250,13 @@ protected:
         drawHeader({24.0f, 20.0f, width - 48.0f, 72.0f});
         drawPitchPanel({24.0f, 108.0f, width - 48.0f, 212.0f});
 
-        const float columnW = (width - 48.0f - 32.0f) / 3.0f;
+        const float columnW = (width - 48.0f - 48.0f) / 4.0f;
         const float columnY = 336.0f;
         const float columnH = height - columnY - 24.0f;
         drawScalePanel({24.0f, columnY, columnW, columnH});
         drawCorrectionPanel({24.0f + columnW + 16.0f, columnY, columnW, columnH});
-        drawEnginePanel({24.0f + 2.0f * (columnW + 16.0f), columnY, columnW, columnH});
+        drawHarmonyPanel({24.0f + 2.0f * (columnW + 16.0f), columnY, columnW, columnH});
+        drawEnginePanel({24.0f + 3.0f * (columnW + 16.0f), columnY, columnW, columnH});
 
         if (dropdownOpen_)
             drawDropdownMenu();
@@ -317,6 +359,7 @@ private:
     struct TracePoint {
         float detected = 0.0f;
         float target = 0.0f;
+        std::array<float, kHarmonyVoices> harmony {};
     };
 
     [[nodiscard]] const laf::Theme& theme() const { return darkTheme_ ? laf::kDarkTheme : laf::kLightTheme; }
@@ -326,6 +369,8 @@ private:
     [[nodiscard]] float value(const ParamId id) const { return values_[idx(id)]; }
     [[nodiscard]] int intValue(const ParamId id) const { return static_cast<int>(std::lround(values_[idx(id)])); }
     [[nodiscard]] bool midiTargeting() const { return intValue(ParamId::source) != 0; }
+    [[nodiscard]] bool harmonising() const { return intValue(ParamId::harmony) != 0; }
+    [[nodiscard]] float harmonyNote(const std::size_t voice) const { return values_[idx(ParamId::outHarmony1) + voice]; }
     [[nodiscard]] bool isFast() const { return intValue(ParamId::quality) == 0; }
 
     void commit(const std::uint32_t parameter, const float raw)
@@ -392,12 +437,12 @@ private:
 
         fc(t.textDim);
         fontSize(15.0f);
-        text(bounds.x + 100.0f, bounds.y + 10.0f, "pitch quantiser", nullptr);
+        text(bounds.x + 100.0f, bounds.y + 10.0f, "pitch quantiser and harmoniser", nullptr);
 
         fc(t.textDim);
         fontSize(12.0f);
         text(bounds.x, bounds.y + 44.0f,
-             "detects the pitch of the input and moves it to the nearest note of a scale, or to MIDI notes you play",
+             "detects the pitch of the input and moves it to the nearest note of a scale, or to MIDI notes you play; hold a chord and the same voice sings it in harmony",
              nullptr);
 
         // Voiced lamp: lit while a pitch is being tracked.
@@ -658,15 +703,15 @@ private:
         save();
         scissor(plot.x, plot.y, plot.w, plot.h);
 
-        const float bottomNote = viewCentre_ - kTraceSpan * 0.5f;
+        const float bottomNote = viewCentre_ - viewSpan_ * 0.5f;
         const auto yFor = [&](const float midi) {
-            return plot.y + plot.h - (midi - bottomNote) / kTraceSpan * plot.h;
+            return plot.y + plot.h - (midi - bottomNote) / viewSpan_ * plot.h;
         };
 
         // One line per semitone; the notes of the scale are drawn stronger and named.
         const unsigned mask = inScaleMask();
         const int first = static_cast<int>(std::floor(bottomNote)) - 1;
-        const int last = static_cast<int>(std::ceil(bottomNote + kTraceSpan)) + 1;
+        const int last = static_cast<int>(std::ceil(bottomNote + viewSpan_)) + 1;
         for (int n = first; n <= last; ++n)
         {
             const bool member = (mask >> (((n % 12) + 12) % 12)) & 1u;
@@ -687,13 +732,17 @@ private:
         // Note names down the left edge, for the scale notes only.
         fontSize(10.0f);
         textAlign(ALIGN_RIGHT | ALIGN_MIDDLE);
+        float lastLabel = 1.0e9f;
         for (int n = first; n <= last; ++n)
         {
             const float y = yFor(static_cast<float>(n));
+            if (lastLabel - y < 10.0f)
+                continue;  // no room under the previous name
             if (y < plot.y + 5.0f || y > plot.y + plot.h - 5.0f)
                 continue;
             if ((mask >> (((n % 12) + 12) % 12)) & 1u)
             {
+                lastLabel = y;
                 fc(t.textDim);
                 text(plot.x - 6.0f, y, noteName(static_cast<float>(n)).c_str(), nullptr);
             }
@@ -703,10 +752,23 @@ private:
         scissor(plot.x, plot.y, plot.w, plot.h);
         const float stepX = plot.w / static_cast<float>(kTraceLength - 1);
 
+        for (std::size_t v = 0; v < kHarmonyVoices; ++v)
+        {
+            drawTraceLine(plot, stepX, yFor, [v](const TracePoint& point) { return point.harmony[v]; });
+            strokeColor(kHarmonyAccent.r, kHarmonyAccent.g, kHarmonyAccent.b, 255);
+            strokeWidth(2.2f);
+            stroke();
+        }
         // Corrected pitch: a stepped line, thick.
-        drawTraceLine(plot, stepX, yFor, true);
+        drawTraceLine(plot, stepX, yFor, [](const TracePoint& point) { return point.target; });
+        strokeColor(kPitchAccent.r, kPitchAccent.g, kPitchAccent.b, 255);
+        strokeWidth(3.0f);
+        stroke();
         // What was sung: thin.
-        drawTraceLine(plot, stepX, yFor, false);
+        drawTraceLine(plot, stepX, yFor, [](const TracePoint& point) { return point.detected; });
+        strokeColor(t.textPrimary.r, t.textPrimary.g, t.textPrimary.b, 200);
+        strokeWidth(1.3f);
+        stroke();
         resetScissor();
         restore();
 
@@ -726,19 +788,20 @@ private:
             text(plot.x + plot.w * 0.5f, plot.y + plot.h * 0.5f - 8.0f, "Feed a voice or a single-note instrument into the input.", nullptr);
             fontSize(11.0f);
             text(plot.x + plot.w * 0.5f, plot.y + plot.h * 0.5f + 12.0f,
-                 "Thin line: what is heard.   Thick line: where it is moved to.", nullptr);
+                 "Thin line: what is heard.   Thick line: where it is moved to.   Violet lines: the harmony.", nullptr);
         }
     }
 
-    template <typename YFor>
-    void drawTraceLine(const Rect plot, const float stepX, const YFor& yFor, const bool corrected)
+    // Leaves the path open for the caller to stroke.
+    template <typename YFor, typename ValueOf>
+    void drawTraceLine(const Rect plot, const float stepX, const YFor& yFor, const ValueOf& valueOf)
     {
         bool drawing = false;
         beginPath();
         for (std::size_t i = 0; i < kTraceLength; ++i)
         {
             const TracePoint& point = trace_[(traceHead_ + i) % kTraceLength];
-            const float v = corrected ? point.target : point.detected;
+            const float v = valueOf(point);
             const float x = plot.x + static_cast<float>(i) * stepX;
             if (v <= 0.0f)
             {
@@ -754,18 +817,6 @@ private:
             else
                 lineTo(x, y);
         }
-        if (corrected)
-        {
-            strokeColor(kPitchAccent.r, kPitchAccent.g, kPitchAccent.b, 255);
-            strokeWidth(3.0f);
-        }
-        else
-        {
-            const auto& t = theme();
-            strokeColor(t.textPrimary.r, t.textPrimary.g, t.textPrimary.b, 200);
-            strokeWidth(1.3f);
-        }
-        stroke();
     }
 
     void drawReadout(const Rect bounds)
@@ -851,14 +902,16 @@ private:
 
         const float half = (w - 12.0f) * 0.5f;
         drawStepper(ParamId::noNotes, "When no key is held", {x, y, half, 40.0f}, midiTargeting());
-        drawStepper(ParamId::midiCh, "MIDI input", {x + half + 12.0f, y, half, 40.0f}, midiTargeting());
+        drawStepper(ParamId::midiCh, "MIDI input", {x + half + 12.0f, y, half, 40.0f}, midiTargeting() || harmonising());
         y += 42.0f;
 
-        drawSlider(ParamId::bendRange, "Pitch bend range", {x, y, w, 36.0f}, kScaleAccent, midiTargeting());
+        drawSlider(ParamId::bendRange, "Pitch bend range", {x, y, w, 36.0f}, kScaleAccent,
+                   midiTargeting() || harmonising());
         y += 38.0f;
 
         note(x, y, midiTargeting() ? "Held MIDI notes are the targets; pitch bend moves them."
-                                   : "Scale mode. Pick MIDI to sing the notes you play.");
+                   : harmonising()  ? "Lead: the scale. Held MIDI notes: the harmony."
+                                    : "Scale mode. Pick MIDI to sing the notes you play.");
     }
 
     // One octave of piano keys: lit for scale members, outlined where the
@@ -970,6 +1023,105 @@ private:
         drawSlider(ParamId::outVelocity, "Out velocity", {x, y, w, 36.0f}, kCorrectAccent, sending);
     }
 
+    // ── Harmony panel ──────────────────────────────────────────────────────
+
+    void drawHarmonyPanel(const Rect bounds)
+    {
+        drawPanel(bounds, "HARMONY  -  sings the chord you hold", kHarmonyAccent);
+
+        const float x = bounds.x + 14.0f;
+        const float w = bounds.w - 28.0f;
+        const float half = (w - 16.0f) * 0.5f;
+        const float right = x + half + 16.0f;
+        const bool on = harmonising();
+        float y = bounds.y + 42.0f;
+
+        drawStepper(ParamId::harmony, "Harmony", {x, y, half, 40.0f});
+        drawStepper(ParamId::harmonyRegister, "Octave", {right, y, half, 40.0f}, on);
+        y += 44.0f;
+
+        drawHeldNotes({x, y, w, 22.0f}, on);
+        y += 30.0f;
+
+        const float rowH = 37.0f;
+        drawSlider(ParamId::harmonyLevel, "Harmony", {x, y, half, rowH}, kHarmonyAccent, on);
+        drawSlider(ParamId::leadLevel, "Lead voice", {right, y, half, rowH}, kHarmonyAccent);
+        y += rowH;
+        drawSlider(ParamId::harmonyFade, "Fade", {x, y, half, rowH}, kHarmonyAccent, on);
+        drawSlider(ParamId::harmonySpread, "Spread", {right, y, half, rowH}, kHarmonyAccent, on);
+        y += rowH;
+        drawSlider(ParamId::harmonyVibrato, "Vibrato", {x, y, half, rowH}, kHarmonyAccent, on);
+        drawSlider(ParamId::harmonyHumanise, "Humanise", {right, y, half, rowH}, kHarmonyAccent, on);
+        y += rowH;
+        drawSlider(ParamId::harmonyFormant, "Formant", {x, y, half, rowH}, kHarmonyAccent, on && !isFast());
+        drawSlider(ParamId::harmonyVelocity, "Velocity", {right, y, half, rowH}, kHarmonyAccent, on);
+        y += rowH + 3.0f;
+
+        if (!on)
+        {
+            note(x, y, "Switch on, then hold a chord on the MIDI input.");
+            note(x, y + 13.0f, "It is heard while a note is being sung.");
+        }
+        else if (intValue(ParamId::quality) == 1)
+        {
+            note(x, y, "Heard while a note is being sung; breath and");
+            note(x, y + 13.0f, "consonants stay with the lead voice.");
+        }
+        else
+        {
+            note(x, y, "Quality Good holds the chord steadiest when");
+            note(x, y + 13.0f, "the voice moves from note to note.");
+        }
+    }
+
+    // The notes the harmony is on. Filled while they are heard, outlined while
+    // they wait for the voice.
+    void drawHeldNotes(const Rect bounds, const bool on)
+    {
+        const auto& t = theme();
+        std::array<float, kHarmonyVoices> notes {};
+        std::size_t count = 0;
+        for (std::size_t v = 0; v < kHarmonyVoices; ++v)
+            if (harmonyNote(v) > 0.0f)
+                notes[count++] = harmonyNote(v);
+        std::sort(notes.begin(), notes.begin() + static_cast<std::ptrdiff_t>(count));
+
+        if (count == 0)
+        {
+            drawBox(bounds, false);
+            fillColor(on ? 235 : 150, on ? 230 : 145, on ? 220 : 135, 255);
+            fontSize(11.0f);
+            textAlign(ALIGN_CENTER | ALIGN_MIDDLE);
+            text(bounds.x + bounds.w * 0.5f, bounds.y + bounds.h * 0.5f, on ? "waiting for a chord" : "off", nullptr);
+            return;
+        }
+
+        const bool heard = value(ParamId::outPitch) > 0.0f;
+        const float gap = 4.0f;
+        const float chipW = std::min(44.0f, (bounds.w - gap * static_cast<float>(count - 1)) / static_cast<float>(count));
+        for (std::size_t i = 0; i < count; ++i)
+        {
+            const float x = bounds.x + static_cast<float>(i) * (chipW + gap);
+            beginPath();
+            roundedRect(x, bounds.y, chipW, bounds.h, laf::kRadiusSmall);
+            if (heard)
+                fillColor(kHarmonyAccent.r, kHarmonyAccent.g, kHarmonyAccent.b, 255);
+            else
+                fc(t.buttonFace);
+            fill();
+            strokeColor(kHarmonyAccent.r, kHarmonyAccent.g, kHarmonyAccent.b, 255);
+            strokeWidth(1.5f);
+            stroke();
+            if (heard)
+                fillColor(250, 248, 242, 255);
+            else
+                fc(t.textPrimary);
+            fontSize(count > 6 ? 10.0f : 12.0f);
+            textAlign(ALIGN_CENTER | ALIGN_MIDDLE);
+            text(x + chipW * 0.5f, bounds.y + bounds.h * 0.5f, noteName(notes[i]).c_str(), nullptr);
+        }
+    }
+
     // ── Engine panel ───────────────────────────────────────────────────────
 
     void drawEnginePanel(const Rect bounds)
@@ -1040,13 +1192,14 @@ private:
 
     std::array<float, kParameterCount> values_ {};
     std::array<Slider, 24> sliders_ {};
-    std::array<Stepper, 12> steppers_ {};
+    std::array<Stepper, 16> steppers_ {};
     std::array<TracePoint, kTraceLength> trace_ {};
     std::size_t traceHead_ = 0;
     std::size_t sliderCount_ = 0;
     std::size_t stepperCount_ = 0;
     std::chrono::steady_clock::time_point lastSample_;
     float viewCentre_ = 60.0f;
+    float viewSpan_ = kTraceSpan;
     Rect themeRect_ {};
     Rect dropdown_ {};
     bool dropdownOpen_ = false;

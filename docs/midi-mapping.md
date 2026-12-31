@@ -455,12 +455,12 @@ Xoxolo: with the channel off, and the masters at their defaults, output is bit-f
 ## Qune mapping
 
 Qune is an audio effect with one MIDI input and one MIDI output. Input notes are *targets*,
-not voices. The output sends the quantised target as note-on/note-off (see below). The channel filter is **MIDI In** (`midi_ch`; 0 = all, 1-16 = that channel only).
+not synthesised voices; with **Harmony** (`harmony`) on, up to eight are also sung by the incoming voice. The output sends the quantised target as note-on/note-off (see below). The channel filter is **MIDI In** (`midi_ch`; 0 = all, 1-16 = that channel only).
 
 | Message | Effect |
 |---------|--------|
 | Note on / off | Adds or releases a target note. In **MIDI chord** mode the nearest held pitch class (any octave) is the target; in **MIDI note** mode the last held note |
-| Pitch bend | Moves MIDI targets by up to **Bend Range** semitones (`bend_range`, default 2) |
+| Pitch bend | Moves MIDI targets and the harmony by up to **Bend Range** semitones (`bend_range`, default 2) |
 | CC 64 | Sustain: released notes stay held while the pedal is down |
 | CC 120, 123 | Clear every held note |
 
@@ -471,8 +471,9 @@ pitched, when MIDI Out is switched off, when the channel changes and on reset. S
 detection time, so it leads the delayed audio by the reported latency.
 
 Everything else, including Amount, Glide, Quality and Formant, is a host parameter and has no
-CC. Notes are only used when **Target** is MIDI chord or MIDI note; in Scale mode they are
-ignored. **When no key is held** chooses between leaving the voice alone and falling back to
+CC. Notes are used when **Target** is MIDI chord or MIDI note, and by the harmony in any mode; in
+Scale mode with Harmony off they are ignored. Harmony notes are delayed by the reported latency to
+line up with the audio. **When no key is held** chooses between leaving the voice alone and falling back to
 the scale. Held notes are runtime state and are not saved with the project.
 
 ## Box mapping

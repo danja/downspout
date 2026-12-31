@@ -28046,7 +28046,7 @@ dsp:qune a trn:PluginProfile ;
     trn:audioInputs 2 ;
     trn:audioOutputs 2 ;
     trn:bundleName "qune.vst3" ;
-    trn:caution "Monophonic: one pitch is tracked from the L+R sum and applied to both channels. Latency depends on Quality and Pitch range (Fast about 4 ms, Good 16-61 ms, Best about 43 ms) and is reported to the host. MIDI input notes are targets, not voices. MIDI output sends the quantised target as one note at a time (legato note-on before note-off); it is timed at detection, ahead of the delayed audio by the reported latency. Changing Quality or Pitch range ducks the output for about 10 ms." ;
+    trn:caution "Monophonic: one pitch is tracked from the L+R sum and applied to both channels. Latency depends on Quality and Pitch range (Fast about 4 ms, Good 16-61 ms, Best about 43 ms) and is reported to the host. MIDI input notes are targets, not synthesised voices: with Harmony on they are sung by the incoming voice, so they sound only while a pitch is present. MIDI output sends the quantised target as one note at a time (legato note-on before note-off); it is timed at detection, ahead of the delayed audio by the reported latency. Changing Quality or Pitch range ducks the output for about 10 ms." ;
     trn:midiInputs 1 ;
     trn:midiOutputs 1 ;
     trn:parameter [ rdfs:label "Root" ;
@@ -28298,6 +28298,66 @@ dsp:qune a trn:PluginProfile ;
             trn:symbol "out_latency" ;
             trn:unit "ms" ;
             rdfs:comment "Read-only: processing delay in use. Values: 0-200 ms." ],
+        [ rdfs:label "Harmony" ;
+            lv2:index 24 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            lv2:scalePoint [ rdfs:label "Off" ;
+                    rdf:value 0 ],
+                [ rdfs:label "On" ;
+                    rdf:value 1 ] ;
+            trn:default 0 ;
+            trn:paramId 2107 ;
+            trn:symbol "harmony" ;
+            rdfs:comment "Sing held MIDI notes (up to 8) with the incoming voice. Heard only while a pitch is being sung; keys are delayed by the latency to line up with the audio. Best with Quality Good. Values: Off, On." ],
+        [ rdfs:label "Harmony Level" ;
+            lv2:index 25 ;
+            lv2:maximum 6 ;
+            lv2:minimum -36 ;
+            trn:default -6 ;
+            trn:paramId 2108 ;
+            trn:symbol "harmony_level" ;
+            trn:unit "dB" ;
+            rdfs:comment "Level of each harmony voice. Values: -36 to +6 dB." ],
+        [ rdfs:label "Lead Level" ;
+            lv2:index 26 ;
+            lv2:maximum 6 ;
+            lv2:minimum -60 ;
+            trn:default 0 ;
+            trn:paramId 2109 ;
+            trn:symbol "lead_level" ;
+            trn:unit "dB" ;
+            rdfs:comment "Level of the lead path; the minimum mutes it. Values: -60 to +6 dB." ],
+        [ rdfs:label "Harmony Register" ;
+            lv2:index 27 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            lv2:scalePoint [ rdfs:label "As played" ;
+                    rdf:value 0 ],
+                [ rdfs:label "Near voice" ;
+                    rdf:value 1 ] ;
+            trn:default 0 ;
+            trn:paramId 2110 ;
+            trn:symbol "harmony_register" ;
+            rdfs:comment "Sing the held notes as played (moved by octaves beyond 24 st from the voice) or in the octave closest to the singer. Values: As played, Near voice." ],
+        [ rdfs:label "Harmony Formant" ;
+            lv2:index 28 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 2e-01 ;
+            trn:paramId 2111 ;
+            trn:symbol "harmony_formant" ;
+            rdfs:comment "0 keeps the singer's formants, 100 lets them follow the pitch. Good and Best only." ],
+        [ rdfs:label "Harmony Vibrato" ;
+            lv2:index 29 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 6e-01 ;
+            trn:paramId 2112 ;
+            trn:symbol "harmony_vibrato" ;
+            rdfs:comment "How much of the singer's vibrato the harmony copies." ],
         [ rdfs:label "No Notes" ;
             lv2:index 3 ;
             lv2:maximum 1 ;
@@ -28311,6 +28371,87 @@ dsp:qune a trn:PluginProfile ;
             trn:paramId 2086 ;
             trn:symbol "no_notes" ;
             rdfs:comment "Behaviour in the MIDI modes while no key is held. Values: Bypass, Use scale." ],
+        [ rdfs:label "Harmony Fade" ;
+            lv2:index 30 ;
+            lv2:maximum 1000 ;
+            lv2:minimum 1 ;
+            trn:default 25 ;
+            trn:paramId 2113 ;
+            trn:symbol "harmony_fade" ;
+            trn:unit "ms" ;
+            rdfs:comment "Fade-in and fade-out of a key. Values: 1-1000 ms." ],
+        [ rdfs:label "Harmony Spread" ;
+            lv2:index 31 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 5e-01 ;
+            trn:paramId 2114 ;
+            trn:symbol "harmony_spread" ;
+            rdfs:comment "Stereo width of the voices." ],
+        [ rdfs:label "Harmony Humanise" ;
+            lv2:index 32 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 2.5e-01 ;
+            trn:paramId 2115 ;
+            trn:symbol "harmony_humanise" ;
+            rdfs:comment "Per-voice tuning offset, drift and lateness (up to 25 ms)." ],
+        [ rdfs:label "Harmony Velocity" ;
+            lv2:index 33 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 5e-01 ;
+            trn:paramId 2116 ;
+            trn:symbol "harmony_velocity" ;
+            rdfs:comment "How much key velocity sets a voice's level." ],
+        [ rdfs:label "Harmony Note 1" ;
+            lv2:index 34 ;
+            lv2:maximum 127 ;
+            lv2:minimum 0 ;
+            trn:paramId 2117 ;
+            trn:readonly true ;
+            trn:symbol "out_harmony_1" ;
+            rdfs:comment "Read-only status for the panel. Values: 0-127 (0 = none)." ],
+        [ rdfs:label "Harmony Note 2" ;
+            lv2:index 35 ;
+            lv2:maximum 127 ;
+            lv2:minimum 0 ;
+            trn:paramId 2118 ;
+            trn:readonly true ;
+            trn:symbol "out_harmony_2" ;
+            rdfs:comment "Read-only status for the panel. Values: 0-127 (0 = none)." ],
+        [ rdfs:label "Harmony Note 3" ;
+            lv2:index 36 ;
+            lv2:maximum 127 ;
+            lv2:minimum 0 ;
+            trn:paramId 2119 ;
+            trn:readonly true ;
+            trn:symbol "out_harmony_3" ;
+            rdfs:comment "Read-only status for the panel. Values: 0-127 (0 = none)." ],
+        [ rdfs:label "Harmony Note 4" ;
+            lv2:index 37 ;
+            lv2:maximum 127 ;
+            lv2:minimum 0 ;
+            trn:paramId 2120 ;
+            trn:readonly true ;
+            trn:symbol "out_harmony_4" ;
+            rdfs:comment "Read-only status for the panel. Values: 0-127 (0 = none)." ],
+        [ rdfs:label "Harmony Note 5" ;
+            lv2:index 38 ;
+            lv2:maximum 127 ;
+            lv2:minimum 0 ;
+            trn:paramId 2121 ;
+            trn:readonly true ;
+            trn:symbol "out_harmony_5" ;
+            rdfs:comment "Read-only status for the panel. Values: 0-127 (0 = none)." ],
+        [ rdfs:label "Harmony Note 6" ;
+            lv2:index 39 ;
+            lv2:maximum 127 ;
+            lv2:minimum 0 ;
+            trn:paramId 2122 ;
+            trn:readonly true ;
+            trn:symbol "out_harmony_6" ;
+            rdfs:comment "Read-only status for the panel. Values: 0-127 (0 = none)." ],
         [ rdfs:label "MIDI In" ;
             lv2:index 4 ;
             lv2:maximum 16 ;
@@ -28354,6 +28495,22 @@ dsp:qune a trn:PluginProfile ;
             trn:paramId 2087 ;
             trn:symbol "midi_ch" ;
             rdfs:comment "Channel filter for notes, pedal and pitch bend. Values: All, 1-16." ],
+        [ rdfs:label "Harmony Note 7" ;
+            lv2:index 40 ;
+            lv2:maximum 127 ;
+            lv2:minimum 0 ;
+            trn:paramId 2123 ;
+            trn:readonly true ;
+            trn:symbol "out_harmony_7" ;
+            rdfs:comment "Read-only status for the panel. Values: 0-127 (0 = none)." ],
+        [ rdfs:label "Harmony Note 8" ;
+            lv2:index 41 ;
+            lv2:maximum 127 ;
+            lv2:minimum 0 ;
+            trn:paramId 2124 ;
+            trn:readonly true ;
+            trn:symbol "out_harmony_8" ;
+            rdfs:comment "Read-only status for the panel. Values: 0-127 (0 = none)." ],
         [ rdfs:label "Bend Range" ;
             lv2:index 5 ;
             lv2:maximum 24 ;
@@ -28409,7 +28566,7 @@ dsp:qune a trn:PluginProfile ;
     trn:vendor "danja" ;
     trn:version "0.1.0" ;
     trn:vstClassId "2046504473616C63656E755170536E44" ;
-    rdfs:comment "Stereo pitch quantiser. Tracks the pitch of a voice or monophonic instrument and moves it to the nearest note of one of 24 scales, or to held MIDI notes. Three quality tiers (splice delay line, PSOLA, phase vocoder), optional glide, formant preservation and formant shift." ;
+    rdfs:comment "Stereo pitch quantiser. Tracks the pitch of a voice or monophonic instrument and moves it to the nearest note of one of 24 scales, or to held MIDI notes. Three quality tiers (splice delay line, PSOLA, phase vocoder), optional glide, formant preservation and formant shift. Optional harmony: a held MIDI chord is sung by up to 8 shifted copies of the incoming voice." ;
     foaf:homepage <https://danja.github.io/downspout/plugins/qune/> .
 
 dsp:retune a trn:PluginProfile ;

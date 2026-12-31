@@ -94,7 +94,7 @@ press. Velocity is not a dynamic control unless stated.
 | m-mix | Full | Outgoing velocity is input velocity scaled by the Euclidean gate when Velocity Fades is on | `plugins/m-mix/src/m_mix_engine.cpp:186-214` |
 | midiscribe | Preserved | Recorded to SMF and re-emitted unchanged | `plugins/midiscribe/src/dpf/MidiscribePlugin.cpp:286-298,308-311`, `plugins/midiscribe/src/SmfWriter.hpp:122-131` |
 | mnemosyne | Full | Captured velocity is stored with the phrase and replayed | `plugins/mnemosyne/src/mnemosyne_core.cpp:34-37,46` |
-| qune | Generated | Held notes only; emitted velocity comes from **Out Velocity** (default 100) | `plugins/qune/src/qune_engine.cpp:82,295` |
+| qune | Partial | Sets each harmony voice's level by **Harmony Velocity** (default 50 %); ignored for the lead target. Emitted velocity comes from **Out Velocity** (default 100) | `syncMidiOut` in `plugins/qune/src/qune_engine.cpp`, `Harmony::process` in `plugins/qune/src/qune_harmony.cpp` |
 | retune | Preserved | Passed through to the retuned note-on, clamped to 1..127 | `plugins/retune/src/retune_engine.cpp:46-68` |
 | sidecar | Modifier | Mixed into the generation seed, not into output note velocity | `plugins/sidecar/src/dpf/SidecarPlugin.cpp:804-813` |
 

@@ -278,7 +278,8 @@ Progress as of 2026-05-27:
 - `qune` is a stereo pitch quantiser in the Magneto look: a McLeod/NSDF tracker finds the
   input pitch and one of three shifters (a pitch-synchronous splice delay line, PSOLA, or a
   peak-locked phase vocoder with cepstral formants) moves it to the nearest note of a chosen
-  scale or to incoming MIDI notes, with optional glide and formant preservation. Uses the
+  scale or to incoming MIDI notes, with optional glide and formant preservation. Harmony sings
+  a held MIDI chord with up to eight shifted copies of the voice, timed by the singer. Uses the
   canonical 24-scale ordering. No plugin state: every setting is a parameter. See
   `plugins/qune/docs/design.md`. Host validation in REAPER and listening tests on real
   voices remain.

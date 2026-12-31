@@ -10,6 +10,7 @@ namespace {
 constexpr double kGuard = 4.0;  // closest the read head may get to the newest sample
 constexpr double kPi = 3.14159265358979323846;
 constexpr int kMaxSegment = 512;
+constexpr int kMaxSlide = 512;
 
 }  // namespace
 
@@ -40,7 +41,7 @@ void FastShifter::startJump(const History& history, const std::int64_t now, cons
         // Slide the landing point so the waveform just before it matches the
         // waveform just before the head's current position.
         const int length = std::min(static_cast<int>(period), kMaxSegment);
-        const int range = static_cast<int>(period / 8.0f);
+        const int range = std::min(static_cast<int>(period / 8.0f), kMaxSlide);
         const std::int64_t oldRead = now - static_cast<std::int64_t>(std::llround(delayA_));
         const std::int64_t newRead = now - static_cast<std::int64_t>(std::llround(target));
 
@@ -50,10 +51,12 @@ void FastShifter::startJump(const History& history, const std::int64_t now, cons
 
         float bestScore = -1.0e30f;
         int bestShift = 0;
+        float scores[2 * kMaxSlide + 1];
         // Moving the landing point later in time means a smaller delay.
         for (int shift = -range; shift <= range; ++shift)
         {
             const double candidateDelay = target - static_cast<double>(shift);
+            scores[shift + range] = -1.0e30f;
             if (candidateDelay < kGuard + 2.0)
                 continue;
             const std::int64_t read = newRead + shift;
@@ -66,13 +69,26 @@ void FastShifter::startJump(const History& history, const std::int64_t now, cons
                 energy += v * v;
             }
             const float score = corr / std::sqrt(energy);
+            scores[shift + range] = score;
             if (score > bestScore)
             {
                 bestScore = score;
                 bestShift = shift;
             }
         }
-        chosen = target - static_cast<double>(bestShift);
+        // The best match to a fraction of a sample. The comparison was made
+        // between whole-sample positions, so what it found is the distance
+        // between them: move the head by that, not to a rounded place.
+        double fraction = 0.0;
+        if (bestShift > -range && bestShift < range)
+        {
+            const float a = scores[bestShift + range - 1];
+            const float c = scores[bestShift + range + 1];
+            const float curvature = a - 2.0f * bestScore + c;
+            if (a > -1.0e29f && c > -1.0e29f && curvature < -1.0e-12f)
+                fraction = std::clamp(0.5 * static_cast<double>(a - c) / static_cast<double>(curvature), -1.0, 1.0);
+        }
+        chosen = delayA_ - (static_cast<double>(newRead - oldRead + bestShift) + fraction);
     }
 
     delayB_ = delayA_;
@@ -103,8 +119,10 @@ void FastShifter::process(const History& history, const ShiftControl& control, f
 
     // Pitching up shortens the delay and the outgoing head keeps shortening
     // through the crossfade, so leave room for that before it reaches the newest
-    // sample.
-    const double delayMin = kGuard + fadeLength * std::max(0.0, -rate);
+    // sample. Pitching down lands a jump at delayMin, so leave room there for the
+    // correlation to slide either way: without it every splice was cut short by a
+    // sample or two, which read as up to 33 cents flat on a big drop.
+    const double delayMin = kGuard + (rate > 0.0 ? 2.0 + period / 8.0 : fadeLength * -rate);
     const double delayMax = delayMin + span;
     const double ceiling = static_cast<double>(history.capacity()) - 64.0 - 2.0 * span;
 
@@ -126,19 +144,21 @@ void FastShifter::process(const History& history, const ShiftControl& control, f
 
         const double positionA = static_cast<double>(now) - delayA_;
         float left = history.cubic(0, positionA);
-        float right = history.cubic(1, positionA);
+        float right = harmonyVoice_ ? 0.0f : history.cubic(1, positionA);
         if (fading_)
         {
             const double positionB = static_cast<double>(now) - std::max(delayB_, kGuard);
             const float t = static_cast<float>(fadePosition_) / static_cast<float>(fadeLength_);
             const float gain = 0.5f - 0.5f * static_cast<float>(std::cos(kPi * t));
             left = gain * left + (1.0f - gain) * history.cubic(0, positionB);
-            right = gain * right + (1.0f - gain) * history.cubic(1, positionB);
+            if (!harmonyVoice_)
+                right = gain * right + (1.0f - gain) * history.cubic(1, positionB);
             if (++fadePosition_ >= fadeLength_)
                 fading_ = false;
         }
         outLeft[i] = left;
-        outRight[i] = right;
+        if (!harmonyVoice_)
+            outRight[i] = right;
     }
 }
 

@@ -5,10 +5,10 @@ bundle: qune.vst3
 kind: Audio effect
 category: processor
 group: spectral
-role: Pitch quantiser
+role: Pitch quantiser and harmoniser
 screenshot: /assets/plugins/qune.png
 capabilities: [audio input, audio output, MIDI note input, MIDI note output, reported latency]
-summary: Tracks the pitch of a voice or single-note instrument and moves it to the nearest note of one of 24 scales, or to MIDI notes you hold. Three quality tiers, glide, formant preserve and shift.
+summary: Tracks the pitch of a voice or single-note instrument and moves it to the nearest note of one of 24 scales, or to MIDI notes you hold. A held chord can be sung in harmony by the same voice. Three quality tiers, glide, formant preserve and shift.
 ---
 
 ## Opinion
@@ -26,6 +26,10 @@ heard and where it was sent, which is the quickest way to tell whether **Stickin
 **Voicing** are set for your source.
 
 It follows one pitch. Feed it a voice, a bass or a lead line, not a chord.
+
+With **Harmony** on, hold a chord and sing: the voice sings those notes too. It has no attack of
+its own. Hold the chord first and it comes in with you; change chord in the middle of a long note
+and it crosses over there. Use Quality **Good** for this.
 
 ## Functionality
 
@@ -49,6 +53,11 @@ released notes, CC 120/123 clear them. **When no key is held** chooses between l
 voice alone and falling back to the scale. No other CCs are mapped; automate the host
 parameters.
 
+**Harmony.** Each held key, up to eight, is a voice made by shifting the input to that note.
+Voices sound only while a pitch is being sung, hold the chord while the singer moves, and leave
+breath and consonants to the lead. Keys are delayed by the latency, so a chord lands on the
+syllable it was played with. **Octave** keeps the notes as played or puts them near the singer.
+
 **MIDI out.** While a pitch is being corrected, Qune also sends the note it is moving it to
 as MIDI note-on/note-off, one note at a time and legato (the new note-on goes out before the
 old note-off). That makes it a voice-to-MIDI converter that snaps to the scale: route it to
@@ -67,7 +76,7 @@ It is timed when the pitch is detected, so it leads the delayed audio by the rep
 | Bend Range | 0-24 st | 2 | |
 | Amount | -100 to +200 % | 100 % | Above 100 % overshoots the note; negative pushes the pitch away from it |
 | Glide | 0-1000 ms | 20 ms | 0 = off |
-| Stickiness | 0-50 cents | 15 | |
+| Stickiness | 0-50 cents | 30 | |
 | Transpose | -24 to +24 st | 0 | Whole semitones |
 | Quality | Fast, Good, Best | Good | Changing it ducks the output for about 10 ms |
 | Range | Bass, Voice, Lead, Wide | Voice | 40-400, 90-900, 160-1600, 40-1600 Hz |
@@ -79,10 +88,19 @@ It is timed when the pitch is detected, so it leads the delayed audio by the rep
 | MIDI Out | Off, On | On | Target note as note-on/off |
 | Out Channel | 1-16 | 1 | |
 | Out Velocity | 1-127 | 100 | Fixed |
+| Harmony | Off, On | Off | Sings held MIDI notes |
+| Harmony Level | -36 to +6 dB | -6 | Each voice |
+| Lead Level | -60 to +6 dB | 0 | The minimum is off |
+| Harmony Register | As played, Near voice | As played | |
+| Harmony Formant | 0-100 % | 20 % | 0 keeps the singer's formants; Good and Best |
+| Harmony Vibrato | 0-100 % | 60 % | Share of the singer's vibrato |
+| Harmony Fade | 1-1000 ms | 25 ms | Key fade in and out |
+| Harmony Spread | 0-100 % | 50 % | |
+| Harmony Humanise | 0-100 % | 25 % | Tuning drift and lateness per voice |
+| Harmony Velocity | 0-100 % | 50 % | |
 
 ### Status
 
 Core DSP, 190 000 deterministic checks, the VST3 target and the catalogue screenshot are
-complete. It has not been auditioned on real voices and has not been run in a host, so
-latency reporting, quality switching under automation and MIDI input are unverified outside
-the test rig.
+complete. The harmony has been measured on three recorded singers, and the plugin run in Carla
+with a voice playing. It has not been judged by ear or tried in REAPER.

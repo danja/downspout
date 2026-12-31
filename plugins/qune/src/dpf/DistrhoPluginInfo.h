@@ -25,7 +25,7 @@
 #define DISTRHO_PLUGIN_WANT_LATENCY     1
 // Every setting is a parameter, which DPF saves by symbol. No plugin state.
 #define DISTRHO_PLUGIN_VST3_CATEGORIES  "Fx|Pitch Shift"
-#define DISTRHO_UI_DEFAULT_WIDTH        920
+#define DISTRHO_UI_DEFAULT_WIDTH        1216
 #define DISTRHO_UI_DEFAULT_HEIGHT       672
 #define DISTRHO_UI_USE_NANOVG           1
 
