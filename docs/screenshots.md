@@ -121,6 +121,7 @@ Current output filenames:
 - `tops.png`
 - `clatter.png`
 - `gaspipe.png`
+- `nodal.png`
 - `spense.png`
 - `heavyverb.png`
 - `interleaver.png`

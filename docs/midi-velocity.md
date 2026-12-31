@@ -38,6 +38,7 @@ exception: a 0-velocity note-on starts a silent note.
 | magneto | Modifier | Velocity sets **Throttle**, changing RPM/engine noise rather than note amplitude | `plugins/magneto/src/dpf/MagnetoPlugin.cpp:296-315`, `plugins/magneto/include/magneto_params.hpp:151-155` |
 | monochord | Full | Blended into string level by **Velocity** (default 70 %) | `plugins/monochord/src/monochord_core.cpp:77-98,127-134,339` |
 | mosaic | Full | Slice gain `0.25 + 0.75 * vel/127`; autonomous triggers use a fixed 96 | `plugins/mosaic/src/mosaic_core.cpp:48,58,62`; test `plugins/mosaic/tests/mosaic_core_tests.cpp:205` |
+| nodal | Full | Force of the hit, scaled by **Dynamics** (default 75 %): level, contact time and so tone, pitch drop and bloom | `plugins/nodal/src/nodal_engine.cpp` (`playNote`, `strike`); test `testDynamicsAndWander` in `plugins/nodal/tests/nodal_core_tests.cpp` |
 | moka | Full | Partial amplitude `0.25 + 0.75 * vel/127` and mallet transient; velocity also seeds the burst | `plugins/moka/src/moka_engine.cpp:78-81,175-182,221,237,466-493`; test `plugins/moka/tests/moka_core_tests.cpp:185-196` |
 | paunchlad | Full | Launchpad press strength scales generated audio level and sends | `plugins/paunchlad/src/paunchlad_processor.cpp:235-244,284,321-460` |
 | plank | Full | Pluck gain `0.25 + 0.75 * vel/127`; MIDI-thru note-ons preserve the incoming velocity | `plugins/plank/src/plank_core.cpp:381,405,455,817`; test `plugins/plank/tests/plank_core_tests.cpp:296` |

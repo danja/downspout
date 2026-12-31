@@ -77,6 +77,7 @@ downspout-<version>-<platform>-vst3.zip
 ├── tops.vst3/
 ├── clatter.vst3/
 ├── gaspipe.vst3/
+├── nodal.vst3/
 ├── spense.vst3/
 ├── heavyverb.vst3/
 ├── interleaver.vst3/

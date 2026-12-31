@@ -441,6 +441,10 @@ Progress as of 2026-05-27:
   for the Akai MIDImix: portable engine, controller map with pickup and lights, scenes and undo, a panel that copies
   the desk, core tests, manual and overlay PDFs. Checked in Carla with a simulated MIDImix. Listening, REAPER, the
   real MIDImix and the overlay's control positions remain. See `plugins/gaspipe/docs/design.md`.
+- `nodal` is an original physically modelled drum kit on ideas from [Antinode](https://github.com/jackobailey/antinode)
+  (which has no licence, so none of its code or data is used): nine pieces as permanent banks of modes, a drawn kit that is
+  hit where it is clicked, nine kits, core tests. Checked in Carla. Listening, REAPER and a real electronic kit remain.
+  See `plugins/nodal/docs/design.md`.
 - `magneto` now exists as an original physically informed combustion engine
   sound generator ported from Baldan et al., SIVE'15: four-stroke cycle
   functions, per-cylinder digital waveguides with valve-modulated feedback and

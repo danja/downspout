@@ -1,0 +1,29 @@
+@prefix trn:  <http://purl.org/stuff/transmissions/> .
+@prefix dsp:  <http://purl.org/stuff/transmissions/plugins/downspout/> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix foaf: <http://xmlns.com/foaf/0.1/> .
+@prefix pu:   <http://purl.org/stuff/plugin-universe/> .
+
+dsp:nodal a trn:PluginProfile ;
+    rdfs:label "Nodal" ;
+    rdfs:comment "Physically modelled drum kit: five drums and four cymbals or gongs built from size, tension and thickness, sounding different wherever they are hit. Rolls build up, drums ring in sympathy, and nine kits run from a jazz set to timpani and gongs. Ideas from Antinode (https://github.com/jackobailey/antinode)." ;
+    trn:bundleName "nodal.vst3" ;
+    trn:vendor "danja" ;
+    foaf:homepage <https://danja.github.io/downspout/plugins/nodal/> ;
+    trn:role trn:Instrument ;
+    trn:fillsPart trn:DrumPart ;
+    trn:accepts trn:Midi ;
+    trn:produces trn:Audio ;
+    trn:recommendedAfter dsp:drumgen ;
+    trn:caution "General MIDI mode plays only notes 22, 26, 35-38, 40-53, 55, 57 and 59, plus each piece's own Note. Velocity changes tone as well as level; note-off is ignored. CC 4 is the hat pedal, CC 16-18 move the spot on snare, ride and toms, and polyphonic aftertouch chokes. Loading a kit happens in the panel, not by a parameter." ;
+    trn:parameter [ rdfs:label "Snare Size" ; trn:symbol "snare_size" ; trn:range "15-100 cm" ; rdfs:comment "Diameter; every piece has a Size (kick, snare, tom1, tom2, floor, hat, crash, ride, spare). Bigger is lower." ] ;
+    trn:parameter [ rdfs:label "Snare Tension" ; trn:symbol "snare_tension" ; trn:range "200-8000 N/m" ; rdfs:comment "How tight the skin is; every drum has one. Four times the tension is up to an octave higher." ] ;
+    trn:parameter [ rdfs:label "Snare Spot" ; trn:symbol "snare_spot" ; trn:range "0-1" ; rdfs:comment "Where notes hit: 0 is the middle, 1 the rim or edge. Every piece has one." ] ;
+    trn:parameter [ rdfs:label "Crash Bloom" ; trn:symbol "crash_bloom" ; trn:range "0-1" ; rdfs:comment "How much energy climbs to the treble after a hard hit; every cymbal has one." ] ;
+    trn:parameter [ rdfs:label "Hat Open" ; trn:symbol "hat_open" ; trn:range "0-1" ; rdfs:comment "How far an open-hat note opens the hat." ] ;
+    trn:parameter [ rdfs:label "Sympathy" ; trn:symbol "sympathy" ; trn:range "0-1" ; rdfs:comment "How much the drums ring along with the rest of the kit." ] ;
+    trn:parameter [ rdfs:label "Dynamics" ; trn:symbol "dynamics" ; trn:range "0-1" ; rdfs:comment "How much velocity matters; at 0 every note is the same hit." ] ;
+    trn:parameter [ rdfs:label "Wander" ; trn:symbol "wander" ; trn:range "0-1" ; rdfs:comment "Small changes of place and strength from hit to hit." ] ;
+    trn:parameter [ rdfs:label "Room" ; trn:symbol "room" ; trn:range "0-1" ; rdfs:comment "Reverb amount." ] ;
+    trn:parameter [ rdfs:label "Note Map" ; trn:symbol "note_map" ; trn:range "0-1" ; rdfs:comment "General MIDI (default), or only each piece's own Note." ] ;
+    pu:supportedPlatform pu:Windows, pu:MacOS, pu:Linux .

@@ -479,6 +479,10 @@ Chaotic glitch instrument with performance scenes, live and hidden parameters, m
 
 Physical modelling instrument with four coupled pipes per note. Each pipe has a Steam, Flue, Reed or Lip mouth and its own 24 controls, so it covers flutes, reeds, brass, bells, plucks and drones. Laid out for an Akai MIDImix with light feedback, and playable without a keyboard through Drone and Strike. Route its MIDI output only to the MIDImix, and keep Conductor CCs off its MIDImix channel.
 
+### Nodal (`nodal.vst3`)
+
+Physically modelled drum kit in one instrument: kick, snare, three toms, hat, crash, ride and a spare cymbal or gong. Follows the General MIDI drum notes, so DrumGen or any drum clip can drive it alone, in place of the four drum generators. Velocity changes tone as well as level, repeated hits build up, and nine kits include timpani, hand drums and gongs. Kits are loaded from the panel, not by a parameter. It has its own room, so add reverb sparingly.
+
 ### Tuney VST (`tuney_vst.vst3`)
 
 Text-to-music instrument and MIDI generator derived from Tuney 0.3.39. Focused Unicode typing or stored text is mapped through configurable alphabets, scales, and microtonal tunings, then played with seeded free-time phrasing through a simple polyphonic synth and ordinary MIDI output.

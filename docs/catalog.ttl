@@ -16421,6 +16421,2022 @@ dsp:nam a trn:PluginProfile ;
     rdfs:comment "Neural Amp Modeler player: loads a .nam amp/pedal model and a .wav cabinet impulse response, with input gain, noise gate, three-band tone, IR cuts, dry/wet and output level." ;
     foaf:homepage <https://danja.github.io/downspout/plugins/nam/> .
 
+dsp:nodal a trn:PluginProfile ;
+    rdfs:label "Nodal" ;
+    pu:supportedPlatform pu:Linux,
+        pu:MacOS,
+        pu:Windows ;
+    trn:accepts trn:Midi ;
+    trn:audioInputs 0 ;
+    trn:audioOutputs 2 ;
+    trn:bundleName "nodal.vst3" ;
+    trn:caution "General MIDI mode plays only notes 22, 26, 35-38, 40-53, 55, 57 and 59, plus each piece's own Note. Velocity changes tone as well as level; note-off is ignored. CC 4 is the hat pedal, CC 16-18 move the spot on snare, ride and toms, and polyphonic aftertouch chokes. Loading a kit happens in the panel, not by a parameter." ;
+    trn:fillsPart trn:DrumPart ;
+    trn:midiInputs 1 ;
+    trn:midiOutputs 0 ;
+    trn:parameter [ rdfs:label "Kick Size" ;
+            lv2:index 0 ;
+            lv2:maximum 100 ;
+            lv2:minimum 15 ;
+            lv2:portProperty pprops:logarithmic ;
+            trn:default 56 ;
+            trn:paramId 2082 ;
+            trn:symbol "kick_size" ;
+            trn:unit "cm" ],
+        [ rdfs:label "Kick Depth" ;
+            lv2:index 1 ;
+            lv2:maximum 100 ;
+            lv2:minimum 4 ;
+            lv2:portProperty pprops:logarithmic ;
+            trn:default 45 ;
+            trn:paramId 2083 ;
+            trn:symbol "kick_depth" ;
+            trn:unit "cm" ],
+        [ rdfs:label "Kick Wires" ;
+            lv2:index 10 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 0 ;
+            trn:paramId 2092 ;
+            trn:symbol "kick_wires" ],
+        [ rdfs:label "Floor Pan" ;
+            lv2:index 100 ;
+            lv2:maximum 1 ;
+            lv2:minimum -1 ;
+            trn:default 4.2e-01 ;
+            trn:paramId 2182 ;
+            trn:symbol "floor_pan" ],
+        [ rdfs:label "Floor Note" ;
+            lv2:index 101 ;
+            lv2:maximum 127 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:default 41 ;
+            trn:paramId 2183 ;
+            trn:symbol "floor_note" ],
+        [ rdfs:label "Floor Node 0,1" ;
+            lv2:index 102 ;
+            lv2:maximum 2 ;
+            lv2:minimum 0 ;
+            trn:default 1 ;
+            trn:paramId 2184 ;
+            trn:symbol "floor_node1" ;
+            trn:unit "x" ],
+        [ rdfs:label "Floor Node 1,1" ;
+            lv2:index 103 ;
+            lv2:maximum 2 ;
+            lv2:minimum 0 ;
+            trn:default 1 ;
+            trn:paramId 2185 ;
+            trn:symbol "floor_node2" ;
+            trn:unit "x" ],
+        [ rdfs:label "Floor Node 2,1" ;
+            lv2:index 104 ;
+            lv2:maximum 2 ;
+            lv2:minimum 0 ;
+            trn:default 1 ;
+            trn:paramId 2186 ;
+            trn:symbol "floor_node3" ;
+            trn:unit "x" ],
+        [ rdfs:label "Floor Node 0,2" ;
+            lv2:index 105 ;
+            lv2:maximum 2 ;
+            lv2:minimum 0 ;
+            trn:default 1 ;
+            trn:paramId 2187 ;
+            trn:symbol "floor_node4" ;
+            trn:unit "x" ],
+        [ rdfs:label "Floor Node 3,1" ;
+            lv2:index 106 ;
+            lv2:maximum 2 ;
+            lv2:minimum 0 ;
+            trn:default 1 ;
+            trn:paramId 2188 ;
+            trn:symbol "floor_node5" ;
+            trn:unit "x" ],
+        [ rdfs:label "Floor Node 1,2" ;
+            lv2:index 107 ;
+            lv2:maximum 2 ;
+            lv2:minimum 0 ;
+            trn:default 1 ;
+            trn:paramId 2189 ;
+            trn:symbol "floor_node6" ;
+            trn:unit "x" ],
+        [ rdfs:label "Floor Node 4,1" ;
+            lv2:index 108 ;
+            lv2:maximum 2 ;
+            lv2:minimum 0 ;
+            trn:default 1 ;
+            trn:paramId 2190 ;
+            trn:symbol "floor_node7" ;
+            trn:unit "x" ],
+        [ rdfs:label "Floor Node rest" ;
+            lv2:index 109 ;
+            lv2:maximum 2 ;
+            lv2:minimum 0 ;
+            trn:default 1 ;
+            trn:paramId 2191 ;
+            trn:symbol "floor_node8" ;
+            trn:unit "x" ],
+        [ rdfs:label "Kick Level" ;
+            lv2:index 11 ;
+            lv2:maximum 12 ;
+            lv2:minimum -40 ;
+            trn:default 3.7e+00 ;
+            trn:paramId 2093 ;
+            trn:symbol "kick_level" ;
+            trn:unit "dB" ],
+        [ rdfs:label "Hat Size" ;
+            lv2:index 110 ;
+            lv2:maximum 130 ;
+            lv2:minimum 15 ;
+            lv2:portProperty pprops:logarithmic ;
+            trn:default 3.56e+01 ;
+            trn:paramId 2192 ;
+            trn:symbol "hat_size" ;
+            trn:unit "cm" ],
+        [ rdfs:label "Hat Thickness" ;
+            lv2:index 111 ;
+            lv2:maximum 6 ;
+            lv2:minimum 4e-01 ;
+            lv2:portProperty pprops:logarithmic ;
+            trn:default 1.1e+00 ;
+            trn:paramId 2193 ;
+            trn:symbol "hat_thickness" ;
+            trn:unit "mm" ],
+        [ rdfs:label "Hat Bell" ;
+            lv2:index 112 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 3.5e-01 ;
+            trn:paramId 2194 ;
+            trn:symbol "hat_bell" ],
+        [ rdfs:label "Hat Hammer" ;
+            lv2:index 113 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 4.5e-01 ;
+            trn:paramId 2195 ;
+            trn:symbol "hat_hammer" ],
+        [ rdfs:label "Hat Open" ;
+            lv2:index 114 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 8e-01 ;
+            trn:paramId 2196 ;
+            trn:symbol "hat_open" ;
+            rdfs:comment "How far an open-hat note opens the hat." ],
+        [ rdfs:label "Hat Beater" ;
+            lv2:index 115 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 8.5e-01 ;
+            trn:paramId 2197 ;
+            trn:symbol "hat_beater" ],
+        [ rdfs:label "Hat Spot" ;
+            lv2:index 116 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 7.5e-01 ;
+            trn:paramId 2198 ;
+            trn:symbol "hat_spot" ],
+        [ rdfs:label "Hat Damping" ;
+            lv2:index 117 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 0 ;
+            trn:paramId 2199 ;
+            trn:symbol "hat_damping" ],
+        [ rdfs:label "Hat Ring" ;
+            lv2:index 118 ;
+            lv2:maximum 4 ;
+            lv2:minimum 2.5e-01 ;
+            lv2:portProperty pprops:logarithmic ;
+            trn:default 1 ;
+            trn:paramId 2200 ;
+            trn:symbol "hat_ring" ;
+            trn:unit "x" ],
+        [ rdfs:label "Hat Bloom" ;
+            lv2:index 119 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 4e-01 ;
+            trn:paramId 2201 ;
+            trn:symbol "hat_bloom" ],
+        [ rdfs:label "Kick Pan" ;
+            lv2:index 12 ;
+            lv2:maximum 1 ;
+            lv2:minimum -1 ;
+            trn:default 0 ;
+            trn:paramId 2094 ;
+            trn:symbol "kick_pan" ],
+        [ rdfs:label "Hat Rivets" ;
+            lv2:index 120 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 0 ;
+            trn:paramId 2202 ;
+            trn:symbol "hat_rivets" ],
+        [ rdfs:label "Hat Level" ;
+            lv2:index 121 ;
+            lv2:maximum 12 ;
+            lv2:minimum -40 ;
+            trn:default -3.2e+00 ;
+            trn:paramId 2203 ;
+            trn:symbol "hat_level" ;
+            trn:unit "dB" ],
+        [ rdfs:label "Hat Pan" ;
+            lv2:index 122 ;
+            lv2:maximum 1 ;
+            lv2:minimum -1 ;
+            trn:default -4e-01 ;
+            trn:paramId 2204 ;
+            trn:symbol "hat_pan" ],
+        [ rdfs:label "Hat Note" ;
+            lv2:index 123 ;
+            lv2:maximum 127 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:default 42 ;
+            trn:paramId 2205 ;
+            trn:symbol "hat_note" ],
+        [ rdfs:label "Hat Band <250" ;
+            lv2:index 124 ;
+            lv2:maximum 2 ;
+            lv2:minimum 0 ;
+            trn:default 1 ;
+            trn:paramId 2206 ;
+            trn:symbol "hat_node1" ;
+            trn:unit "x" ],
+        [ rdfs:label "Hat Band 250" ;
+            lv2:index 125 ;
+            lv2:maximum 2 ;
+            lv2:minimum 0 ;
+            trn:default 1 ;
+            trn:paramId 2207 ;
+            trn:symbol "hat_node2" ;
+            trn:unit "x" ],
+        [ rdfs:label "Hat Band 500" ;
+            lv2:index 126 ;
+            lv2:maximum 2 ;
+            lv2:minimum 0 ;
+            trn:default 1 ;
+            trn:paramId 2208 ;
+            trn:symbol "hat_node3" ;
+            trn:unit "x" ],
+        [ rdfs:label "Hat Band 1k" ;
+            lv2:index 127 ;
+            lv2:maximum 2 ;
+            lv2:minimum 0 ;
+            trn:default 1 ;
+            trn:paramId 2209 ;
+            trn:symbol "hat_node4" ;
+            trn:unit "x" ],
+        [ rdfs:label "Hat Band 2k" ;
+            lv2:index 128 ;
+            lv2:maximum 2 ;
+            lv2:minimum 0 ;
+            trn:default 1 ;
+            trn:paramId 2210 ;
+            trn:symbol "hat_node5" ;
+            trn:unit "x" ],
+        [ rdfs:label "Hat Band 4k" ;
+            lv2:index 129 ;
+            lv2:maximum 2 ;
+            lv2:minimum 0 ;
+            trn:default 1 ;
+            trn:paramId 2211 ;
+            trn:symbol "hat_node6" ;
+            trn:unit "x" ],
+        [ rdfs:label "Kick Note" ;
+            lv2:index 13 ;
+            lv2:maximum 127 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:default 36 ;
+            trn:paramId 2095 ;
+            trn:symbol "kick_note" ],
+        [ rdfs:label "Hat Band 8k" ;
+            lv2:index 130 ;
+            lv2:maximum 2 ;
+            lv2:minimum 0 ;
+            trn:default 1 ;
+            trn:paramId 2212 ;
+            trn:symbol "hat_node7" ;
+            trn:unit "x" ],
+        [ rdfs:label "Hat Band 12k" ;
+            lv2:index 131 ;
+            lv2:maximum 2 ;
+            lv2:minimum 0 ;
+            trn:default 1 ;
+            trn:paramId 2213 ;
+            trn:symbol "hat_node8" ;
+            trn:unit "x" ],
+        [ rdfs:label "Crash Size" ;
+            lv2:index 132 ;
+            lv2:maximum 130 ;
+            lv2:minimum 15 ;
+            lv2:portProperty pprops:logarithmic ;
+            trn:default 43 ;
+            trn:paramId 2214 ;
+            trn:symbol "crash_size" ;
+            trn:unit "cm" ],
+        [ rdfs:label "Crash Thickness" ;
+            lv2:index 133 ;
+            lv2:maximum 6 ;
+            lv2:minimum 4e-01 ;
+            lv2:portProperty pprops:logarithmic ;
+            trn:default 9e-01 ;
+            trn:paramId 2215 ;
+            trn:symbol "crash_thickness" ;
+            trn:unit "mm" ],
+        [ rdfs:label "Crash Bell" ;
+            lv2:index 134 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 4e-01 ;
+            trn:paramId 2216 ;
+            trn:symbol "crash_bell" ],
+        [ rdfs:label "Crash Hammer" ;
+            lv2:index 135 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 5e-01 ;
+            trn:paramId 2217 ;
+            trn:symbol "crash_hammer" ],
+        [ rdfs:label "Crash Open" ;
+            lv2:index 136 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 1 ;
+            trn:paramId 2218 ;
+            trn:symbol "crash_open" ],
+        [ rdfs:label "Crash Beater" ;
+            lv2:index 137 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 7.5e-01 ;
+            trn:paramId 2219 ;
+            trn:symbol "crash_beater" ],
+        [ rdfs:label "Crash Spot" ;
+            lv2:index 138 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 9.5e-01 ;
+            trn:paramId 2220 ;
+            trn:symbol "crash_spot" ],
+        [ rdfs:label "Crash Damping" ;
+            lv2:index 139 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 0 ;
+            trn:paramId 2221 ;
+            trn:symbol "crash_damping" ],
+        [ rdfs:label "Kick Node 0,1" ;
+            lv2:index 14 ;
+            lv2:maximum 2 ;
+            lv2:minimum 0 ;
+            trn:default 1 ;
+            trn:paramId 2096 ;
+            trn:symbol "kick_node1" ;
+            trn:unit "x" ],
+        [ rdfs:label "Crash Ring" ;
+            lv2:index 140 ;
+            lv2:maximum 4 ;
+            lv2:minimum 2.5e-01 ;
+            lv2:portProperty pprops:logarithmic ;
+            trn:default 1 ;
+            trn:paramId 2222 ;
+            trn:symbol "crash_ring" ;
+            trn:unit "x" ],
+        [ rdfs:label "Crash Bloom" ;
+            lv2:index 141 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 7.5e-01 ;
+            trn:paramId 2223 ;
+            trn:symbol "crash_bloom" ;
+            rdfs:comment "How much energy climbs to the treble after a hard hit; every cymbal has one." ],
+        [ rdfs:label "Crash Rivets" ;
+            lv2:index 142 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 0 ;
+            trn:paramId 2224 ;
+            trn:symbol "crash_rivets" ],
+        [ rdfs:label "Crash Level" ;
+            lv2:index 143 ;
+            lv2:maximum 12 ;
+            lv2:minimum -40 ;
+            trn:default -4.3e+00 ;
+            trn:paramId 2225 ;
+            trn:symbol "crash_level" ;
+            trn:unit "dB" ],
+        [ rdfs:label "Crash Pan" ;
+            lv2:index 144 ;
+            lv2:maximum 1 ;
+            lv2:minimum -1 ;
+            trn:default -4.5e-01 ;
+            trn:paramId 2226 ;
+            trn:symbol "crash_pan" ],
+        [ rdfs:label "Crash Note" ;
+            lv2:index 145 ;
+            lv2:maximum 127 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:default 49 ;
+            trn:paramId 2227 ;
+            trn:symbol "crash_note" ],
+        [ rdfs:label "Crash Band <250" ;
+            lv2:index 146 ;
+            lv2:maximum 2 ;
+            lv2:minimum 0 ;
+            trn:default 1 ;
+            trn:paramId 2228 ;
+            trn:symbol "crash_node1" ;
+            trn:unit "x" ],
+        [ rdfs:label "Crash Band 250" ;
+            lv2:index 147 ;
+            lv2:maximum 2 ;
+            lv2:minimum 0 ;
+            trn:default 1 ;
+            trn:paramId 2229 ;
+            trn:symbol "crash_node2" ;
+            trn:unit "x" ],
+        [ rdfs:label "Crash Band 500" ;
+            lv2:index 148 ;
+            lv2:maximum 2 ;
+            lv2:minimum 0 ;
+            trn:default 1 ;
+            trn:paramId 2230 ;
+            trn:symbol "crash_node3" ;
+            trn:unit "x" ],
+        [ rdfs:label "Crash Band 1k" ;
+            lv2:index 149 ;
+            lv2:maximum 2 ;
+            lv2:minimum 0 ;
+            trn:default 1 ;
+            trn:paramId 2231 ;
+            trn:symbol "crash_node4" ;
+            trn:unit "x" ],
+        [ rdfs:label "Kick Node 1,1" ;
+            lv2:index 15 ;
+            lv2:maximum 2 ;
+            lv2:minimum 0 ;
+            trn:default 1 ;
+            trn:paramId 2097 ;
+            trn:symbol "kick_node2" ;
+            trn:unit "x" ],
+        [ rdfs:label "Crash Band 2k" ;
+            lv2:index 150 ;
+            lv2:maximum 2 ;
+            lv2:minimum 0 ;
+            trn:default 1 ;
+            trn:paramId 2232 ;
+            trn:symbol "crash_node5" ;
+            trn:unit "x" ],
+        [ rdfs:label "Crash Band 4k" ;
+            lv2:index 151 ;
+            lv2:maximum 2 ;
+            lv2:minimum 0 ;
+            trn:default 1 ;
+            trn:paramId 2233 ;
+            trn:symbol "crash_node6" ;
+            trn:unit "x" ],
+        [ rdfs:label "Crash Band 8k" ;
+            lv2:index 152 ;
+            lv2:maximum 2 ;
+            lv2:minimum 0 ;
+            trn:default 1 ;
+            trn:paramId 2234 ;
+            trn:symbol "crash_node7" ;
+            trn:unit "x" ],
+        [ rdfs:label "Crash Band 12k" ;
+            lv2:index 153 ;
+            lv2:maximum 2 ;
+            lv2:minimum 0 ;
+            trn:default 1 ;
+            trn:paramId 2235 ;
+            trn:symbol "crash_node8" ;
+            trn:unit "x" ],
+        [ rdfs:label "Ride Size" ;
+            lv2:index 154 ;
+            lv2:maximum 130 ;
+            lv2:minimum 15 ;
+            lv2:portProperty pprops:logarithmic ;
+            trn:default 51 ;
+            trn:paramId 2236 ;
+            trn:symbol "ride_size" ;
+            trn:unit "cm" ],
+        [ rdfs:label "Ride Thickness" ;
+            lv2:index 155 ;
+            lv2:maximum 6 ;
+            lv2:minimum 4e-01 ;
+            lv2:portProperty pprops:logarithmic ;
+            trn:default 1.7e+00 ;
+            trn:paramId 2237 ;
+            trn:symbol "ride_thickness" ;
+            trn:unit "mm" ],
+        [ rdfs:label "Ride Bell" ;
+            lv2:index 156 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 4.5e-01 ;
+            trn:paramId 2238 ;
+            trn:symbol "ride_bell" ],
+        [ rdfs:label "Ride Hammer" ;
+            lv2:index 157 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 3.5e-01 ;
+            trn:paramId 2239 ;
+            trn:symbol "ride_hammer" ],
+        [ rdfs:label "Ride Open" ;
+            lv2:index 158 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 1 ;
+            trn:paramId 2240 ;
+            trn:symbol "ride_open" ],
+        [ rdfs:label "Ride Beater" ;
+            lv2:index 159 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 9e-01 ;
+            trn:paramId 2241 ;
+            trn:symbol "ride_beater" ],
+        [ rdfs:label "Kick Node 2,1" ;
+            lv2:index 16 ;
+            lv2:maximum 2 ;
+            lv2:minimum 0 ;
+            trn:default 1 ;
+            trn:paramId 2098 ;
+            trn:symbol "kick_node3" ;
+            trn:unit "x" ],
+        [ rdfs:label "Ride Spot" ;
+            lv2:index 160 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 6e-01 ;
+            trn:paramId 2242 ;
+            trn:symbol "ride_spot" ],
+        [ rdfs:label "Ride Damping" ;
+            lv2:index 161 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 0 ;
+            trn:paramId 2243 ;
+            trn:symbol "ride_damping" ],
+        [ rdfs:label "Ride Ring" ;
+            lv2:index 162 ;
+            lv2:maximum 4 ;
+            lv2:minimum 2.5e-01 ;
+            lv2:portProperty pprops:logarithmic ;
+            trn:default 1.1e+00 ;
+            trn:paramId 2244 ;
+            trn:symbol "ride_ring" ;
+            trn:unit "x" ],
+        [ rdfs:label "Ride Bloom" ;
+            lv2:index 163 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 2.5e-01 ;
+            trn:paramId 2245 ;
+            trn:symbol "ride_bloom" ],
+        [ rdfs:label "Ride Rivets" ;
+            lv2:index 164 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 0 ;
+            trn:paramId 2246 ;
+            trn:symbol "ride_rivets" ],
+        [ rdfs:label "Ride Level" ;
+            lv2:index 165 ;
+            lv2:maximum 12 ;
+            lv2:minimum -40 ;
+            trn:default -4.7e+00 ;
+            trn:paramId 2247 ;
+            trn:symbol "ride_level" ;
+            trn:unit "dB" ],
+        [ rdfs:label "Ride Pan" ;
+            lv2:index 166 ;
+            lv2:maximum 1 ;
+            lv2:minimum -1 ;
+            trn:default 4.5e-01 ;
+            trn:paramId 2248 ;
+            trn:symbol "ride_pan" ],
+        [ rdfs:label "Ride Note" ;
+            lv2:index 167 ;
+            lv2:maximum 127 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:default 51 ;
+            trn:paramId 2249 ;
+            trn:symbol "ride_note" ],
+        [ rdfs:label "Ride Band <250" ;
+            lv2:index 168 ;
+            lv2:maximum 2 ;
+            lv2:minimum 0 ;
+            trn:default 1 ;
+            trn:paramId 2250 ;
+            trn:symbol "ride_node1" ;
+            trn:unit "x" ],
+        [ rdfs:label "Ride Band 250" ;
+            lv2:index 169 ;
+            lv2:maximum 2 ;
+            lv2:minimum 0 ;
+            trn:default 1 ;
+            trn:paramId 2251 ;
+            trn:symbol "ride_node2" ;
+            trn:unit "x" ],
+        [ rdfs:label "Kick Node 0,2" ;
+            lv2:index 17 ;
+            lv2:maximum 2 ;
+            lv2:minimum 0 ;
+            trn:default 1 ;
+            trn:paramId 2099 ;
+            trn:symbol "kick_node4" ;
+            trn:unit "x" ],
+        [ rdfs:label "Ride Band 500" ;
+            lv2:index 170 ;
+            lv2:maximum 2 ;
+            lv2:minimum 0 ;
+            trn:default 1 ;
+            trn:paramId 2252 ;
+            trn:symbol "ride_node3" ;
+            trn:unit "x" ],
+        [ rdfs:label "Ride Band 1k" ;
+            lv2:index 171 ;
+            lv2:maximum 2 ;
+            lv2:minimum 0 ;
+            trn:default 1 ;
+            trn:paramId 2253 ;
+            trn:symbol "ride_node4" ;
+            trn:unit "x" ],
+        [ rdfs:label "Ride Band 2k" ;
+            lv2:index 172 ;
+            lv2:maximum 2 ;
+            lv2:minimum 0 ;
+            trn:default 1 ;
+            trn:paramId 2254 ;
+            trn:symbol "ride_node5" ;
+            trn:unit "x" ],
+        [ rdfs:label "Ride Band 4k" ;
+            lv2:index 173 ;
+            lv2:maximum 2 ;
+            lv2:minimum 0 ;
+            trn:default 1 ;
+            trn:paramId 2255 ;
+            trn:symbol "ride_node6" ;
+            trn:unit "x" ],
+        [ rdfs:label "Ride Band 8k" ;
+            lv2:index 174 ;
+            lv2:maximum 2 ;
+            lv2:minimum 0 ;
+            trn:default 1 ;
+            trn:paramId 2256 ;
+            trn:symbol "ride_node7" ;
+            trn:unit "x" ],
+        [ rdfs:label "Ride Band 12k" ;
+            lv2:index 175 ;
+            lv2:maximum 2 ;
+            lv2:minimum 0 ;
+            trn:default 1 ;
+            trn:paramId 2257 ;
+            trn:symbol "ride_node8" ;
+            trn:unit "x" ],
+        [ rdfs:label "Spare Size" ;
+            lv2:index 176 ;
+            lv2:maximum 130 ;
+            lv2:minimum 15 ;
+            lv2:portProperty pprops:logarithmic ;
+            trn:default 2.54e+01 ;
+            trn:paramId 2258 ;
+            trn:symbol "spare_size" ;
+            trn:unit "cm" ],
+        [ rdfs:label "Spare Thickness" ;
+            lv2:index 177 ;
+            lv2:maximum 6 ;
+            lv2:minimum 4e-01 ;
+            lv2:portProperty pprops:logarithmic ;
+            trn:default 8e-01 ;
+            trn:paramId 2259 ;
+            trn:symbol "spare_thickness" ;
+            trn:unit "mm" ],
+        [ rdfs:label "Spare Bell" ;
+            lv2:index 178 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 3.5e-01 ;
+            trn:paramId 2260 ;
+            trn:symbol "spare_bell" ],
+        [ rdfs:label "Spare Hammer" ;
+            lv2:index 179 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 5e-01 ;
+            trn:paramId 2261 ;
+            trn:symbol "spare_hammer" ],
+        [ rdfs:label "Kick Node 3,1" ;
+            lv2:index 18 ;
+            lv2:maximum 2 ;
+            lv2:minimum 0 ;
+            trn:default 1 ;
+            trn:paramId 2100 ;
+            trn:symbol "kick_node5" ;
+            trn:unit "x" ],
+        [ rdfs:label "Spare Open" ;
+            lv2:index 180 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 1 ;
+            trn:paramId 2262 ;
+            trn:symbol "spare_open" ],
+        [ rdfs:label "Spare Beater" ;
+            lv2:index 181 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 7.5e-01 ;
+            trn:paramId 2263 ;
+            trn:symbol "spare_beater" ],
+        [ rdfs:label "Spare Spot" ;
+            lv2:index 182 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 9.5e-01 ;
+            trn:paramId 2264 ;
+            trn:symbol "spare_spot" ],
+        [ rdfs:label "Spare Damping" ;
+            lv2:index 183 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 0 ;
+            trn:paramId 2265 ;
+            trn:symbol "spare_damping" ],
+        [ rdfs:label "Spare Ring" ;
+            lv2:index 184 ;
+            lv2:maximum 4 ;
+            lv2:minimum 2.5e-01 ;
+            lv2:portProperty pprops:logarithmic ;
+            trn:default 8e-01 ;
+            trn:paramId 2266 ;
+            trn:symbol "spare_ring" ;
+            trn:unit "x" ],
+        [ rdfs:label "Spare Bloom" ;
+            lv2:index 185 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 5.5e-01 ;
+            trn:paramId 2267 ;
+            trn:symbol "spare_bloom" ],
+        [ rdfs:label "Spare Rivets" ;
+            lv2:index 186 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 0 ;
+            trn:paramId 2268 ;
+            trn:symbol "spare_rivets" ],
+        [ rdfs:label "Spare Level" ;
+            lv2:index 187 ;
+            lv2:maximum 12 ;
+            lv2:minimum -40 ;
+            trn:default -4.6e+00 ;
+            trn:paramId 2269 ;
+            trn:symbol "spare_level" ;
+            trn:unit "dB" ],
+        [ rdfs:label "Spare Pan" ;
+            lv2:index 188 ;
+            lv2:maximum 1 ;
+            lv2:minimum -1 ;
+            trn:default 5.5e-01 ;
+            trn:paramId 2270 ;
+            trn:symbol "spare_pan" ],
+        [ rdfs:label "Spare Note" ;
+            lv2:index 189 ;
+            lv2:maximum 127 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:default 52 ;
+            trn:paramId 2271 ;
+            trn:symbol "spare_note" ],
+        [ rdfs:label "Kick Node 1,2" ;
+            lv2:index 19 ;
+            lv2:maximum 2 ;
+            lv2:minimum 0 ;
+            trn:default 1 ;
+            trn:paramId 2101 ;
+            trn:symbol "kick_node6" ;
+            trn:unit "x" ],
+        [ rdfs:label "Spare Band <250" ;
+            lv2:index 190 ;
+            lv2:maximum 2 ;
+            lv2:minimum 0 ;
+            trn:default 1 ;
+            trn:paramId 2272 ;
+            trn:symbol "spare_node1" ;
+            trn:unit "x" ],
+        [ rdfs:label "Spare Band 250" ;
+            lv2:index 191 ;
+            lv2:maximum 2 ;
+            lv2:minimum 0 ;
+            trn:default 1 ;
+            trn:paramId 2273 ;
+            trn:symbol "spare_node2" ;
+            trn:unit "x" ],
+        [ rdfs:label "Spare Band 500" ;
+            lv2:index 192 ;
+            lv2:maximum 2 ;
+            lv2:minimum 0 ;
+            trn:default 1 ;
+            trn:paramId 2274 ;
+            trn:symbol "spare_node3" ;
+            trn:unit "x" ],
+        [ rdfs:label "Spare Band 1k" ;
+            lv2:index 193 ;
+            lv2:maximum 2 ;
+            lv2:minimum 0 ;
+            trn:default 1 ;
+            trn:paramId 2275 ;
+            trn:symbol "spare_node4" ;
+            trn:unit "x" ],
+        [ rdfs:label "Spare Band 2k" ;
+            lv2:index 194 ;
+            lv2:maximum 2 ;
+            lv2:minimum 0 ;
+            trn:default 1 ;
+            trn:paramId 2276 ;
+            trn:symbol "spare_node5" ;
+            trn:unit "x" ],
+        [ rdfs:label "Spare Band 4k" ;
+            lv2:index 195 ;
+            lv2:maximum 2 ;
+            lv2:minimum 0 ;
+            trn:default 1 ;
+            trn:paramId 2277 ;
+            trn:symbol "spare_node6" ;
+            trn:unit "x" ],
+        [ rdfs:label "Spare Band 8k" ;
+            lv2:index 196 ;
+            lv2:maximum 2 ;
+            lv2:minimum 0 ;
+            trn:default 1 ;
+            trn:paramId 2278 ;
+            trn:symbol "spare_node7" ;
+            trn:unit "x" ],
+        [ rdfs:label "Spare Band 12k" ;
+            lv2:index 197 ;
+            lv2:maximum 2 ;
+            lv2:minimum 0 ;
+            trn:default 1 ;
+            trn:paramId 2279 ;
+            trn:symbol "spare_node8" ;
+            trn:unit "x" ],
+        [ rdfs:label "Volume" ;
+            lv2:index 198 ;
+            lv2:maximum 12 ;
+            lv2:minimum -40 ;
+            trn:default 0 ;
+            trn:paramId 2280 ;
+            trn:symbol "volume" ;
+            trn:unit "dB" ],
+        [ rdfs:label "Sympathy" ;
+            lv2:index 199 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 3e-01 ;
+            trn:paramId 2281 ;
+            trn:symbol "sympathy" ;
+            rdfs:comment "How much the drums ring along with the rest of the kit." ],
+        [ rdfs:label "Kick Tension" ;
+            lv2:index 2 ;
+            lv2:maximum 8000 ;
+            lv2:minimum 200 ;
+            lv2:portProperty pprops:logarithmic ;
+            trn:default 760 ;
+            trn:paramId 2084 ;
+            trn:symbol "kick_tension" ;
+            trn:unit "N/m" ],
+        [ rdfs:label "Kick Node 4,1" ;
+            lv2:index 20 ;
+            lv2:maximum 2 ;
+            lv2:minimum 0 ;
+            trn:default 1 ;
+            trn:paramId 2102 ;
+            trn:symbol "kick_node7" ;
+            trn:unit "x" ],
+        [ rdfs:label "Wander" ;
+            lv2:index 200 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 1.5e-01 ;
+            trn:paramId 2282 ;
+            trn:symbol "wander" ;
+            rdfs:comment "Small changes of place and strength from hit to hit." ],
+        [ rdfs:label "Dynamics" ;
+            lv2:index 201 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 7.5e-01 ;
+            trn:paramId 2283 ;
+            trn:symbol "dynamics" ;
+            rdfs:comment "How much velocity matters; at 0 every note is the same hit." ],
+        [ rdfs:label "Room" ;
+            lv2:index 202 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 2.2e-01 ;
+            trn:paramId 2284 ;
+            trn:symbol "room" ;
+            rdfs:comment "Reverb amount." ],
+        [ rdfs:label "Room Size" ;
+            lv2:index 203 ;
+            lv2:maximum 40 ;
+            lv2:minimum 2 ;
+            lv2:portProperty pprops:logarithmic ;
+            trn:default 7 ;
+            trn:paramId 2285 ;
+            trn:symbol "room_size" ;
+            trn:unit "m" ],
+        [ rdfs:label "Walls" ;
+            lv2:index 204 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 4.2e-01 ;
+            trn:paramId 2286 ;
+            trn:symbol "walls" ],
+        [ rdfs:label "Mics" ;
+            lv2:index 205 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 3e-01 ;
+            trn:paramId 2287 ;
+            trn:symbol "mics" ],
+        [ rdfs:label "Width" ;
+            lv2:index 206 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 8e-01 ;
+            trn:paramId 2288 ;
+            trn:symbol "width" ],
+        [ rdfs:label "Note Map" ;
+            lv2:index 207 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            lv2:scalePoint [ rdfs:label "General MIDI" ;
+                    rdf:value 0 ],
+                [ rdfs:label "Own Notes" ;
+                    rdf:value 1 ] ;
+            trn:default 0 ;
+            trn:paramId 2289 ;
+            trn:symbol "note_map" ;
+            rdfs:comment "General MIDI (default), or only each piece's own Note." ],
+        [ rdfs:label "Panel Spot" ;
+            lv2:index 208 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 3.5e-01 ;
+            trn:paramId 2290 ;
+            trn:symbol "panel_spot" ],
+        [ rdfs:label "Panel Angle" ;
+            lv2:index 209 ;
+            lv2:maximum 3.1416e+00 ;
+            lv2:minimum -3.1416e+00 ;
+            trn:default 6e-01 ;
+            trn:paramId 2291 ;
+            trn:symbol "panel_angle" ],
+        [ rdfs:label "Kick Node rest" ;
+            lv2:index 21 ;
+            lv2:maximum 2 ;
+            lv2:minimum 0 ;
+            trn:default 1 ;
+            trn:paramId 2103 ;
+            trn:symbol "kick_node8" ;
+            trn:unit "x" ],
+        [ rdfs:label "Panel Force" ;
+            lv2:index 210 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 7e-01 ;
+            trn:paramId 2292 ;
+            trn:symbol "panel_force" ],
+        [ rdfs:label "Panel Kit" ;
+            lv2:index 211 ;
+            lv2:maximum 9 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:default 1 ;
+            trn:paramId 2293 ;
+            trn:symbol "panel_kit" ],
+        [ rdfs:label "Hit Kick" ;
+            lv2:index 212 ;
+            lv2:maximum 1048576 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:default 0 ;
+            trn:paramId 2294 ;
+            trn:symbol "hit_kick" ],
+        [ rdfs:label "Hit Snare" ;
+            lv2:index 213 ;
+            lv2:maximum 1048576 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:default 0 ;
+            trn:paramId 2295 ;
+            trn:symbol "hit_snare" ],
+        [ rdfs:label "Hit Tom 1" ;
+            lv2:index 214 ;
+            lv2:maximum 1048576 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:default 0 ;
+            trn:paramId 2296 ;
+            trn:symbol "hit_tom1" ],
+        [ rdfs:label "Hit Tom 2" ;
+            lv2:index 215 ;
+            lv2:maximum 1048576 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:default 0 ;
+            trn:paramId 2297 ;
+            trn:symbol "hit_tom2" ],
+        [ rdfs:label "Hit Floor" ;
+            lv2:index 216 ;
+            lv2:maximum 1048576 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:default 0 ;
+            trn:paramId 2298 ;
+            trn:symbol "hit_floor" ],
+        [ rdfs:label "Hit Hat" ;
+            lv2:index 217 ;
+            lv2:maximum 1048576 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:default 0 ;
+            trn:paramId 2299 ;
+            trn:symbol "hit_hat" ],
+        [ rdfs:label "Hit Crash" ;
+            lv2:index 218 ;
+            lv2:maximum 1048576 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:default 0 ;
+            trn:paramId 2300 ;
+            trn:symbol "hit_crash" ],
+        [ rdfs:label "Hit Ride" ;
+            lv2:index 219 ;
+            lv2:maximum 1048576 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:default 0 ;
+            trn:paramId 2301 ;
+            trn:symbol "hit_ride" ],
+        [ rdfs:label "Snare Size" ;
+            lv2:index 22 ;
+            lv2:maximum 100 ;
+            lv2:minimum 15 ;
+            lv2:portProperty pprops:logarithmic ;
+            trn:default 3.56e+01 ;
+            trn:paramId 2104 ;
+            trn:symbol "snare_size" ;
+            trn:unit "cm" ;
+            rdfs:comment "Diameter; every piece has a Size (kick, snare, tom1, tom2, floor, hat, crash, ride, spare). Bigger is lower. Values: 15-100 cm." ],
+        [ rdfs:label "Hit Spare" ;
+            lv2:index 220 ;
+            lv2:maximum 1048576 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:default 0 ;
+            trn:paramId 2302 ;
+            trn:symbol "hit_spare" ],
+        [ rdfs:label "Damp All" ;
+            lv2:index 221 ;
+            lv2:maximum 1048576 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:default 0 ;
+            trn:paramId 2303 ;
+            trn:symbol "damp_all" ],
+        [ rdfs:label "Kick Ringing" ;
+            lv2:index 222 ;
+            lv2:maximum 4 ;
+            lv2:minimum 0 ;
+            trn:paramId 2304 ;
+            trn:readonly true ;
+            trn:symbol "status_ringing_kick" ],
+        [ rdfs:label "Snare Ringing" ;
+            lv2:index 223 ;
+            lv2:maximum 4 ;
+            lv2:minimum 0 ;
+            trn:paramId 2305 ;
+            trn:readonly true ;
+            trn:symbol "status_ringing_snare" ],
+        [ rdfs:label "Tom 1 Ringing" ;
+            lv2:index 224 ;
+            lv2:maximum 4 ;
+            lv2:minimum 0 ;
+            trn:paramId 2306 ;
+            trn:readonly true ;
+            trn:symbol "status_ringing_tom1" ],
+        [ rdfs:label "Tom 2 Ringing" ;
+            lv2:index 225 ;
+            lv2:maximum 4 ;
+            lv2:minimum 0 ;
+            trn:paramId 2307 ;
+            trn:readonly true ;
+            trn:symbol "status_ringing_tom2" ],
+        [ rdfs:label "Floor Ringing" ;
+            lv2:index 226 ;
+            lv2:maximum 4 ;
+            lv2:minimum 0 ;
+            trn:paramId 2308 ;
+            trn:readonly true ;
+            trn:symbol "status_ringing_floor" ],
+        [ rdfs:label "Hat Ringing" ;
+            lv2:index 227 ;
+            lv2:maximum 4 ;
+            lv2:minimum 0 ;
+            trn:paramId 2309 ;
+            trn:readonly true ;
+            trn:symbol "status_ringing_hat" ],
+        [ rdfs:label "Crash Ringing" ;
+            lv2:index 228 ;
+            lv2:maximum 4 ;
+            lv2:minimum 0 ;
+            trn:paramId 2310 ;
+            trn:readonly true ;
+            trn:symbol "status_ringing_crash" ],
+        [ rdfs:label "Ride Ringing" ;
+            lv2:index 229 ;
+            lv2:maximum 4 ;
+            lv2:minimum 0 ;
+            trn:paramId 2311 ;
+            trn:readonly true ;
+            trn:symbol "status_ringing_ride" ],
+        [ rdfs:label "Snare Depth" ;
+            lv2:index 23 ;
+            lv2:maximum 100 ;
+            lv2:minimum 4 ;
+            lv2:portProperty pprops:logarithmic ;
+            trn:default 14 ;
+            trn:paramId 2105 ;
+            trn:symbol "snare_depth" ;
+            trn:unit "cm" ],
+        [ rdfs:label "Spare Ringing" ;
+            lv2:index 230 ;
+            lv2:maximum 4 ;
+            lv2:minimum 0 ;
+            trn:paramId 2312 ;
+            trn:readonly true ;
+            trn:symbol "status_ringing_spare" ],
+        [ rdfs:label "Kick Last Spot" ;
+            lv2:index 231 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:paramId 2313 ;
+            trn:readonly true ;
+            trn:symbol "status_spot_kick" ],
+        [ rdfs:label "Snare Last Spot" ;
+            lv2:index 232 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:paramId 2314 ;
+            trn:readonly true ;
+            trn:symbol "status_spot_snare" ],
+        [ rdfs:label "Tom 1 Last Spot" ;
+            lv2:index 233 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:paramId 2315 ;
+            trn:readonly true ;
+            trn:symbol "status_spot_tom1" ],
+        [ rdfs:label "Tom 2 Last Spot" ;
+            lv2:index 234 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:paramId 2316 ;
+            trn:readonly true ;
+            trn:symbol "status_spot_tom2" ],
+        [ rdfs:label "Floor Last Spot" ;
+            lv2:index 235 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:paramId 2317 ;
+            trn:readonly true ;
+            trn:symbol "status_spot_floor" ],
+        [ rdfs:label "Hat Last Spot" ;
+            lv2:index 236 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:paramId 2318 ;
+            trn:readonly true ;
+            trn:symbol "status_spot_hat" ],
+        [ rdfs:label "Crash Last Spot" ;
+            lv2:index 237 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:paramId 2319 ;
+            trn:readonly true ;
+            trn:symbol "status_spot_crash" ],
+        [ rdfs:label "Ride Last Spot" ;
+            lv2:index 238 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:paramId 2320 ;
+            trn:readonly true ;
+            trn:symbol "status_spot_ride" ],
+        [ rdfs:label "Spare Last Spot" ;
+            lv2:index 239 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:paramId 2321 ;
+            trn:readonly true ;
+            trn:symbol "status_spot_spare" ],
+        [ rdfs:label "Snare Tension" ;
+            lv2:index 24 ;
+            lv2:maximum 8000 ;
+            lv2:minimum 200 ;
+            lv2:portProperty pprops:logarithmic ;
+            trn:default 4030 ;
+            trn:paramId 2106 ;
+            trn:symbol "snare_tension" ;
+            trn:unit "N/m" ;
+            rdfs:comment "How tight the skin is; every drum has one. Four times the tension is up to an octave higher. Values: 200-8000 N/m." ],
+        [ rdfs:label "Kick Last Angle" ;
+            lv2:index 240 ;
+            lv2:maximum 7 ;
+            lv2:minimum -7 ;
+            trn:paramId 2322 ;
+            trn:readonly true ;
+            trn:symbol "status_angle_kick" ],
+        [ rdfs:label "Snare Last Angle" ;
+            lv2:index 241 ;
+            lv2:maximum 7 ;
+            lv2:minimum -7 ;
+            trn:paramId 2323 ;
+            trn:readonly true ;
+            trn:symbol "status_angle_snare" ],
+        [ rdfs:label "Tom 1 Last Angle" ;
+            lv2:index 242 ;
+            lv2:maximum 7 ;
+            lv2:minimum -7 ;
+            trn:paramId 2324 ;
+            trn:readonly true ;
+            trn:symbol "status_angle_tom1" ],
+        [ rdfs:label "Tom 2 Last Angle" ;
+            lv2:index 243 ;
+            lv2:maximum 7 ;
+            lv2:minimum -7 ;
+            trn:paramId 2325 ;
+            trn:readonly true ;
+            trn:symbol "status_angle_tom2" ],
+        [ rdfs:label "Floor Last Angle" ;
+            lv2:index 244 ;
+            lv2:maximum 7 ;
+            lv2:minimum -7 ;
+            trn:paramId 2326 ;
+            trn:readonly true ;
+            trn:symbol "status_angle_floor" ],
+        [ rdfs:label "Hat Last Angle" ;
+            lv2:index 245 ;
+            lv2:maximum 7 ;
+            lv2:minimum -7 ;
+            trn:paramId 2327 ;
+            trn:readonly true ;
+            trn:symbol "status_angle_hat" ],
+        [ rdfs:label "Crash Last Angle" ;
+            lv2:index 246 ;
+            lv2:maximum 7 ;
+            lv2:minimum -7 ;
+            trn:paramId 2328 ;
+            trn:readonly true ;
+            trn:symbol "status_angle_crash" ],
+        [ rdfs:label "Ride Last Angle" ;
+            lv2:index 247 ;
+            lv2:maximum 7 ;
+            lv2:minimum -7 ;
+            trn:paramId 2329 ;
+            trn:readonly true ;
+            trn:symbol "status_angle_ride" ],
+        [ rdfs:label "Spare Last Angle" ;
+            lv2:index 248 ;
+            lv2:maximum 7 ;
+            lv2:minimum -7 ;
+            trn:paramId 2330 ;
+            trn:readonly true ;
+            trn:symbol "status_angle_spare" ],
+        [ rdfs:label "Meter L" ;
+            lv2:index 249 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:paramId 2331 ;
+            trn:readonly true ;
+            trn:symbol "status_meter_l" ],
+        [ rdfs:label "Snare Lower Head" ;
+            lv2:index 25 ;
+            lv2:maximum 4 ;
+            lv2:minimum 2.5e-01 ;
+            lv2:portProperty pprops:logarithmic ;
+            trn:default 1.25e+00 ;
+            trn:paramId 2107 ;
+            trn:symbol "snare_lower_head" ;
+            trn:unit "x" ],
+        [ rdfs:label "Meter R" ;
+            lv2:index 250 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:paramId 2332 ;
+            trn:readonly true ;
+            trn:symbol "status_meter_r" ],
+        [ rdfs:label "Hat Now Open" ;
+            lv2:index 251 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:paramId 2333 ;
+            trn:readonly true ;
+            trn:symbol "status_hat_open" ],
+        [ rdfs:label "Snare Shell" ;
+            lv2:index 26 ;
+            lv2:maximum 2 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            lv2:scalePoint [ rdfs:label "Two Heads" ;
+                    rdf:value 0 ],
+                [ rdfs:label "Kettle" ;
+                    rdf:value 1 ],
+                [ rdfs:label "Open" ;
+                    rdf:value 2 ] ;
+            trn:default 0 ;
+            trn:paramId 2108 ;
+            trn:symbol "snare_shell" ],
+        [ rdfs:label "Snare Beater" ;
+            lv2:index 27 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 7.8e-01 ;
+            trn:paramId 2109 ;
+            trn:symbol "snare_beater" ],
+        [ rdfs:label "Snare Spot" ;
+            lv2:index 28 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 2.8e-01 ;
+            trn:paramId 2110 ;
+            trn:symbol "snare_spot" ;
+            rdfs:comment "Where notes hit: 0 is the middle, 1 the rim or edge. Every piece has one." ],
+        [ rdfs:label "Snare Damping" ;
+            lv2:index 29 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 2.2e-01 ;
+            trn:paramId 2111 ;
+            trn:symbol "snare_damping" ],
+        [ rdfs:label "Kick Lower Head" ;
+            lv2:index 3 ;
+            lv2:maximum 4 ;
+            lv2:minimum 2.5e-01 ;
+            lv2:portProperty pprops:logarithmic ;
+            trn:default 9e-01 ;
+            trn:paramId 2085 ;
+            trn:symbol "kick_lower_head" ;
+            trn:unit "x" ],
+        [ rdfs:label "Snare Ring" ;
+            lv2:index 30 ;
+            lv2:maximum 4 ;
+            lv2:minimum 2.5e-01 ;
+            lv2:portProperty pprops:logarithmic ;
+            trn:default 9e-01 ;
+            trn:paramId 2112 ;
+            trn:symbol "snare_ring" ;
+            trn:unit "x" ],
+        [ rdfs:label "Snare Drop" ;
+            lv2:index 31 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 1.8e-01 ;
+            trn:paramId 2113 ;
+            trn:symbol "snare_drop" ],
+        [ rdfs:label "Snare Wires" ;
+            lv2:index 32 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 6.2e-01 ;
+            trn:paramId 2114 ;
+            trn:symbol "snare_wires" ],
+        [ rdfs:label "Snare Level" ;
+            lv2:index 33 ;
+            lv2:maximum 12 ;
+            lv2:minimum -40 ;
+            trn:default -2.3e+00 ;
+            trn:paramId 2115 ;
+            trn:symbol "snare_level" ;
+            trn:unit "dB" ],
+        [ rdfs:label "Snare Pan" ;
+            lv2:index 34 ;
+            lv2:maximum 1 ;
+            lv2:minimum -1 ;
+            trn:default -8e-02 ;
+            trn:paramId 2116 ;
+            trn:symbol "snare_pan" ],
+        [ rdfs:label "Snare Note" ;
+            lv2:index 35 ;
+            lv2:maximum 127 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:default 38 ;
+            trn:paramId 2117 ;
+            trn:symbol "snare_note" ],
+        [ rdfs:label "Snare Node 0,1" ;
+            lv2:index 36 ;
+            lv2:maximum 2 ;
+            lv2:minimum 0 ;
+            trn:default 1 ;
+            trn:paramId 2118 ;
+            trn:symbol "snare_node1" ;
+            trn:unit "x" ],
+        [ rdfs:label "Snare Node 1,1" ;
+            lv2:index 37 ;
+            lv2:maximum 2 ;
+            lv2:minimum 0 ;
+            trn:default 1 ;
+            trn:paramId 2119 ;
+            trn:symbol "snare_node2" ;
+            trn:unit "x" ],
+        [ rdfs:label "Snare Node 2,1" ;
+            lv2:index 38 ;
+            lv2:maximum 2 ;
+            lv2:minimum 0 ;
+            trn:default 1 ;
+            trn:paramId 2120 ;
+            trn:symbol "snare_node3" ;
+            trn:unit "x" ],
+        [ rdfs:label "Snare Node 0,2" ;
+            lv2:index 39 ;
+            lv2:maximum 2 ;
+            lv2:minimum 0 ;
+            trn:default 1 ;
+            trn:paramId 2121 ;
+            trn:symbol "snare_node4" ;
+            trn:unit "x" ],
+        [ rdfs:label "Kick Shell" ;
+            lv2:index 4 ;
+            lv2:maximum 2 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            lv2:scalePoint [ rdfs:label "Two Heads" ;
+                    rdf:value 0 ],
+                [ rdfs:label "Kettle" ;
+                    rdf:value 1 ],
+                [ rdfs:label "Open" ;
+                    rdf:value 2 ] ;
+            trn:default 0 ;
+            trn:paramId 2086 ;
+            trn:symbol "kick_shell" ],
+        [ rdfs:label "Snare Node 3,1" ;
+            lv2:index 40 ;
+            lv2:maximum 2 ;
+            lv2:minimum 0 ;
+            trn:default 1 ;
+            trn:paramId 2122 ;
+            trn:symbol "snare_node5" ;
+            trn:unit "x" ],
+        [ rdfs:label "Snare Node 1,2" ;
+            lv2:index 41 ;
+            lv2:maximum 2 ;
+            lv2:minimum 0 ;
+            trn:default 1 ;
+            trn:paramId 2123 ;
+            trn:symbol "snare_node6" ;
+            trn:unit "x" ],
+        [ rdfs:label "Snare Node 4,1" ;
+            lv2:index 42 ;
+            lv2:maximum 2 ;
+            lv2:minimum 0 ;
+            trn:default 1 ;
+            trn:paramId 2124 ;
+            trn:symbol "snare_node7" ;
+            trn:unit "x" ],
+        [ rdfs:label "Snare Node rest" ;
+            lv2:index 43 ;
+            lv2:maximum 2 ;
+            lv2:minimum 0 ;
+            trn:default 1 ;
+            trn:paramId 2125 ;
+            trn:symbol "snare_node8" ;
+            trn:unit "x" ],
+        [ rdfs:label "Tom 1 Size" ;
+            lv2:index 44 ;
+            lv2:maximum 100 ;
+            lv2:minimum 15 ;
+            lv2:portProperty pprops:logarithmic ;
+            trn:default 2.54e+01 ;
+            trn:paramId 2126 ;
+            trn:symbol "tom1_size" ;
+            trn:unit "cm" ],
+        [ rdfs:label "Tom 1 Depth" ;
+            lv2:index 45 ;
+            lv2:maximum 100 ;
+            lv2:minimum 4 ;
+            lv2:portProperty pprops:logarithmic ;
+            trn:default 20 ;
+            trn:paramId 2127 ;
+            trn:symbol "tom1_depth" ;
+            trn:unit "cm" ],
+        [ rdfs:label "Tom 1 Tension" ;
+            lv2:index 46 ;
+            lv2:maximum 8000 ;
+            lv2:minimum 200 ;
+            lv2:portProperty pprops:logarithmic ;
+            trn:default 1400 ;
+            trn:paramId 2128 ;
+            trn:symbol "tom1_tension" ;
+            trn:unit "N/m" ],
+        [ rdfs:label "Tom 1 Lower Head" ;
+            lv2:index 47 ;
+            lv2:maximum 4 ;
+            lv2:minimum 2.5e-01 ;
+            lv2:portProperty pprops:logarithmic ;
+            trn:default 1.2e+00 ;
+            trn:paramId 2129 ;
+            trn:symbol "tom1_lower_head" ;
+            trn:unit "x" ],
+        [ rdfs:label "Tom 1 Shell" ;
+            lv2:index 48 ;
+            lv2:maximum 2 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            lv2:scalePoint [ rdfs:label "Two Heads" ;
+                    rdf:value 0 ],
+                [ rdfs:label "Kettle" ;
+                    rdf:value 1 ],
+                [ rdfs:label "Open" ;
+                    rdf:value 2 ] ;
+            trn:default 0 ;
+            trn:paramId 2130 ;
+            trn:symbol "tom1_shell" ],
+        [ rdfs:label "Tom 1 Beater" ;
+            lv2:index 49 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 6.2e-01 ;
+            trn:paramId 2131 ;
+            trn:symbol "tom1_beater" ],
+        [ rdfs:label "Kick Beater" ;
+            lv2:index 5 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 4.2e-01 ;
+            trn:paramId 2087 ;
+            trn:symbol "kick_beater" ],
+        [ rdfs:label "Tom 1 Spot" ;
+            lv2:index 50 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 3.5e-01 ;
+            trn:paramId 2132 ;
+            trn:symbol "tom1_spot" ],
+        [ rdfs:label "Tom 1 Damping" ;
+            lv2:index 51 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 1.4e-01 ;
+            trn:paramId 2133 ;
+            trn:symbol "tom1_damping" ],
+        [ rdfs:label "Tom 1 Ring" ;
+            lv2:index 52 ;
+            lv2:maximum 4 ;
+            lv2:minimum 2.5e-01 ;
+            lv2:portProperty pprops:logarithmic ;
+            trn:default 1 ;
+            trn:paramId 2134 ;
+            trn:symbol "tom1_ring" ;
+            trn:unit "x" ],
+        [ rdfs:label "Tom 1 Drop" ;
+            lv2:index 53 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 3.4e-01 ;
+            trn:paramId 2135 ;
+            trn:symbol "tom1_drop" ],
+        [ rdfs:label "Tom 1 Wires" ;
+            lv2:index 54 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 0 ;
+            trn:paramId 2136 ;
+            trn:symbol "tom1_wires" ],
+        [ rdfs:label "Tom 1 Level" ;
+            lv2:index 55 ;
+            lv2:maximum 12 ;
+            lv2:minimum -40 ;
+            trn:default -2 ;
+            trn:paramId 2137 ;
+            trn:symbol "tom1_level" ;
+            trn:unit "dB" ],
+        [ rdfs:label "Tom 1 Pan" ;
+            lv2:index 56 ;
+            lv2:maximum 1 ;
+            lv2:minimum -1 ;
+            trn:default -3e-01 ;
+            trn:paramId 2138 ;
+            trn:symbol "tom1_pan" ],
+        [ rdfs:label "Tom 1 Note" ;
+            lv2:index 57 ;
+            lv2:maximum 127 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:default 48 ;
+            trn:paramId 2139 ;
+            trn:symbol "tom1_note" ],
+        [ rdfs:label "Tom 1 Node 0,1" ;
+            lv2:index 58 ;
+            lv2:maximum 2 ;
+            lv2:minimum 0 ;
+            trn:default 1 ;
+            trn:paramId 2140 ;
+            trn:symbol "tom1_node1" ;
+            trn:unit "x" ],
+        [ rdfs:label "Tom 1 Node 1,1" ;
+            lv2:index 59 ;
+            lv2:maximum 2 ;
+            lv2:minimum 0 ;
+            trn:default 1 ;
+            trn:paramId 2141 ;
+            trn:symbol "tom1_node2" ;
+            trn:unit "x" ],
+        [ rdfs:label "Kick Spot" ;
+            lv2:index 6 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 1.5e-01 ;
+            trn:paramId 2088 ;
+            trn:symbol "kick_spot" ],
+        [ rdfs:label "Tom 1 Node 2,1" ;
+            lv2:index 60 ;
+            lv2:maximum 2 ;
+            lv2:minimum 0 ;
+            trn:default 1 ;
+            trn:paramId 2142 ;
+            trn:symbol "tom1_node3" ;
+            trn:unit "x" ],
+        [ rdfs:label "Tom 1 Node 0,2" ;
+            lv2:index 61 ;
+            lv2:maximum 2 ;
+            lv2:minimum 0 ;
+            trn:default 1 ;
+            trn:paramId 2143 ;
+            trn:symbol "tom1_node4" ;
+            trn:unit "x" ],
+        [ rdfs:label "Tom 1 Node 3,1" ;
+            lv2:index 62 ;
+            lv2:maximum 2 ;
+            lv2:minimum 0 ;
+            trn:default 1 ;
+            trn:paramId 2144 ;
+            trn:symbol "tom1_node5" ;
+            trn:unit "x" ],
+        [ rdfs:label "Tom 1 Node 1,2" ;
+            lv2:index 63 ;
+            lv2:maximum 2 ;
+            lv2:minimum 0 ;
+            trn:default 1 ;
+            trn:paramId 2145 ;
+            trn:symbol "tom1_node6" ;
+            trn:unit "x" ],
+        [ rdfs:label "Tom 1 Node 4,1" ;
+            lv2:index 64 ;
+            lv2:maximum 2 ;
+            lv2:minimum 0 ;
+            trn:default 1 ;
+            trn:paramId 2146 ;
+            trn:symbol "tom1_node7" ;
+            trn:unit "x" ],
+        [ rdfs:label "Tom 1 Node rest" ;
+            lv2:index 65 ;
+            lv2:maximum 2 ;
+            lv2:minimum 0 ;
+            trn:default 1 ;
+            trn:paramId 2147 ;
+            trn:symbol "tom1_node8" ;
+            trn:unit "x" ],
+        [ rdfs:label "Tom 2 Size" ;
+            lv2:index 66 ;
+            lv2:maximum 100 ;
+            lv2:minimum 15 ;
+            lv2:portProperty pprops:logarithmic ;
+            trn:default 3.05e+01 ;
+            trn:paramId 2148 ;
+            trn:symbol "tom2_size" ;
+            trn:unit "cm" ],
+        [ rdfs:label "Tom 2 Depth" ;
+            lv2:index 67 ;
+            lv2:maximum 100 ;
+            lv2:minimum 4 ;
+            lv2:portProperty pprops:logarithmic ;
+            trn:default 23 ;
+            trn:paramId 2149 ;
+            trn:symbol "tom2_depth" ;
+            trn:unit "cm" ],
+        [ rdfs:label "Tom 2 Tension" ;
+            lv2:index 68 ;
+            lv2:maximum 8000 ;
+            lv2:minimum 200 ;
+            lv2:portProperty pprops:logarithmic ;
+            trn:default 1280 ;
+            trn:paramId 2150 ;
+            trn:symbol "tom2_tension" ;
+            trn:unit "N/m" ],
+        [ rdfs:label "Tom 2 Lower Head" ;
+            lv2:index 69 ;
+            lv2:maximum 4 ;
+            lv2:minimum 2.5e-01 ;
+            lv2:portProperty pprops:logarithmic ;
+            trn:default 1.2e+00 ;
+            trn:paramId 2151 ;
+            trn:symbol "tom2_lower_head" ;
+            trn:unit "x" ],
+        [ rdfs:label "Kick Damping" ;
+            lv2:index 7 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 4.2e-01 ;
+            trn:paramId 2089 ;
+            trn:symbol "kick_damping" ],
+        [ rdfs:label "Tom 2 Shell" ;
+            lv2:index 70 ;
+            lv2:maximum 2 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            lv2:scalePoint [ rdfs:label "Two Heads" ;
+                    rdf:value 0 ],
+                [ rdfs:label "Kettle" ;
+                    rdf:value 1 ],
+                [ rdfs:label "Open" ;
+                    rdf:value 2 ] ;
+            trn:default 0 ;
+            trn:paramId 2152 ;
+            trn:symbol "tom2_shell" ],
+        [ rdfs:label "Tom 2 Beater" ;
+            lv2:index 71 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 6.2e-01 ;
+            trn:paramId 2153 ;
+            trn:symbol "tom2_beater" ],
+        [ rdfs:label "Tom 2 Spot" ;
+            lv2:index 72 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 3.5e-01 ;
+            trn:paramId 2154 ;
+            trn:symbol "tom2_spot" ],
+        [ rdfs:label "Tom 2 Damping" ;
+            lv2:index 73 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 1.4e-01 ;
+            trn:paramId 2155 ;
+            trn:symbol "tom2_damping" ],
+        [ rdfs:label "Tom 2 Ring" ;
+            lv2:index 74 ;
+            lv2:maximum 4 ;
+            lv2:minimum 2.5e-01 ;
+            lv2:portProperty pprops:logarithmic ;
+            trn:default 1 ;
+            trn:paramId 2156 ;
+            trn:symbol "tom2_ring" ;
+            trn:unit "x" ],
+        [ rdfs:label "Tom 2 Drop" ;
+            lv2:index 75 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 3.4e-01 ;
+            trn:paramId 2157 ;
+            trn:symbol "tom2_drop" ],
+        [ rdfs:label "Tom 2 Wires" ;
+            lv2:index 76 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 0 ;
+            trn:paramId 2158 ;
+            trn:symbol "tom2_wires" ],
+        [ rdfs:label "Tom 2 Level" ;
+            lv2:index 77 ;
+            lv2:maximum 12 ;
+            lv2:minimum -40 ;
+            trn:default -2 ;
+            trn:paramId 2159 ;
+            trn:symbol "tom2_level" ;
+            trn:unit "dB" ],
+        [ rdfs:label "Tom 2 Pan" ;
+            lv2:index 78 ;
+            lv2:maximum 1 ;
+            lv2:minimum -1 ;
+            trn:default 2e-01 ;
+            trn:paramId 2160 ;
+            trn:symbol "tom2_pan" ],
+        [ rdfs:label "Tom 2 Note" ;
+            lv2:index 79 ;
+            lv2:maximum 127 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:default 45 ;
+            trn:paramId 2161 ;
+            trn:symbol "tom2_note" ],
+        [ rdfs:label "Kick Ring" ;
+            lv2:index 8 ;
+            lv2:maximum 4 ;
+            lv2:minimum 2.5e-01 ;
+            lv2:portProperty pprops:logarithmic ;
+            trn:default 8e-01 ;
+            trn:paramId 2090 ;
+            trn:symbol "kick_ring" ;
+            trn:unit "x" ],
+        [ rdfs:label "Tom 2 Node 0,1" ;
+            lv2:index 80 ;
+            lv2:maximum 2 ;
+            lv2:minimum 0 ;
+            trn:default 1 ;
+            trn:paramId 2162 ;
+            trn:symbol "tom2_node1" ;
+            trn:unit "x" ],
+        [ rdfs:label "Tom 2 Node 1,1" ;
+            lv2:index 81 ;
+            lv2:maximum 2 ;
+            lv2:minimum 0 ;
+            trn:default 1 ;
+            trn:paramId 2163 ;
+            trn:symbol "tom2_node2" ;
+            trn:unit "x" ],
+        [ rdfs:label "Tom 2 Node 2,1" ;
+            lv2:index 82 ;
+            lv2:maximum 2 ;
+            lv2:minimum 0 ;
+            trn:default 1 ;
+            trn:paramId 2164 ;
+            trn:symbol "tom2_node3" ;
+            trn:unit "x" ],
+        [ rdfs:label "Tom 2 Node 0,2" ;
+            lv2:index 83 ;
+            lv2:maximum 2 ;
+            lv2:minimum 0 ;
+            trn:default 1 ;
+            trn:paramId 2165 ;
+            trn:symbol "tom2_node4" ;
+            trn:unit "x" ],
+        [ rdfs:label "Tom 2 Node 3,1" ;
+            lv2:index 84 ;
+            lv2:maximum 2 ;
+            lv2:minimum 0 ;
+            trn:default 1 ;
+            trn:paramId 2166 ;
+            trn:symbol "tom2_node5" ;
+            trn:unit "x" ],
+        [ rdfs:label "Tom 2 Node 1,2" ;
+            lv2:index 85 ;
+            lv2:maximum 2 ;
+            lv2:minimum 0 ;
+            trn:default 1 ;
+            trn:paramId 2167 ;
+            trn:symbol "tom2_node6" ;
+            trn:unit "x" ],
+        [ rdfs:label "Tom 2 Node 4,1" ;
+            lv2:index 86 ;
+            lv2:maximum 2 ;
+            lv2:minimum 0 ;
+            trn:default 1 ;
+            trn:paramId 2168 ;
+            trn:symbol "tom2_node7" ;
+            trn:unit "x" ],
+        [ rdfs:label "Tom 2 Node rest" ;
+            lv2:index 87 ;
+            lv2:maximum 2 ;
+            lv2:minimum 0 ;
+            trn:default 1 ;
+            trn:paramId 2169 ;
+            trn:symbol "tom2_node8" ;
+            trn:unit "x" ],
+        [ rdfs:label "Floor Size" ;
+            lv2:index 88 ;
+            lv2:maximum 100 ;
+            lv2:minimum 15 ;
+            lv2:portProperty pprops:logarithmic ;
+            trn:default 4.06e+01 ;
+            trn:paramId 2170 ;
+            trn:symbol "floor_size" ;
+            trn:unit "cm" ],
+        [ rdfs:label "Floor Depth" ;
+            lv2:index 89 ;
+            lv2:maximum 100 ;
+            lv2:minimum 4 ;
+            lv2:portProperty pprops:logarithmic ;
+            trn:default 38 ;
+            trn:paramId 2171 ;
+            trn:symbol "floor_depth" ;
+            trn:unit "cm" ],
+        [ rdfs:label "Kick Drop" ;
+            lv2:index 9 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 4.2e-01 ;
+            trn:paramId 2091 ;
+            trn:symbol "kick_drop" ],
+        [ rdfs:label "Floor Tension" ;
+            lv2:index 90 ;
+            lv2:maximum 8000 ;
+            lv2:minimum 200 ;
+            lv2:portProperty pprops:logarithmic ;
+            trn:default 1160 ;
+            trn:paramId 2172 ;
+            trn:symbol "floor_tension" ;
+            trn:unit "N/m" ],
+        [ rdfs:label "Floor Lower Head" ;
+            lv2:index 91 ;
+            lv2:maximum 4 ;
+            lv2:minimum 2.5e-01 ;
+            lv2:portProperty pprops:logarithmic ;
+            trn:default 1.15e+00 ;
+            trn:paramId 2173 ;
+            trn:symbol "floor_lower_head" ;
+            trn:unit "x" ],
+        [ rdfs:label "Floor Shell" ;
+            lv2:index 92 ;
+            lv2:maximum 2 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            lv2:scalePoint [ rdfs:label "Two Heads" ;
+                    rdf:value 0 ],
+                [ rdfs:label "Kettle" ;
+                    rdf:value 1 ],
+                [ rdfs:label "Open" ;
+                    rdf:value 2 ] ;
+            trn:default 0 ;
+            trn:paramId 2174 ;
+            trn:symbol "floor_shell" ],
+        [ rdfs:label "Floor Beater" ;
+            lv2:index 93 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 6e-01 ;
+            trn:paramId 2175 ;
+            trn:symbol "floor_beater" ],
+        [ rdfs:label "Floor Spot" ;
+            lv2:index 94 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 3.5e-01 ;
+            trn:paramId 2176 ;
+            trn:symbol "floor_spot" ],
+        [ rdfs:label "Floor Damping" ;
+            lv2:index 95 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 1.5e-01 ;
+            trn:paramId 2177 ;
+            trn:symbol "floor_damping" ],
+        [ rdfs:label "Floor Ring" ;
+            lv2:index 96 ;
+            lv2:maximum 4 ;
+            lv2:minimum 2.5e-01 ;
+            lv2:portProperty pprops:logarithmic ;
+            trn:default 1.1e+00 ;
+            trn:paramId 2178 ;
+            trn:symbol "floor_ring" ;
+            trn:unit "x" ],
+        [ rdfs:label "Floor Drop" ;
+            lv2:index 97 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 3.4e-01 ;
+            trn:paramId 2179 ;
+            trn:symbol "floor_drop" ],
+        [ rdfs:label "Floor Wires" ;
+            lv2:index 98 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 0 ;
+            trn:paramId 2180 ;
+            trn:symbol "floor_wires" ],
+        [ rdfs:label "Floor Level" ;
+            lv2:index 99 ;
+            lv2:maximum 12 ;
+            lv2:minimum -40 ;
+            trn:default -3 ;
+            trn:paramId 2181 ;
+            trn:symbol "floor_level" ;
+            trn:unit "dB" ] ;
+    trn:produces trn:Audio ;
+    trn:reaperName "VST3i: Nodal (danja)" ;
+    trn:recommendedAfter dsp:drumgen ;
+    trn:role trn:Instrument ;
+    trn:sidechainInputs 0 ;
+    trn:vendor "danja" ;
+    trn:version "0.1.0" ;
+    trn:vstClassId "2046504473616C636C646F4E70536E44" ;
+    rdfs:comment "Physically modelled drum kit: five drums and four cymbals or gongs built from size, tension and thickness, sounding different wherever they are hit. Rolls build up, drums ring in sympathy, and nine kits run from a jazz set to timpani and gongs. Ideas from Antinode (https://github.com/jackobailey/antinode)." ;
+    foaf:homepage <https://danja.github.io/downspout/plugins/nodal/> .
+
 dsp:octet a trn:PluginProfile ;
     rdfs:label "Octet" ;
     trn:accepts trn:Audio,
@@ -42214,963 +44230,6 @@ dsp:basilico a trn:PluginProfile ;
     rdfs:comment "Monophonic bass instrument with upright, electric, dub, acid, and industrial models. Voice block adds a sine harmonic at an integer multiple of the main pitch. Wobble Sub Mix modulates sub level via the LFO. Envelope Sub Mix adds or subtracts sub level via the amplitude envelope." ;
     foaf:homepage <https://danja.github.io/downspout/plugins/basilico/> .
 
-dsp:drumgen a trn:PluginProfile ;
-    rdfs:label "DrumGen" ;
-    pu:supportedPlatform pu:Linux,
-        pu:MacOS,
-        pu:Windows ;
-    trn:accepts trn:ControlMidi ;
-    trn:audioInputs 0 ;
-    trn:audioOutputs 2 ;
-    trn:bundleName "drumgen.vst3" ;
-    trn:caution "The stereo audio output is intentionally silent; connect MIDI output to an instrument. Pattern Mix sliders change generated hits, not levels." ;
-    trn:ccMapping [ trn:ccNumber 20 ;
-            trn:ccRole "Scene" ;
-            trn:targetParameter "fill" ;
-            rdfs:comment """CC 20 is ignored unless conductor_scene=1 (default 0). When enabled, the shared Conductor seven-block table maps scenes to Fill:
-  Null=1 leaves Fill unchanged, Intro=0 → 0.10, Theme=16 → 0.30, Develop=32 → 0.65,
-  Break=64 → 1.0, Reprise=96 → 0.50, Coda=127 → 0.20. Other values snap to the nearest block.""" ],
-        [ trn:ccNumber 21 ;
-            trn:ccRole "Density" ;
-            trn:targetParameter "density" ;
-            rdfs:comment "0–127 → 0.0–1.0 overall hit density; the effective value is exposed as status_density." ],
-        [ trn:ccNumber 23 ;
-            trn:ccRole "Mutation" ;
-            trn:targetParameter "vary" ;
-            rdfs:comment "0–127 → 0.0–1.0 auto-mutation rate; the effective value is exposed as status_vary." ],
-        [ trn:ccNumber 22 ;
-            trn:ccRole "Energy" ;
-            trn:targetParameter "variation" ;
-            rdfs:comment "0–127 → 0.0–1.0 pattern busyness/variation; the effective value is exposed as status_variation." ],
-        [ trn:ccNumber 24 ;
-            trn:ccRole "Reset" ;
-            trn:ccTriggerValue 127 ;
-            trn:targetParameter "new" ;
-            rdfs:comment "Value 127 generates a fresh drum pattern." ] ;
-    trn:conductorChannelParam "conductor_ch" ;
-    trn:conductorSceneParam "conductor_scene" ;
-    trn:fillsPart trn:DrumPart ;
-    trn:genre "Amen",
-        "Breakbeat",
-        "Dub",
-        "Fugue",
-        "Hip Hop",
-        "Jazz",
-        "Jungle",
-        "Rock",
-        "Rumba",
-        "Samba",
-        "Township Jive" ;
-    trn:midiInputs 1 ;
-    trn:midiOutputs 1 ;
-    trn:parameter [ rdfs:label "Genre" ;
-            lv2:index 0 ;
-            lv2:maximum 16 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:default 0 ;
-            trn:paramId 2082 ;
-            trn:symbol "genre" ],
-        [ rdfs:label "Style" ;
-            lv2:index 1 ;
-            lv2:maximum 6 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:default 0 ;
-            trn:paramId 2083 ;
-            trn:symbol "style_mode" ],
-        [ rdfs:label "Kick Hits" ;
-            lv2:index 10 ;
-            lv2:maximum 1 ;
-            lv2:minimum 0 ;
-            trn:default 7.8e-01 ;
-            trn:paramId 2092 ;
-            trn:symbol "kick_amt" ],
-        [ rdfs:label "Snare/Clap Hits" ;
-            lv2:index 11 ;
-            lv2:maximum 1 ;
-            lv2:minimum 0 ;
-            trn:default 2.8e-01 ;
-            trn:paramId 2093 ;
-            trn:symbol "backbeat_amt" ],
-        [ rdfs:label "Hat Hits" ;
-            lv2:index 12 ;
-            lv2:maximum 1 ;
-            lv2:minimum 0 ;
-            trn:default 8.2e-01 ;
-            trn:paramId 2094 ;
-            trn:symbol "hat_amt" ],
-        [ rdfs:label "Percussion Hits" ;
-            lv2:index 13 ;
-            lv2:maximum 1 ;
-            lv2:minimum 0 ;
-            trn:default 2.8e-01 ;
-            trn:paramId 2095 ;
-            trn:symbol "aux_amt" ],
-        [ rdfs:label "New" ;
-            lv2:index 14 ;
-            lv2:maximum 1048576 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:default 0 ;
-            trn:paramId 2096 ;
-            trn:symbol "new" ],
-        [ rdfs:label "Mutate" ;
-            lv2:index 15 ;
-            lv2:maximum 1048576 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:default 0 ;
-            trn:paramId 2097 ;
-            trn:symbol "mutate" ],
-        [ rdfs:label "Fill" ;
-            lv2:index 16 ;
-            lv2:maximum 1048576 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:default 0 ;
-            trn:paramId 2098 ;
-            trn:symbol "fill" ],
-        [ rdfs:label "Fill Tom Hits" ;
-            lv2:index 17 ;
-            lv2:maximum 1 ;
-            lv2:minimum 0 ;
-            trn:default 3e-01 ;
-            trn:paramId 2099 ;
-            trn:symbol "tom_amt" ],
-        [ rdfs:label "Crash/Bash Hits" ;
-            lv2:index 18 ;
-            lv2:maximum 1 ;
-            lv2:minimum 0 ;
-            trn:default 2.6e-01 ;
-            trn:paramId 2100 ;
-            trn:symbol "metal_amt" ],
-        [ rdfs:label "Vary" ;
-            lv2:index 19 ;
-            lv2:maximum 100 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:default 0 ;
-            trn:paramId 2101 ;
-            trn:raises trn:Movement ;
-            trn:symbol "vary" ],
-        [ rdfs:label "Channel" ;
-            lv2:index 2 ;
-            lv2:maximum 16 ;
-            lv2:minimum 1 ;
-            lv2:portProperty lv2:integer ;
-            trn:default 10 ;
-            trn:paramId 2084 ;
-            trn:symbol "channel" ],
-        [ rdfs:label "Conductor Ch" ;
-            lv2:index 20 ;
-            lv2:maximum 16 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:default 0 ;
-            trn:paramId 2102 ;
-            trn:symbol "conductor_ch" ],
-        [ rdfs:label "Automaton" ;
-            lv2:index 21 ;
-            lv2:maximum 10 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:default 0 ;
-            trn:paramId 2103 ;
-            trn:symbol "ca_rule" ],
-        [ rdfs:label "Automaton On" ;
-            lv2:index 22 ;
-            lv2:maximum 4 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:default 0 ;
-            trn:paramId 2104 ;
-            trn:symbol "ca_target" ],
-        [ rdfs:label "Automaton Every" ;
-            lv2:index 23 ;
-            lv2:maximum 8 ;
-            lv2:minimum 1 ;
-            lv2:portProperty lv2:integer ;
-            trn:default 1 ;
-            trn:paramId 2105 ;
-            trn:symbol "ca_every" ],
-        [ rdfs:label "Conductor Scene" ;
-            lv2:index 24 ;
-            lv2:maximum 1 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer,
-                lv2:toggled ;
-            trn:default 0 ;
-            trn:paramId 2106 ;
-            trn:symbol "conductor_scene" ],
-        [ rdfs:label "Live Density" ;
-            lv2:index 25 ;
-            lv2:maximum 1 ;
-            lv2:minimum 0 ;
-            trn:paramId 2107 ;
-            trn:readonly true ;
-            trn:symbol "status_density" ;
-            rdfs:comment "Read-only: effective Density, including Conductor CC 21. Mirrored on the Density slider." ],
-        [ rdfs:label "Live Variation" ;
-            lv2:index 26 ;
-            lv2:maximum 1 ;
-            lv2:minimum 0 ;
-            trn:paramId 2108 ;
-            trn:readonly true ;
-            trn:symbol "status_variation" ;
-            rdfs:comment "Read-only: effective Variation, including Conductor CC 22. Mirrored on the Variation slider." ],
-        [ rdfs:label "Live Vary" ;
-            lv2:index 27 ;
-            lv2:maximum 100 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:paramId 2109 ;
-            trn:readonly true ;
-            trn:symbol "status_vary" ;
-            rdfs:comment "Read-only: effective Vary, including Conductor CC 23. Mirrored on the Vary slider." ],
-        [ rdfs:label "Voice Links" ;
-            lv2:index 28 ;
-            lv2:maximum 1 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer,
-                lv2:toggled ;
-            trn:default 0 ;
-            trn:paramId 2110 ;
-            trn:symbol "voice_links" ;
-            rdfs:comment "Appended in v0.2 (index 28, default Off). On: a clap answers each snare two steps later, claves fill some kick gaps (as many as Percussion asks), open and closed hats take turns. Re-fits the beat; Mutate and Fill keep it." ],
-        [ rdfs:label "Play Step" ;
-            lv2:index 29 ;
-            lv2:maximum 127 ;
-            lv2:minimum -1 ;
-            lv2:portProperty lv2:integer ;
-            trn:paramId 2111 ;
-            trn:readonly true ;
-            trn:symbol "play_step" ;
-            rdfs:comment "Read-only: the step playing, -1 when stopped. Drives the panel's playhead." ],
-        [ rdfs:label "Kit Map" ;
-            lv2:index 3 ;
-            lv2:maximum 1 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:default 0 ;
-            trn:paramId 2085 ;
-            trn:symbol "kit_map" ],
-        [ rdfs:label "Grid Layout" ;
-            lv2:index 30 ;
-            lv2:maximum 16777215 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:paramId 2112 ;
-            trn:readonly true ;
-            trn:symbol "grid_layout" ;
-            rdfs:comment "Read-only: the live pattern for the panel's grid (pattern length and grid, then one bit per lane step, 24 bits per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
-        [ rdfs:label "Grid 0" ;
-            lv2:index 31 ;
-            lv2:maximum 16777215 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:paramId 2113 ;
-            trn:readonly true ;
-            trn:symbol "grid_0" ;
-            rdfs:comment "Read-only: the live pattern for the panel's grid (pattern length and grid, then one bit per lane step, 24 bits per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
-        [ rdfs:label "Grid 1" ;
-            lv2:index 32 ;
-            lv2:maximum 16777215 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:paramId 2114 ;
-            trn:readonly true ;
-            trn:symbol "grid_1" ;
-            rdfs:comment "Read-only: the live pattern for the panel's grid (pattern length and grid, then one bit per lane step, 24 bits per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
-        [ rdfs:label "Grid 2" ;
-            lv2:index 33 ;
-            lv2:maximum 16777215 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:paramId 2115 ;
-            trn:readonly true ;
-            trn:symbol "grid_2" ;
-            rdfs:comment "Read-only: the live pattern for the panel's grid (pattern length and grid, then one bit per lane step, 24 bits per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
-        [ rdfs:label "Grid 3" ;
-            lv2:index 34 ;
-            lv2:maximum 16777215 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:paramId 2116 ;
-            trn:readonly true ;
-            trn:symbol "grid_3" ;
-            rdfs:comment "Read-only: the live pattern for the panel's grid (pattern length and grid, then one bit per lane step, 24 bits per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
-        [ rdfs:label "Grid 4" ;
-            lv2:index 35 ;
-            lv2:maximum 16777215 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:paramId 2117 ;
-            trn:readonly true ;
-            trn:symbol "grid_4" ;
-            rdfs:comment "Read-only: the live pattern for the panel's grid (pattern length and grid, then one bit per lane step, 24 bits per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
-        [ rdfs:label "Grid 5" ;
-            lv2:index 36 ;
-            lv2:maximum 16777215 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:paramId 2118 ;
-            trn:readonly true ;
-            trn:symbol "grid_5" ;
-            rdfs:comment "Read-only: the live pattern for the panel's grid (pattern length and grid, then one bit per lane step, 24 bits per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
-        [ rdfs:label "Grid 6" ;
-            lv2:index 37 ;
-            lv2:maximum 16777215 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:paramId 2119 ;
-            trn:readonly true ;
-            trn:symbol "grid_6" ;
-            rdfs:comment "Read-only: the live pattern for the panel's grid (pattern length and grid, then one bit per lane step, 24 bits per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
-        [ rdfs:label "Grid 7" ;
-            lv2:index 38 ;
-            lv2:maximum 16777215 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:paramId 2120 ;
-            trn:readonly true ;
-            trn:symbol "grid_7" ;
-            rdfs:comment "Read-only: the live pattern for the panel's grid (pattern length and grid, then one bit per lane step, 24 bits per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
-        [ rdfs:label "Grid 8" ;
-            lv2:index 39 ;
-            lv2:maximum 16777215 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:paramId 2121 ;
-            trn:readonly true ;
-            trn:symbol "grid_8" ;
-            rdfs:comment "Read-only: the live pattern for the panel's grid (pattern length and grid, then one bit per lane step, 24 bits per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
-        [ rdfs:label "Bars" ;
-            lv2:index 4 ;
-            lv2:maximum 4 ;
-            lv2:minimum 1 ;
-            lv2:portProperty lv2:integer ;
-            trn:default 2 ;
-            trn:paramId 2086 ;
-            trn:symbol "bars" ],
-        [ rdfs:label "Grid 9" ;
-            lv2:index 40 ;
-            lv2:maximum 16777215 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:paramId 2122 ;
-            trn:readonly true ;
-            trn:symbol "grid_9" ;
-            rdfs:comment "Read-only: the live pattern for the panel's grid (pattern length and grid, then one bit per lane step, 24 bits per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
-        [ rdfs:label "Grid 10" ;
-            lv2:index 41 ;
-            lv2:maximum 16777215 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:paramId 2123 ;
-            trn:readonly true ;
-            trn:symbol "grid_10" ;
-            rdfs:comment "Read-only: the live pattern for the panel's grid (pattern length and grid, then one bit per lane step, 24 bits per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
-        [ rdfs:label "Grid 11" ;
-            lv2:index 42 ;
-            lv2:maximum 16777215 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:paramId 2124 ;
-            trn:readonly true ;
-            trn:symbol "grid_11" ;
-            rdfs:comment "Read-only: the live pattern for the panel's grid (pattern length and grid, then one bit per lane step, 24 bits per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
-        [ rdfs:label "Grid 12" ;
-            lv2:index 43 ;
-            lv2:maximum 16777215 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:paramId 2125 ;
-            trn:readonly true ;
-            trn:symbol "grid_12" ;
-            rdfs:comment "Read-only: the live pattern for the panel's grid (pattern length and grid, then one bit per lane step, 24 bits per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
-        [ rdfs:label "Grid 13" ;
-            lv2:index 44 ;
-            lv2:maximum 16777215 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:paramId 2126 ;
-            trn:readonly true ;
-            trn:symbol "grid_13" ;
-            rdfs:comment "Read-only: the live pattern for the panel's grid (pattern length and grid, then one bit per lane step, 24 bits per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
-        [ rdfs:label "Grid 14" ;
-            lv2:index 45 ;
-            lv2:maximum 16777215 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:paramId 2127 ;
-            trn:readonly true ;
-            trn:symbol "grid_14" ;
-            rdfs:comment "Read-only: the live pattern for the panel's grid (pattern length and grid, then one bit per lane step, 24 bits per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
-        [ rdfs:label "Grid 15" ;
-            lv2:index 46 ;
-            lv2:maximum 16777215 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:paramId 2128 ;
-            trn:readonly true ;
-            trn:symbol "grid_15" ;
-            rdfs:comment "Read-only: the live pattern for the panel's grid (pattern length and grid, then one bit per lane step, 24 bits per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
-        [ rdfs:label "Grid 16" ;
-            lv2:index 47 ;
-            lv2:maximum 16777215 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:paramId 2129 ;
-            trn:readonly true ;
-            trn:symbol "grid_16" ;
-            rdfs:comment "Read-only: the live pattern for the panel's grid (pattern length and grid, then one bit per lane step, 24 bits per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
-        [ rdfs:label "Grid 17" ;
-            lv2:index 48 ;
-            lv2:maximum 16777215 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:paramId 2130 ;
-            trn:readonly true ;
-            trn:symbol "grid_17" ;
-            rdfs:comment "Read-only: the live pattern for the panel's grid (pattern length and grid, then one bit per lane step, 24 bits per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
-        [ rdfs:label "Grid 18" ;
-            lv2:index 49 ;
-            lv2:maximum 16777215 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:paramId 2131 ;
-            trn:readonly true ;
-            trn:symbol "grid_18" ;
-            rdfs:comment "Read-only: the live pattern for the panel's grid (pattern length and grid, then one bit per lane step, 24 bits per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
-        [ rdfs:label "Resolution" ;
-            lv2:index 5 ;
-            lv2:maximum 3 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:default 1 ;
-            trn:paramId 2087 ;
-            trn:symbol "resolution" ],
-        [ rdfs:label "Grid 19" ;
-            lv2:index 50 ;
-            lv2:maximum 16777215 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:paramId 2132 ;
-            trn:readonly true ;
-            trn:symbol "grid_19" ;
-            rdfs:comment "Read-only: the live pattern for the panel's grid (pattern length and grid, then one bit per lane step, 24 bits per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
-        [ rdfs:label "Grid 20" ;
-            lv2:index 51 ;
-            lv2:maximum 16777215 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:paramId 2133 ;
-            trn:readonly true ;
-            trn:symbol "grid_20" ;
-            rdfs:comment "Read-only: the live pattern for the panel's grid (pattern length and grid, then one bit per lane step, 24 bits per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
-        [ rdfs:label "Grid 21" ;
-            lv2:index 52 ;
-            lv2:maximum 16777215 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:paramId 2134 ;
-            trn:readonly true ;
-            trn:symbol "grid_21" ;
-            rdfs:comment "Read-only: the live pattern for the panel's grid (pattern length and grid, then one bit per lane step, 24 bits per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
-        [ rdfs:label "Grid 22" ;
-            lv2:index 53 ;
-            lv2:maximum 16777215 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:paramId 2135 ;
-            trn:readonly true ;
-            trn:symbol "grid_22" ;
-            rdfs:comment "Read-only: the live pattern for the panel's grid (pattern length and grid, then one bit per lane step, 24 bits per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
-        [ rdfs:label "Grid 23" ;
-            lv2:index 54 ;
-            lv2:maximum 16777215 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:paramId 2136 ;
-            trn:readonly true ;
-            trn:symbol "grid_23" ;
-            rdfs:comment "Read-only: the live pattern for the panel's grid (pattern length and grid, then one bit per lane step, 24 bits per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
-        [ rdfs:label "Grid 24" ;
-            lv2:index 55 ;
-            lv2:maximum 16777215 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:paramId 2137 ;
-            trn:readonly true ;
-            trn:symbol "grid_24" ;
-            rdfs:comment "Read-only: the live pattern for the panel's grid (pattern length and grid, then one bit per lane step, 24 bits per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
-        [ rdfs:label "Grid 25" ;
-            lv2:index 56 ;
-            lv2:maximum 16777215 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:paramId 2138 ;
-            trn:readonly true ;
-            trn:symbol "grid_25" ;
-            rdfs:comment "Read-only: the live pattern for the panel's grid (pattern length and grid, then one bit per lane step, 24 bits per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
-        [ rdfs:label "Grid 26" ;
-            lv2:index 57 ;
-            lv2:maximum 16777215 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:paramId 2139 ;
-            trn:readonly true ;
-            trn:symbol "grid_26" ;
-            rdfs:comment "Read-only: the live pattern for the panel's grid (pattern length and grid, then one bit per lane step, 24 bits per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
-        [ rdfs:label "Grid 27" ;
-            lv2:index 58 ;
-            lv2:maximum 16777215 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:paramId 2140 ;
-            trn:readonly true ;
-            trn:symbol "grid_27" ;
-            rdfs:comment "Read-only: the live pattern for the panel's grid (pattern length and grid, then one bit per lane step, 24 bits per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
-        [ rdfs:label "Grid 28" ;
-            lv2:index 59 ;
-            lv2:maximum 16777215 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:paramId 2141 ;
-            trn:readonly true ;
-            trn:symbol "grid_28" ;
-            rdfs:comment "Read-only: the live pattern for the panel's grid (pattern length and grid, then one bit per lane step, 24 bits per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
-        [ rdfs:label "Density" ;
-            lv2:index 6 ;
-            lv2:maximum 1 ;
-            lv2:minimum 0 ;
-            trn:default 5.8e-01 ;
-            trn:paramId 2088 ;
-            trn:raises trn:Density ;
-            trn:symbol "density" ],
-        [ rdfs:label "Grid 29" ;
-            lv2:index 60 ;
-            lv2:maximum 16777215 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:paramId 2142 ;
-            trn:readonly true ;
-            trn:symbol "grid_29" ;
-            rdfs:comment "Read-only: the live pattern for the panel's grid (pattern length and grid, then one bit per lane step, 24 bits per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
-        [ rdfs:label "Grid 30" ;
-            lv2:index 61 ;
-            lv2:maximum 16777215 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:paramId 2143 ;
-            trn:readonly true ;
-            trn:symbol "grid_30" ;
-            rdfs:comment "Read-only: the live pattern for the panel's grid (pattern length and grid, then one bit per lane step, 24 bits per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
-        [ rdfs:label "Grid 31" ;
-            lv2:index 62 ;
-            lv2:maximum 16777215 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:paramId 2144 ;
-            trn:readonly true ;
-            trn:symbol "grid_31" ;
-            rdfs:comment "Read-only: the live pattern for the panel's grid (pattern length and grid, then one bit per lane step, 24 bits per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
-        [ rdfs:label "Grid 32" ;
-            lv2:index 63 ;
-            lv2:maximum 16777215 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:paramId 2145 ;
-            trn:readonly true ;
-            trn:symbol "grid_32" ;
-            rdfs:comment "Read-only: the live pattern for the panel's grid (pattern length and grid, then one bit per lane step, 24 bits per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
-        [ rdfs:label "Grid 33" ;
-            lv2:index 64 ;
-            lv2:maximum 16777215 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:paramId 2146 ;
-            trn:readonly true ;
-            trn:symbol "grid_33" ;
-            rdfs:comment "Read-only: the live pattern for the panel's grid (pattern length and grid, then one bit per lane step, 24 bits per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
-        [ rdfs:label "Grid 34" ;
-            lv2:index 65 ;
-            lv2:maximum 16777215 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:paramId 2147 ;
-            trn:readonly true ;
-            trn:symbol "grid_34" ;
-            rdfs:comment "Read-only: the live pattern for the panel's grid (pattern length and grid, then one bit per lane step, 24 bits per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
-        [ rdfs:label "Grid 35" ;
-            lv2:index 66 ;
-            lv2:maximum 16777215 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:paramId 2148 ;
-            trn:readonly true ;
-            trn:symbol "grid_35" ;
-            rdfs:comment "Read-only: the live pattern for the panel's grid (pattern length and grid, then one bit per lane step, 24 bits per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
-        [ rdfs:label "Grid 36" ;
-            lv2:index 67 ;
-            lv2:maximum 16777215 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:paramId 2149 ;
-            trn:readonly true ;
-            trn:symbol "grid_36" ;
-            rdfs:comment "Read-only: the live pattern for the panel's grid (pattern length and grid, then one bit per lane step, 24 bits per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
-        [ rdfs:label "Grid 37" ;
-            lv2:index 68 ;
-            lv2:maximum 16777215 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:paramId 2150 ;
-            trn:readonly true ;
-            trn:symbol "grid_37" ;
-            rdfs:comment "Read-only: the live pattern for the panel's grid (pattern length and grid, then one bit per lane step, 24 bits per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
-        [ rdfs:label "Grid 38" ;
-            lv2:index 69 ;
-            lv2:maximum 16777215 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:paramId 2151 ;
-            trn:readonly true ;
-            trn:symbol "grid_38" ;
-            rdfs:comment "Read-only: the live pattern for the panel's grid (pattern length and grid, then one bit per lane step, 24 bits per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
-        [ rdfs:label "Variation" ;
-            lv2:index 7 ;
-            lv2:maximum 1 ;
-            lv2:minimum 0 ;
-            trn:default 3.5e-01 ;
-            trn:paramId 2089 ;
-            trn:raises trn:Complexity ;
-            trn:symbol "variation" ],
-        [ rdfs:label "Grid 39" ;
-            lv2:index 70 ;
-            lv2:maximum 16777215 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:paramId 2152 ;
-            trn:readonly true ;
-            trn:symbol "grid_39" ;
-            rdfs:comment "Read-only: the live pattern for the panel's grid (pattern length and grid, then one bit per lane step, 24 bits per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
-        [ rdfs:label "Grid 40" ;
-            lv2:index 71 ;
-            lv2:maximum 16777215 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:paramId 2153 ;
-            trn:readonly true ;
-            trn:symbol "grid_40" ;
-            rdfs:comment "Read-only: the live pattern for the panel's grid (pattern length and grid, then one bit per lane step, 24 bits per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
-        [ rdfs:label "Grid 41" ;
-            lv2:index 72 ;
-            lv2:maximum 16777215 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:paramId 2154 ;
-            trn:readonly true ;
-            trn:symbol "grid_41" ;
-            rdfs:comment "Read-only: the live pattern for the panel's grid (pattern length and grid, then one bit per lane step, 24 bits per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
-        [ rdfs:label "Grid 42" ;
-            lv2:index 73 ;
-            lv2:maximum 16777215 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:paramId 2155 ;
-            trn:readonly true ;
-            trn:symbol "grid_42" ;
-            rdfs:comment "Read-only: the live pattern for the panel's grid (pattern length and grid, then one bit per lane step, 24 bits per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
-        [ rdfs:label "Grid 43" ;
-            lv2:index 74 ;
-            lv2:maximum 16777215 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:paramId 2156 ;
-            trn:readonly true ;
-            trn:symbol "grid_43" ;
-            rdfs:comment "Read-only: the live pattern for the panel's grid (pattern length and grid, then one bit per lane step, 24 bits per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
-        [ rdfs:label "Grid 44" ;
-            lv2:index 75 ;
-            lv2:maximum 16777215 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:paramId 2157 ;
-            trn:readonly true ;
-            trn:symbol "grid_44" ;
-            rdfs:comment "Read-only: the live pattern for the panel's grid (pattern length and grid, then one bit per lane step, 24 bits per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
-        [ rdfs:label "Grid 45" ;
-            lv2:index 76 ;
-            lv2:maximum 16777215 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:paramId 2158 ;
-            trn:readonly true ;
-            trn:symbol "grid_45" ;
-            rdfs:comment "Read-only: the live pattern for the panel's grid (pattern length and grid, then one bit per lane step, 24 bits per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
-        [ rdfs:label "Grid 46" ;
-            lv2:index 77 ;
-            lv2:maximum 16777215 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:paramId 2159 ;
-            trn:readonly true ;
-            trn:symbol "grid_46" ;
-            rdfs:comment "Read-only: the live pattern for the panel's grid (pattern length and grid, then one bit per lane step, 24 bits per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
-        [ rdfs:label "Grid 47" ;
-            lv2:index 78 ;
-            lv2:maximum 16777215 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:paramId 2160 ;
-            trn:readonly true ;
-            trn:symbol "grid_47" ;
-            rdfs:comment "Read-only: the live pattern for the panel's grid (pattern length and grid, then one bit per lane step, 24 bits per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
-        [ rdfs:label "Grid 48" ;
-            lv2:index 79 ;
-            lv2:maximum 16777215 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:paramId 2161 ;
-            trn:readonly true ;
-            trn:symbol "grid_48" ;
-            rdfs:comment "Read-only: the live pattern for the panel's grid (pattern length and grid, then one bit per lane step, 24 bits per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
-        [ rdfs:label "Fill Amount" ;
-            lv2:index 8 ;
-            lv2:maximum 1 ;
-            lv2:minimum 0 ;
-            trn:default 3e-01 ;
-            trn:paramId 2090 ;
-            trn:raises trn:Energy ;
-            trn:symbol "fill_amount" ],
-        [ rdfs:label "Grid 49" ;
-            lv2:index 80 ;
-            lv2:maximum 16777215 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:paramId 2162 ;
-            trn:readonly true ;
-            trn:symbol "grid_49" ;
-            rdfs:comment "Read-only: the live pattern for the panel's grid (pattern length and grid, then one bit per lane step, 24 bits per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
-        [ rdfs:label "Grid 50" ;
-            lv2:index 81 ;
-            lv2:maximum 16777215 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:paramId 2163 ;
-            trn:readonly true ;
-            trn:symbol "grid_50" ;
-            rdfs:comment "Read-only: the live pattern for the panel's grid (pattern length and grid, then one bit per lane step, 24 bits per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
-        [ rdfs:label "Grid 51" ;
-            lv2:index 82 ;
-            lv2:maximum 16777215 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:paramId 2164 ;
-            trn:readonly true ;
-            trn:symbol "grid_51" ;
-            rdfs:comment "Read-only: the live pattern for the panel's grid (pattern length and grid, then one bit per lane step, 24 bits per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
-        [ rdfs:label "Grid 52" ;
-            lv2:index 83 ;
-            lv2:maximum 16777215 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:paramId 2165 ;
-            trn:readonly true ;
-            trn:symbol "grid_52" ;
-            rdfs:comment "Read-only: the live pattern for the panel's grid (pattern length and grid, then one bit per lane step, 24 bits per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
-        [ rdfs:label "Grid 53" ;
-            lv2:index 84 ;
-            lv2:maximum 16777215 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:paramId 2166 ;
-            trn:readonly true ;
-            trn:symbol "grid_53" ;
-            rdfs:comment "Read-only: the live pattern for the panel's grid (pattern length and grid, then one bit per lane step, 24 bits per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
-        [ rdfs:label "Grid 54" ;
-            lv2:index 85 ;
-            lv2:maximum 16777215 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:paramId 2167 ;
-            trn:readonly true ;
-            trn:symbol "grid_54" ;
-            rdfs:comment "Read-only: the live pattern for the panel's grid (pattern length and grid, then one bit per lane step, 24 bits per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
-        [ rdfs:label "Grid 55" ;
-            lv2:index 86 ;
-            lv2:maximum 16777215 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:paramId 2168 ;
-            trn:readonly true ;
-            trn:symbol "grid_55" ;
-            rdfs:comment "Read-only: the live pattern for the panel's grid (pattern length and grid, then one bit per lane step, 24 bits per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
-        [ rdfs:label "Grid 56" ;
-            lv2:index 87 ;
-            lv2:maximum 16777215 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:paramId 2169 ;
-            trn:readonly true ;
-            trn:symbol "grid_56" ;
-            rdfs:comment "Read-only: the live pattern for the panel's grid (pattern length and grid, then one bit per lane step, 24 bits per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
-        [ rdfs:label "Grid 57" ;
-            lv2:index 88 ;
-            lv2:maximum 16777215 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:paramId 2170 ;
-            trn:readonly true ;
-            trn:symbol "grid_57" ;
-            rdfs:comment "Read-only: the live pattern for the panel's grid (pattern length and grid, then one bit per lane step, 24 bits per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
-        [ rdfs:label "Grid 58" ;
-            lv2:index 89 ;
-            lv2:maximum 16777215 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:paramId 2171 ;
-            trn:readonly true ;
-            trn:symbol "grid_58" ;
-            rdfs:comment "Read-only: the live pattern for the panel's grid (pattern length and grid, then one bit per lane step, 24 bits per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
-        [ rdfs:label "Seed" ;
-            lv2:index 9 ;
-            lv2:maximum 65535 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:default 1 ;
-            trn:paramId 2091 ;
-            trn:symbol "seed" ],
-        [ rdfs:label "Grid Edit 1" ;
-            lv2:index 90 ;
-            lv2:maximum 4194303 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:default 0 ;
-            trn:paramId 2172 ;
-            trn:symbol "grid_edit_1" ;
-            rdfs:comment "Appended in v0.3: hand edits from the panel's grid, not meant to be set directly. A changed value switches a run of steps in one lane on or off (lane bits 0-3, start 4-10, length-1 11-17, on 18, sequence 19-21; 0 = none)." ],
-        [ rdfs:label "Grid Edit 2" ;
-            lv2:index 91 ;
-            lv2:maximum 4194303 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:default 0 ;
-            trn:paramId 2173 ;
-            trn:symbol "grid_edit_2" ;
-            rdfs:comment "Appended in v0.3: hand edits from the panel's grid, not meant to be set directly. A changed value switches a run of steps in one lane on or off (lane bits 0-3, start 4-10, length-1 11-17, on 18, sequence 19-21; 0 = none)." ],
-        [ rdfs:label "Grid Edit 3" ;
-            lv2:index 92 ;
-            lv2:maximum 4194303 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:default 0 ;
-            trn:paramId 2174 ;
-            trn:symbol "grid_edit_3" ;
-            rdfs:comment "Appended in v0.3: hand edits from the panel's grid, not meant to be set directly. A changed value switches a run of steps in one lane on or off (lane bits 0-3, start 4-10, length-1 11-17, on 18, sequence 19-21; 0 = none)." ],
-        [ rdfs:label "Grid Edit 4" ;
-            lv2:index 93 ;
-            lv2:maximum 4194303 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:default 0 ;
-            trn:paramId 2175 ;
-            trn:symbol "grid_edit_4" ;
-            rdfs:comment "Appended in v0.3: hand edits from the panel's grid, not meant to be set directly. A changed value switches a run of steps in one lane on or off (lane bits 0-3, start 4-10, length-1 11-17, on 18, sequence 19-21; 0 = none)." ],
-        [ rdfs:label "Grid Edit 5" ;
-            lv2:index 94 ;
-            lv2:maximum 4194303 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:default 0 ;
-            trn:paramId 2176 ;
-            trn:symbol "grid_edit_5" ;
-            rdfs:comment "Appended in v0.3: hand edits from the panel's grid, not meant to be set directly. A changed value switches a run of steps in one lane on or off (lane bits 0-3, start 4-10, length-1 11-17, on 18, sequence 19-21; 0 = none)." ],
-        [ rdfs:label "Grid Edit 6" ;
-            lv2:index 95 ;
-            lv2:maximum 4194303 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:default 0 ;
-            trn:paramId 2177 ;
-            trn:symbol "grid_edit_6" ;
-            rdfs:comment "Appended in v0.3: hand edits from the panel's grid, not meant to be set directly. A changed value switches a run of steps in one lane on or off (lane bits 0-3, start 4-10, length-1 11-17, on 18, sequence 19-21; 0 = none)." ],
-        [ rdfs:label "Grid Edit 7" ;
-            lv2:index 96 ;
-            lv2:maximum 4194303 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:default 0 ;
-            trn:paramId 2178 ;
-            trn:symbol "grid_edit_7" ;
-            rdfs:comment "Appended in v0.3: hand edits from the panel's grid, not meant to be set directly. A changed value switches a run of steps in one lane on or off (lane bits 0-3, start 4-10, length-1 11-17, on 18, sequence 19-21; 0 = none)." ],
-        [ rdfs:label "Grid Edit 8" ;
-            lv2:index 97 ;
-            lv2:maximum 4194303 ;
-            lv2:minimum 0 ;
-            lv2:portProperty lv2:integer ;
-            trn:default 0 ;
-            trn:paramId 2179 ;
-            trn:symbol "grid_edit_8" ;
-            rdfs:comment "Appended in v0.3: hand edits from the panel's grid, not meant to be set directly. A changed value switches a run of steps in one lane on or off (lane bits 0-3, start 4-10, length-1 11-17, on 18, sequence 19-21; 0 = none)." ] ;
-    trn:produces trn:DrumMidi,
-        trn:Midi ;
-    trn:reaperName "VST3: DrumGen (danja)" ;
-    trn:recommendedBefore dsp:drumkit ;
-    trn:requires trn:HostTransport ;
-    trn:role trn:MidiGenerator ;
-    trn:sidechainInputs 0 ;
-    trn:state [ trn:default """version=2
-genre=0
-styleMode=0
-channel=10
-kitMap=0
-bars=2
-resolution=1
-density=0.58
-variation=0.35
-fill=0.3
-vary=0
-seed=1
-kickAmt=0.78
-backbeatAmt=0.28
-hatAmt=0.82
-auxAmt=0.28
-tomAmt=0.3
-metalAmt=0.26
-...""" ;
-            trn:stateKey "controls" ],
-        [ trn:default """version=2
-bars=2
-meterNumerator=4
-meterDenominator=4
-stepsPerBeat=4
-stepsPerBar=16
-totalSteps=32
-generationSerial=1
-lane=0,36,127:1,0:0,64:0,0:0,0:0,0:0,0:0,0:0,118:1,0:0,64:0,0:0,0:0,0:0,98:0,0:0,124...""" ;
-            trn:stateKey "pattern" ],
-        [ trn:default "" ;
-            trn:stateKey "template_load" ],
-        [ trn:default """version=1
-completedLoops=0
-lastMutationLoop=0
-""" ;
-            trn:stateKey "variation" ] ;
-    trn:vendor "danja" ;
-    trn:version "0.3.0" ;
-    trn:vstClassId "2046504473616C636E47724470536E44" ;
-    rdfs:comment """Transport- and meter-aware MIDI drum generator with fills, style modes,
-Breakbeat/Jazz/Fugue genres, sparse pulse options, Conductor CC control, and an optional
-cellular-automaton layer that evolves chosen lanes (hats, percussion, toms) each loop.
-The Pattern Mix sliders set hit placement/probability (Kick Hits, Snare/Clap Hits, Hat Hits,
-Percussion Hits for bell/clave/bash, Fill Tom Hits, Crash/Bash Hits) — none are audio levels.
-Its stereo audio output is a silent compatibility stub; route MIDI output to DrumKit
-or another drum instrument.""" ;
-    foaf:homepage <https://danja.github.io/downspout/plugins/drumgen/> .
-
 dsp:gremlin a trn:PluginProfile ;
     rdfs:label "Gremlin" ;
     pu:supportedPlatform pu:Linux,
@@ -44382,6 +45441,963 @@ channel...""" ;
     rdfs:comment "Eight-input mono-strip mixer with level, pan, mute, solo, metering, and stereo master output.",
         "Strip gain overrides are temporary; releasing the producer restores panel values. See docs/producer-control-bus.md." ;
     foaf:homepage <https://danja.github.io/downspout/plugins/t_mix/> .
+
+dsp:drumgen a trn:PluginProfile ;
+    rdfs:label "DrumGen" ;
+    pu:supportedPlatform pu:Linux,
+        pu:MacOS,
+        pu:Windows ;
+    trn:accepts trn:ControlMidi ;
+    trn:audioInputs 0 ;
+    trn:audioOutputs 2 ;
+    trn:bundleName "drumgen.vst3" ;
+    trn:caution "The stereo audio output is intentionally silent; connect MIDI output to an instrument. Pattern Mix sliders change generated hits, not levels." ;
+    trn:ccMapping [ trn:ccNumber 20 ;
+            trn:ccRole "Scene" ;
+            trn:targetParameter "fill" ;
+            rdfs:comment """CC 20 is ignored unless conductor_scene=1 (default 0). When enabled, the shared Conductor seven-block table maps scenes to Fill:
+  Null=1 leaves Fill unchanged, Intro=0 → 0.10, Theme=16 → 0.30, Develop=32 → 0.65,
+  Break=64 → 1.0, Reprise=96 → 0.50, Coda=127 → 0.20. Other values snap to the nearest block.""" ],
+        [ trn:ccNumber 21 ;
+            trn:ccRole "Density" ;
+            trn:targetParameter "density" ;
+            rdfs:comment "0–127 → 0.0–1.0 overall hit density; the effective value is exposed as status_density." ],
+        [ trn:ccNumber 23 ;
+            trn:ccRole "Mutation" ;
+            trn:targetParameter "vary" ;
+            rdfs:comment "0–127 → 0.0–1.0 auto-mutation rate; the effective value is exposed as status_vary." ],
+        [ trn:ccNumber 22 ;
+            trn:ccRole "Energy" ;
+            trn:targetParameter "variation" ;
+            rdfs:comment "0–127 → 0.0–1.0 pattern busyness/variation; the effective value is exposed as status_variation." ],
+        [ trn:ccNumber 24 ;
+            trn:ccRole "Reset" ;
+            trn:ccTriggerValue 127 ;
+            trn:targetParameter "new" ;
+            rdfs:comment "Value 127 generates a fresh drum pattern." ] ;
+    trn:conductorChannelParam "conductor_ch" ;
+    trn:conductorSceneParam "conductor_scene" ;
+    trn:fillsPart trn:DrumPart ;
+    trn:genre "Amen",
+        "Breakbeat",
+        "Dub",
+        "Fugue",
+        "Hip Hop",
+        "Jazz",
+        "Jungle",
+        "Rock",
+        "Rumba",
+        "Samba",
+        "Township Jive" ;
+    trn:midiInputs 1 ;
+    trn:midiOutputs 1 ;
+    trn:parameter [ rdfs:label "Genre" ;
+            lv2:index 0 ;
+            lv2:maximum 16 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:default 0 ;
+            trn:paramId 2082 ;
+            trn:symbol "genre" ],
+        [ rdfs:label "Style" ;
+            lv2:index 1 ;
+            lv2:maximum 6 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:default 0 ;
+            trn:paramId 2083 ;
+            trn:symbol "style_mode" ],
+        [ rdfs:label "Kick Hits" ;
+            lv2:index 10 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 7.8e-01 ;
+            trn:paramId 2092 ;
+            trn:symbol "kick_amt" ],
+        [ rdfs:label "Snare/Clap Hits" ;
+            lv2:index 11 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 2.8e-01 ;
+            trn:paramId 2093 ;
+            trn:symbol "backbeat_amt" ],
+        [ rdfs:label "Hat Hits" ;
+            lv2:index 12 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 8.2e-01 ;
+            trn:paramId 2094 ;
+            trn:symbol "hat_amt" ],
+        [ rdfs:label "Percussion Hits" ;
+            lv2:index 13 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 2.8e-01 ;
+            trn:paramId 2095 ;
+            trn:symbol "aux_amt" ],
+        [ rdfs:label "New" ;
+            lv2:index 14 ;
+            lv2:maximum 1048576 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:default 0 ;
+            trn:paramId 2096 ;
+            trn:symbol "new" ],
+        [ rdfs:label "Mutate" ;
+            lv2:index 15 ;
+            lv2:maximum 1048576 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:default 0 ;
+            trn:paramId 2097 ;
+            trn:symbol "mutate" ],
+        [ rdfs:label "Fill" ;
+            lv2:index 16 ;
+            lv2:maximum 1048576 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:default 0 ;
+            trn:paramId 2098 ;
+            trn:symbol "fill" ],
+        [ rdfs:label "Fill Tom Hits" ;
+            lv2:index 17 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 3e-01 ;
+            trn:paramId 2099 ;
+            trn:symbol "tom_amt" ],
+        [ rdfs:label "Crash/Bash Hits" ;
+            lv2:index 18 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 2.6e-01 ;
+            trn:paramId 2100 ;
+            trn:symbol "metal_amt" ],
+        [ rdfs:label "Vary" ;
+            lv2:index 19 ;
+            lv2:maximum 100 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:default 0 ;
+            trn:paramId 2101 ;
+            trn:raises trn:Movement ;
+            trn:symbol "vary" ],
+        [ rdfs:label "Channel" ;
+            lv2:index 2 ;
+            lv2:maximum 16 ;
+            lv2:minimum 1 ;
+            lv2:portProperty lv2:integer ;
+            trn:default 10 ;
+            trn:paramId 2084 ;
+            trn:symbol "channel" ],
+        [ rdfs:label "Conductor Ch" ;
+            lv2:index 20 ;
+            lv2:maximum 16 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:default 0 ;
+            trn:paramId 2102 ;
+            trn:symbol "conductor_ch" ],
+        [ rdfs:label "Automaton" ;
+            lv2:index 21 ;
+            lv2:maximum 10 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:default 0 ;
+            trn:paramId 2103 ;
+            trn:symbol "ca_rule" ],
+        [ rdfs:label "Automaton On" ;
+            lv2:index 22 ;
+            lv2:maximum 4 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:default 0 ;
+            trn:paramId 2104 ;
+            trn:symbol "ca_target" ],
+        [ rdfs:label "Automaton Every" ;
+            lv2:index 23 ;
+            lv2:maximum 8 ;
+            lv2:minimum 1 ;
+            lv2:portProperty lv2:integer ;
+            trn:default 1 ;
+            trn:paramId 2105 ;
+            trn:symbol "ca_every" ],
+        [ rdfs:label "Conductor Scene" ;
+            lv2:index 24 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer,
+                lv2:toggled ;
+            trn:default 0 ;
+            trn:paramId 2106 ;
+            trn:symbol "conductor_scene" ],
+        [ rdfs:label "Live Density" ;
+            lv2:index 25 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:paramId 2107 ;
+            trn:readonly true ;
+            trn:symbol "status_density" ;
+            rdfs:comment "Read-only: effective Density, including Conductor CC 21. Mirrored on the Density slider." ],
+        [ rdfs:label "Live Variation" ;
+            lv2:index 26 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:paramId 2108 ;
+            trn:readonly true ;
+            trn:symbol "status_variation" ;
+            rdfs:comment "Read-only: effective Variation, including Conductor CC 22. Mirrored on the Variation slider." ],
+        [ rdfs:label "Live Vary" ;
+            lv2:index 27 ;
+            lv2:maximum 100 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:paramId 2109 ;
+            trn:readonly true ;
+            trn:symbol "status_vary" ;
+            rdfs:comment "Read-only: effective Vary, including Conductor CC 23. Mirrored on the Vary slider." ],
+        [ rdfs:label "Voice Links" ;
+            lv2:index 28 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer,
+                lv2:toggled ;
+            trn:default 0 ;
+            trn:paramId 2110 ;
+            trn:symbol "voice_links" ;
+            rdfs:comment "Appended in v0.2 (index 28, default Off). On: a clap answers each snare two steps later, claves fill some kick gaps (as many as Percussion asks), open and closed hats take turns. Re-fits the beat; Mutate and Fill keep it." ],
+        [ rdfs:label "Play Step" ;
+            lv2:index 29 ;
+            lv2:maximum 127 ;
+            lv2:minimum -1 ;
+            lv2:portProperty lv2:integer ;
+            trn:paramId 2111 ;
+            trn:readonly true ;
+            trn:symbol "play_step" ;
+            rdfs:comment "Read-only: the step playing, -1 when stopped. Drives the panel's playhead." ],
+        [ rdfs:label "Kit Map" ;
+            lv2:index 3 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:default 0 ;
+            trn:paramId 2085 ;
+            trn:symbol "kit_map" ],
+        [ rdfs:label "Grid Layout" ;
+            lv2:index 30 ;
+            lv2:maximum 16777215 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:paramId 2112 ;
+            trn:readonly true ;
+            trn:symbol "grid_layout" ;
+            rdfs:comment "Read-only: the live pattern for the panel's grid (pattern length and grid, then one bit per lane step, 24 bits per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
+        [ rdfs:label "Grid 0" ;
+            lv2:index 31 ;
+            lv2:maximum 16777215 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:paramId 2113 ;
+            trn:readonly true ;
+            trn:symbol "grid_0" ;
+            rdfs:comment "Read-only: the live pattern for the panel's grid (pattern length and grid, then one bit per lane step, 24 bits per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
+        [ rdfs:label "Grid 1" ;
+            lv2:index 32 ;
+            lv2:maximum 16777215 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:paramId 2114 ;
+            trn:readonly true ;
+            trn:symbol "grid_1" ;
+            rdfs:comment "Read-only: the live pattern for the panel's grid (pattern length and grid, then one bit per lane step, 24 bits per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
+        [ rdfs:label "Grid 2" ;
+            lv2:index 33 ;
+            lv2:maximum 16777215 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:paramId 2115 ;
+            trn:readonly true ;
+            trn:symbol "grid_2" ;
+            rdfs:comment "Read-only: the live pattern for the panel's grid (pattern length and grid, then one bit per lane step, 24 bits per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
+        [ rdfs:label "Grid 3" ;
+            lv2:index 34 ;
+            lv2:maximum 16777215 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:paramId 2116 ;
+            trn:readonly true ;
+            trn:symbol "grid_3" ;
+            rdfs:comment "Read-only: the live pattern for the panel's grid (pattern length and grid, then one bit per lane step, 24 bits per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
+        [ rdfs:label "Grid 4" ;
+            lv2:index 35 ;
+            lv2:maximum 16777215 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:paramId 2117 ;
+            trn:readonly true ;
+            trn:symbol "grid_4" ;
+            rdfs:comment "Read-only: the live pattern for the panel's grid (pattern length and grid, then one bit per lane step, 24 bits per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
+        [ rdfs:label "Grid 5" ;
+            lv2:index 36 ;
+            lv2:maximum 16777215 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:paramId 2118 ;
+            trn:readonly true ;
+            trn:symbol "grid_5" ;
+            rdfs:comment "Read-only: the live pattern for the panel's grid (pattern length and grid, then one bit per lane step, 24 bits per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
+        [ rdfs:label "Grid 6" ;
+            lv2:index 37 ;
+            lv2:maximum 16777215 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:paramId 2119 ;
+            trn:readonly true ;
+            trn:symbol "grid_6" ;
+            rdfs:comment "Read-only: the live pattern for the panel's grid (pattern length and grid, then one bit per lane step, 24 bits per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
+        [ rdfs:label "Grid 7" ;
+            lv2:index 38 ;
+            lv2:maximum 16777215 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:paramId 2120 ;
+            trn:readonly true ;
+            trn:symbol "grid_7" ;
+            rdfs:comment "Read-only: the live pattern for the panel's grid (pattern length and grid, then one bit per lane step, 24 bits per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
+        [ rdfs:label "Grid 8" ;
+            lv2:index 39 ;
+            lv2:maximum 16777215 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:paramId 2121 ;
+            trn:readonly true ;
+            trn:symbol "grid_8" ;
+            rdfs:comment "Read-only: the live pattern for the panel's grid (pattern length and grid, then one bit per lane step, 24 bits per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
+        [ rdfs:label "Bars" ;
+            lv2:index 4 ;
+            lv2:maximum 4 ;
+            lv2:minimum 1 ;
+            lv2:portProperty lv2:integer ;
+            trn:default 2 ;
+            trn:paramId 2086 ;
+            trn:symbol "bars" ],
+        [ rdfs:label "Grid 9" ;
+            lv2:index 40 ;
+            lv2:maximum 16777215 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:paramId 2122 ;
+            trn:readonly true ;
+            trn:symbol "grid_9" ;
+            rdfs:comment "Read-only: the live pattern for the panel's grid (pattern length and grid, then one bit per lane step, 24 bits per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
+        [ rdfs:label "Grid 10" ;
+            lv2:index 41 ;
+            lv2:maximum 16777215 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:paramId 2123 ;
+            trn:readonly true ;
+            trn:symbol "grid_10" ;
+            rdfs:comment "Read-only: the live pattern for the panel's grid (pattern length and grid, then one bit per lane step, 24 bits per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
+        [ rdfs:label "Grid 11" ;
+            lv2:index 42 ;
+            lv2:maximum 16777215 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:paramId 2124 ;
+            trn:readonly true ;
+            trn:symbol "grid_11" ;
+            rdfs:comment "Read-only: the live pattern for the panel's grid (pattern length and grid, then one bit per lane step, 24 bits per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
+        [ rdfs:label "Grid 12" ;
+            lv2:index 43 ;
+            lv2:maximum 16777215 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:paramId 2125 ;
+            trn:readonly true ;
+            trn:symbol "grid_12" ;
+            rdfs:comment "Read-only: the live pattern for the panel's grid (pattern length and grid, then one bit per lane step, 24 bits per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
+        [ rdfs:label "Grid 13" ;
+            lv2:index 44 ;
+            lv2:maximum 16777215 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:paramId 2126 ;
+            trn:readonly true ;
+            trn:symbol "grid_13" ;
+            rdfs:comment "Read-only: the live pattern for the panel's grid (pattern length and grid, then one bit per lane step, 24 bits per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
+        [ rdfs:label "Grid 14" ;
+            lv2:index 45 ;
+            lv2:maximum 16777215 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:paramId 2127 ;
+            trn:readonly true ;
+            trn:symbol "grid_14" ;
+            rdfs:comment "Read-only: the live pattern for the panel's grid (pattern length and grid, then one bit per lane step, 24 bits per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
+        [ rdfs:label "Grid 15" ;
+            lv2:index 46 ;
+            lv2:maximum 16777215 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:paramId 2128 ;
+            trn:readonly true ;
+            trn:symbol "grid_15" ;
+            rdfs:comment "Read-only: the live pattern for the panel's grid (pattern length and grid, then one bit per lane step, 24 bits per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
+        [ rdfs:label "Grid 16" ;
+            lv2:index 47 ;
+            lv2:maximum 16777215 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:paramId 2129 ;
+            trn:readonly true ;
+            trn:symbol "grid_16" ;
+            rdfs:comment "Read-only: the live pattern for the panel's grid (pattern length and grid, then one bit per lane step, 24 bits per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
+        [ rdfs:label "Grid 17" ;
+            lv2:index 48 ;
+            lv2:maximum 16777215 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:paramId 2130 ;
+            trn:readonly true ;
+            trn:symbol "grid_17" ;
+            rdfs:comment "Read-only: the live pattern for the panel's grid (pattern length and grid, then one bit per lane step, 24 bits per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
+        [ rdfs:label "Grid 18" ;
+            lv2:index 49 ;
+            lv2:maximum 16777215 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:paramId 2131 ;
+            trn:readonly true ;
+            trn:symbol "grid_18" ;
+            rdfs:comment "Read-only: the live pattern for the panel's grid (pattern length and grid, then one bit per lane step, 24 bits per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
+        [ rdfs:label "Resolution" ;
+            lv2:index 5 ;
+            lv2:maximum 3 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:default 1 ;
+            trn:paramId 2087 ;
+            trn:symbol "resolution" ],
+        [ rdfs:label "Grid 19" ;
+            lv2:index 50 ;
+            lv2:maximum 16777215 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:paramId 2132 ;
+            trn:readonly true ;
+            trn:symbol "grid_19" ;
+            rdfs:comment "Read-only: the live pattern for the panel's grid (pattern length and grid, then one bit per lane step, 24 bits per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
+        [ rdfs:label "Grid 20" ;
+            lv2:index 51 ;
+            lv2:maximum 16777215 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:paramId 2133 ;
+            trn:readonly true ;
+            trn:symbol "grid_20" ;
+            rdfs:comment "Read-only: the live pattern for the panel's grid (pattern length and grid, then one bit per lane step, 24 bits per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
+        [ rdfs:label "Grid 21" ;
+            lv2:index 52 ;
+            lv2:maximum 16777215 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:paramId 2134 ;
+            trn:readonly true ;
+            trn:symbol "grid_21" ;
+            rdfs:comment "Read-only: the live pattern for the panel's grid (pattern length and grid, then one bit per lane step, 24 bits per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
+        [ rdfs:label "Grid 22" ;
+            lv2:index 53 ;
+            lv2:maximum 16777215 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:paramId 2135 ;
+            trn:readonly true ;
+            trn:symbol "grid_22" ;
+            rdfs:comment "Read-only: the live pattern for the panel's grid (pattern length and grid, then one bit per lane step, 24 bits per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
+        [ rdfs:label "Grid 23" ;
+            lv2:index 54 ;
+            lv2:maximum 16777215 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:paramId 2136 ;
+            trn:readonly true ;
+            trn:symbol "grid_23" ;
+            rdfs:comment "Read-only: the live pattern for the panel's grid (pattern length and grid, then one bit per lane step, 24 bits per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
+        [ rdfs:label "Grid 24" ;
+            lv2:index 55 ;
+            lv2:maximum 16777215 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:paramId 2137 ;
+            trn:readonly true ;
+            trn:symbol "grid_24" ;
+            rdfs:comment "Read-only: the live pattern for the panel's grid (pattern length and grid, then one bit per lane step, 24 bits per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
+        [ rdfs:label "Grid 25" ;
+            lv2:index 56 ;
+            lv2:maximum 16777215 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:paramId 2138 ;
+            trn:readonly true ;
+            trn:symbol "grid_25" ;
+            rdfs:comment "Read-only: the live pattern for the panel's grid (pattern length and grid, then one bit per lane step, 24 bits per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
+        [ rdfs:label "Grid 26" ;
+            lv2:index 57 ;
+            lv2:maximum 16777215 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:paramId 2139 ;
+            trn:readonly true ;
+            trn:symbol "grid_26" ;
+            rdfs:comment "Read-only: the live pattern for the panel's grid (pattern length and grid, then one bit per lane step, 24 bits per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
+        [ rdfs:label "Grid 27" ;
+            lv2:index 58 ;
+            lv2:maximum 16777215 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:paramId 2140 ;
+            trn:readonly true ;
+            trn:symbol "grid_27" ;
+            rdfs:comment "Read-only: the live pattern for the panel's grid (pattern length and grid, then one bit per lane step, 24 bits per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
+        [ rdfs:label "Grid 28" ;
+            lv2:index 59 ;
+            lv2:maximum 16777215 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:paramId 2141 ;
+            trn:readonly true ;
+            trn:symbol "grid_28" ;
+            rdfs:comment "Read-only: the live pattern for the panel's grid (pattern length and grid, then one bit per lane step, 24 bits per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
+        [ rdfs:label "Density" ;
+            lv2:index 6 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 5.8e-01 ;
+            trn:paramId 2088 ;
+            trn:raises trn:Density ;
+            trn:symbol "density" ],
+        [ rdfs:label "Grid 29" ;
+            lv2:index 60 ;
+            lv2:maximum 16777215 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:paramId 2142 ;
+            trn:readonly true ;
+            trn:symbol "grid_29" ;
+            rdfs:comment "Read-only: the live pattern for the panel's grid (pattern length and grid, then one bit per lane step, 24 bits per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
+        [ rdfs:label "Grid 30" ;
+            lv2:index 61 ;
+            lv2:maximum 16777215 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:paramId 2143 ;
+            trn:readonly true ;
+            trn:symbol "grid_30" ;
+            rdfs:comment "Read-only: the live pattern for the panel's grid (pattern length and grid, then one bit per lane step, 24 bits per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
+        [ rdfs:label "Grid 31" ;
+            lv2:index 62 ;
+            lv2:maximum 16777215 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:paramId 2144 ;
+            trn:readonly true ;
+            trn:symbol "grid_31" ;
+            rdfs:comment "Read-only: the live pattern for the panel's grid (pattern length and grid, then one bit per lane step, 24 bits per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
+        [ rdfs:label "Grid 32" ;
+            lv2:index 63 ;
+            lv2:maximum 16777215 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:paramId 2145 ;
+            trn:readonly true ;
+            trn:symbol "grid_32" ;
+            rdfs:comment "Read-only: the live pattern for the panel's grid (pattern length and grid, then one bit per lane step, 24 bits per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
+        [ rdfs:label "Grid 33" ;
+            lv2:index 64 ;
+            lv2:maximum 16777215 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:paramId 2146 ;
+            trn:readonly true ;
+            trn:symbol "grid_33" ;
+            rdfs:comment "Read-only: the live pattern for the panel's grid (pattern length and grid, then one bit per lane step, 24 bits per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
+        [ rdfs:label "Grid 34" ;
+            lv2:index 65 ;
+            lv2:maximum 16777215 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:paramId 2147 ;
+            trn:readonly true ;
+            trn:symbol "grid_34" ;
+            rdfs:comment "Read-only: the live pattern for the panel's grid (pattern length and grid, then one bit per lane step, 24 bits per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
+        [ rdfs:label "Grid 35" ;
+            lv2:index 66 ;
+            lv2:maximum 16777215 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:paramId 2148 ;
+            trn:readonly true ;
+            trn:symbol "grid_35" ;
+            rdfs:comment "Read-only: the live pattern for the panel's grid (pattern length and grid, then one bit per lane step, 24 bits per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
+        [ rdfs:label "Grid 36" ;
+            lv2:index 67 ;
+            lv2:maximum 16777215 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:paramId 2149 ;
+            trn:readonly true ;
+            trn:symbol "grid_36" ;
+            rdfs:comment "Read-only: the live pattern for the panel's grid (pattern length and grid, then one bit per lane step, 24 bits per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
+        [ rdfs:label "Grid 37" ;
+            lv2:index 68 ;
+            lv2:maximum 16777215 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:paramId 2150 ;
+            trn:readonly true ;
+            trn:symbol "grid_37" ;
+            rdfs:comment "Read-only: the live pattern for the panel's grid (pattern length and grid, then one bit per lane step, 24 bits per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
+        [ rdfs:label "Grid 38" ;
+            lv2:index 69 ;
+            lv2:maximum 16777215 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:paramId 2151 ;
+            trn:readonly true ;
+            trn:symbol "grid_38" ;
+            rdfs:comment "Read-only: the live pattern for the panel's grid (pattern length and grid, then one bit per lane step, 24 bits per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
+        [ rdfs:label "Variation" ;
+            lv2:index 7 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 3.5e-01 ;
+            trn:paramId 2089 ;
+            trn:raises trn:Complexity ;
+            trn:symbol "variation" ],
+        [ rdfs:label "Grid 39" ;
+            lv2:index 70 ;
+            lv2:maximum 16777215 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:paramId 2152 ;
+            trn:readonly true ;
+            trn:symbol "grid_39" ;
+            rdfs:comment "Read-only: the live pattern for the panel's grid (pattern length and grid, then one bit per lane step, 24 bits per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
+        [ rdfs:label "Grid 40" ;
+            lv2:index 71 ;
+            lv2:maximum 16777215 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:paramId 2153 ;
+            trn:readonly true ;
+            trn:symbol "grid_40" ;
+            rdfs:comment "Read-only: the live pattern for the panel's grid (pattern length and grid, then one bit per lane step, 24 bits per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
+        [ rdfs:label "Grid 41" ;
+            lv2:index 72 ;
+            lv2:maximum 16777215 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:paramId 2154 ;
+            trn:readonly true ;
+            trn:symbol "grid_41" ;
+            rdfs:comment "Read-only: the live pattern for the panel's grid (pattern length and grid, then one bit per lane step, 24 bits per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
+        [ rdfs:label "Grid 42" ;
+            lv2:index 73 ;
+            lv2:maximum 16777215 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:paramId 2155 ;
+            trn:readonly true ;
+            trn:symbol "grid_42" ;
+            rdfs:comment "Read-only: the live pattern for the panel's grid (pattern length and grid, then one bit per lane step, 24 bits per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
+        [ rdfs:label "Grid 43" ;
+            lv2:index 74 ;
+            lv2:maximum 16777215 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:paramId 2156 ;
+            trn:readonly true ;
+            trn:symbol "grid_43" ;
+            rdfs:comment "Read-only: the live pattern for the panel's grid (pattern length and grid, then one bit per lane step, 24 bits per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
+        [ rdfs:label "Grid 44" ;
+            lv2:index 75 ;
+            lv2:maximum 16777215 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:paramId 2157 ;
+            trn:readonly true ;
+            trn:symbol "grid_44" ;
+            rdfs:comment "Read-only: the live pattern for the panel's grid (pattern length and grid, then one bit per lane step, 24 bits per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
+        [ rdfs:label "Grid 45" ;
+            lv2:index 76 ;
+            lv2:maximum 16777215 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:paramId 2158 ;
+            trn:readonly true ;
+            trn:symbol "grid_45" ;
+            rdfs:comment "Read-only: the live pattern for the panel's grid (pattern length and grid, then one bit per lane step, 24 bits per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
+        [ rdfs:label "Grid 46" ;
+            lv2:index 77 ;
+            lv2:maximum 16777215 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:paramId 2159 ;
+            trn:readonly true ;
+            trn:symbol "grid_46" ;
+            rdfs:comment "Read-only: the live pattern for the panel's grid (pattern length and grid, then one bit per lane step, 24 bits per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
+        [ rdfs:label "Grid 47" ;
+            lv2:index 78 ;
+            lv2:maximum 16777215 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:paramId 2160 ;
+            trn:readonly true ;
+            trn:symbol "grid_47" ;
+            rdfs:comment "Read-only: the live pattern for the panel's grid (pattern length and grid, then one bit per lane step, 24 bits per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
+        [ rdfs:label "Grid 48" ;
+            lv2:index 79 ;
+            lv2:maximum 16777215 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:paramId 2161 ;
+            trn:readonly true ;
+            trn:symbol "grid_48" ;
+            rdfs:comment "Read-only: the live pattern for the panel's grid (pattern length and grid, then one bit per lane step, 24 bits per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
+        [ rdfs:label "Fill Amount" ;
+            lv2:index 8 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 3e-01 ;
+            trn:paramId 2090 ;
+            trn:raises trn:Energy ;
+            trn:symbol "fill_amount" ],
+        [ rdfs:label "Grid 49" ;
+            lv2:index 80 ;
+            lv2:maximum 16777215 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:paramId 2162 ;
+            trn:readonly true ;
+            trn:symbol "grid_49" ;
+            rdfs:comment "Read-only: the live pattern for the panel's grid (pattern length and grid, then one bit per lane step, 24 bits per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
+        [ rdfs:label "Grid 50" ;
+            lv2:index 81 ;
+            lv2:maximum 16777215 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:paramId 2163 ;
+            trn:readonly true ;
+            trn:symbol "grid_50" ;
+            rdfs:comment "Read-only: the live pattern for the panel's grid (pattern length and grid, then one bit per lane step, 24 bits per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
+        [ rdfs:label "Grid 51" ;
+            lv2:index 82 ;
+            lv2:maximum 16777215 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:paramId 2164 ;
+            trn:readonly true ;
+            trn:symbol "grid_51" ;
+            rdfs:comment "Read-only: the live pattern for the panel's grid (pattern length and grid, then one bit per lane step, 24 bits per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
+        [ rdfs:label "Grid 52" ;
+            lv2:index 83 ;
+            lv2:maximum 16777215 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:paramId 2165 ;
+            trn:readonly true ;
+            trn:symbol "grid_52" ;
+            rdfs:comment "Read-only: the live pattern for the panel's grid (pattern length and grid, then one bit per lane step, 24 bits per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
+        [ rdfs:label "Grid 53" ;
+            lv2:index 84 ;
+            lv2:maximum 16777215 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:paramId 2166 ;
+            trn:readonly true ;
+            trn:symbol "grid_53" ;
+            rdfs:comment "Read-only: the live pattern for the panel's grid (pattern length and grid, then one bit per lane step, 24 bits per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
+        [ rdfs:label "Grid 54" ;
+            lv2:index 85 ;
+            lv2:maximum 16777215 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:paramId 2167 ;
+            trn:readonly true ;
+            trn:symbol "grid_54" ;
+            rdfs:comment "Read-only: the live pattern for the panel's grid (pattern length and grid, then one bit per lane step, 24 bits per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
+        [ rdfs:label "Grid 55" ;
+            lv2:index 86 ;
+            lv2:maximum 16777215 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:paramId 2168 ;
+            trn:readonly true ;
+            trn:symbol "grid_55" ;
+            rdfs:comment "Read-only: the live pattern for the panel's grid (pattern length and grid, then one bit per lane step, 24 bits per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
+        [ rdfs:label "Grid 56" ;
+            lv2:index 87 ;
+            lv2:maximum 16777215 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:paramId 2169 ;
+            trn:readonly true ;
+            trn:symbol "grid_56" ;
+            rdfs:comment "Read-only: the live pattern for the panel's grid (pattern length and grid, then one bit per lane step, 24 bits per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
+        [ rdfs:label "Grid 57" ;
+            lv2:index 88 ;
+            lv2:maximum 16777215 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:paramId 2170 ;
+            trn:readonly true ;
+            trn:symbol "grid_57" ;
+            rdfs:comment "Read-only: the live pattern for the panel's grid (pattern length and grid, then one bit per lane step, 24 bits per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
+        [ rdfs:label "Grid 58" ;
+            lv2:index 89 ;
+            lv2:maximum 16777215 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:paramId 2171 ;
+            trn:readonly true ;
+            trn:symbol "grid_58" ;
+            rdfs:comment "Read-only: the live pattern for the panel's grid (pattern length and grid, then one bit per lane step, 24 bits per value), because DPF's VST3 bridge has no DSP-to-UI state path." ],
+        [ rdfs:label "Seed" ;
+            lv2:index 9 ;
+            lv2:maximum 65535 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:default 1 ;
+            trn:paramId 2091 ;
+            trn:symbol "seed" ],
+        [ rdfs:label "Grid Edit 1" ;
+            lv2:index 90 ;
+            lv2:maximum 4194303 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:default 0 ;
+            trn:paramId 2172 ;
+            trn:symbol "grid_edit_1" ;
+            rdfs:comment "Appended in v0.3: hand edits from the panel's grid, not meant to be set directly. A changed value switches a run of steps in one lane on or off (lane bits 0-3, start 4-10, length-1 11-17, on 18, sequence 19-21; 0 = none)." ],
+        [ rdfs:label "Grid Edit 2" ;
+            lv2:index 91 ;
+            lv2:maximum 4194303 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:default 0 ;
+            trn:paramId 2173 ;
+            trn:symbol "grid_edit_2" ;
+            rdfs:comment "Appended in v0.3: hand edits from the panel's grid, not meant to be set directly. A changed value switches a run of steps in one lane on or off (lane bits 0-3, start 4-10, length-1 11-17, on 18, sequence 19-21; 0 = none)." ],
+        [ rdfs:label "Grid Edit 3" ;
+            lv2:index 92 ;
+            lv2:maximum 4194303 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:default 0 ;
+            trn:paramId 2174 ;
+            trn:symbol "grid_edit_3" ;
+            rdfs:comment "Appended in v0.3: hand edits from the panel's grid, not meant to be set directly. A changed value switches a run of steps in one lane on or off (lane bits 0-3, start 4-10, length-1 11-17, on 18, sequence 19-21; 0 = none)." ],
+        [ rdfs:label "Grid Edit 4" ;
+            lv2:index 93 ;
+            lv2:maximum 4194303 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:default 0 ;
+            trn:paramId 2175 ;
+            trn:symbol "grid_edit_4" ;
+            rdfs:comment "Appended in v0.3: hand edits from the panel's grid, not meant to be set directly. A changed value switches a run of steps in one lane on or off (lane bits 0-3, start 4-10, length-1 11-17, on 18, sequence 19-21; 0 = none)." ],
+        [ rdfs:label "Grid Edit 5" ;
+            lv2:index 94 ;
+            lv2:maximum 4194303 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:default 0 ;
+            trn:paramId 2176 ;
+            trn:symbol "grid_edit_5" ;
+            rdfs:comment "Appended in v0.3: hand edits from the panel's grid, not meant to be set directly. A changed value switches a run of steps in one lane on or off (lane bits 0-3, start 4-10, length-1 11-17, on 18, sequence 19-21; 0 = none)." ],
+        [ rdfs:label "Grid Edit 6" ;
+            lv2:index 95 ;
+            lv2:maximum 4194303 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:default 0 ;
+            trn:paramId 2177 ;
+            trn:symbol "grid_edit_6" ;
+            rdfs:comment "Appended in v0.3: hand edits from the panel's grid, not meant to be set directly. A changed value switches a run of steps in one lane on or off (lane bits 0-3, start 4-10, length-1 11-17, on 18, sequence 19-21; 0 = none)." ],
+        [ rdfs:label "Grid Edit 7" ;
+            lv2:index 96 ;
+            lv2:maximum 4194303 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:default 0 ;
+            trn:paramId 2178 ;
+            trn:symbol "grid_edit_7" ;
+            rdfs:comment "Appended in v0.3: hand edits from the panel's grid, not meant to be set directly. A changed value switches a run of steps in one lane on or off (lane bits 0-3, start 4-10, length-1 11-17, on 18, sequence 19-21; 0 = none)." ],
+        [ rdfs:label "Grid Edit 8" ;
+            lv2:index 97 ;
+            lv2:maximum 4194303 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:default 0 ;
+            trn:paramId 2179 ;
+            trn:symbol "grid_edit_8" ;
+            rdfs:comment "Appended in v0.3: hand edits from the panel's grid, not meant to be set directly. A changed value switches a run of steps in one lane on or off (lane bits 0-3, start 4-10, length-1 11-17, on 18, sequence 19-21; 0 = none)." ] ;
+    trn:produces trn:DrumMidi,
+        trn:Midi ;
+    trn:reaperName "VST3: DrumGen (danja)" ;
+    trn:recommendedBefore dsp:drumkit ;
+    trn:requires trn:HostTransport ;
+    trn:role trn:MidiGenerator ;
+    trn:sidechainInputs 0 ;
+    trn:state [ trn:default """version=2
+genre=0
+styleMode=0
+channel=10
+kitMap=0
+bars=2
+resolution=1
+density=0.58
+variation=0.35
+fill=0.3
+vary=0
+seed=1
+kickAmt=0.78
+backbeatAmt=0.28
+hatAmt=0.82
+auxAmt=0.28
+tomAmt=0.3
+metalAmt=0.26
+...""" ;
+            trn:stateKey "controls" ],
+        [ trn:default """version=2
+bars=2
+meterNumerator=4
+meterDenominator=4
+stepsPerBeat=4
+stepsPerBar=16
+totalSteps=32
+generationSerial=1
+lane=0,36,127:1,0:0,64:0,0:0,0:0,0:0,0:0,0:0,118:1,0:0,64:0,0:0,0:0,0:0,98:0,0:0,124...""" ;
+            trn:stateKey "pattern" ],
+        [ trn:default "" ;
+            trn:stateKey "template_load" ],
+        [ trn:default """version=1
+completedLoops=0
+lastMutationLoop=0
+""" ;
+            trn:stateKey "variation" ] ;
+    trn:vendor "danja" ;
+    trn:version "0.3.0" ;
+    trn:vstClassId "2046504473616C636E47724470536E44" ;
+    rdfs:comment """Transport- and meter-aware MIDI drum generator with fills, style modes,
+Breakbeat/Jazz/Fugue genres, sparse pulse options, Conductor CC control, and an optional
+cellular-automaton layer that evolves chosen lanes (hats, percussion, toms) each loop.
+The Pattern Mix sliders set hit placement/probability (Kick Hits, Snare/Clap Hits, Hat Hits,
+Percussion Hits for bell/clave/bash, Fill Tom Hits, Crash/Bash Hits) — none are audio levels.
+Its stereo audio output is a silent compatibility stub; route MIDI output to DrumKit
+or another drum instrument.""" ;
+    foaf:homepage <https://danja.github.io/downspout/plugins/drumgen/> .
 
 dsp:drumkit a trn:PluginProfile ;
     rdfs:label "DrumKit" ;

@@ -83,6 +83,7 @@ option(DOWNSPOUT_BUILD_SNATCH "Configure the Snatch snare drum generator target"
 option(DOWNSPOUT_BUILD_TOPS "Configure the Tops hi-hat/cymbal generator target" ON)
 option(DOWNSPOUT_BUILD_CLATTER "Configure the Clatter General MIDI percussion generator target" ON)
 option(DOWNSPOUT_BUILD_GASPIPE "Configure the GasPipe physical modelling instrument target" ON)
+option(DOWNSPOUT_BUILD_NODAL "Configure the Nodal physical modelling drum kit target" ON)
 option(DOWNSPOUT_BUILD_SPENSE "Configure the Spense stereo phase disperser target" ON)
 option(DOWNSPOUT_BUILD_HEAVYVERB "Configure the HeavyVerb master-bus reverb target" ON)
 option(DOWNSPOUT_BUILD_INTERLEAVER "Configure the Interleaver two-input interleaving effect target" ON)
@@ -470,6 +471,10 @@ endif()
 
 if(DOWNSPOUT_BUILD_GASPIPE)
     add_subdirectory(plugins/gaspipe)
+endif()
+
+if(DOWNSPOUT_BUILD_NODAL)
+    add_subdirectory(plugins/nodal)
 endif()
 
 if(DOWNSPOUT_BUILD_SPENSE)

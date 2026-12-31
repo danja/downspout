@@ -99,6 +99,7 @@ prose and example chains see `docs/summary.md`; for scale tables see `docs/scale
 | gremlin-driver | gremlin_driver.vst3 | MIDI controller | 0/2 | yes/yes | yes |
 | ground | ground.vst3 | MIDI generator | 0/2 | yes/yes | yes |
 | glue | glue.vst3 | audio effect (compressor, sidechain) | 4/2 | yes/no | no |
+| nodal | nodal.vst3 | instrument (modelled drum kit) | 0/2 | yes/no | no |
 | octet | octet.vst3 | audio effect (equalizer) | 2/2 | yes/no | no |
 | trio | trio.vst3 | audio effect (multiband dynamics, sidechain) | 4/2 | yes/no | no |
 | infra | infra.vst3 | audio effect (beat-locked LFO and stereo VCA) | 2/2 | no/no | no |
@@ -776,6 +777,15 @@ CC 16-31 and 46-62 and notes 1-27, with pickup and LED feedback on the MIDI outp
 (Breath), CC 64, aftertouch, and pitch bend per channel (Bend range control, no RPN). Not a Conductor receiver: CC 20-24
 are knobs. Manual and overlay: `plugins/gaspipe/docs/`.
 
+### nodal
+Physically modelled drum kit: **Kick**, **Snare**, **Tom 1**, **Tom 2**, **Floor**, **Hat**, **Crash**, **Ride**, **Spare**. Each piece has
+Size, Beater, **Spot** (where it is hit), Damping, Ring, Level, Pan and Note, and eight pattern levels. Drums add Depth, **Tension**,
+Lower Head, **Shell** (Two Heads, Kettle, Open), **Drop** and **Wires**; cymbals add Thickness, Bell, Hammer, **Open**, **Bloom** and
+Rivets. For the whole kit: Volume, **Dynamics**, **Wander**, **Sympathy**, Room, Room Size, Walls, Mics, Width and **Note Map** (General MIDI
+or Own Notes). GM notes 35-38, 40-53, 55, 57 and 59, and 22 and 26 for hat edges. CC 4 hat pedal, CC 16-18 hit position on
+snare, ride and toms, polyphonic aftertouch chokes, CC 120/123 silence. Kits, Vary and Undo are in the panel. No plugin state. Ideas
+from [Antinode](https://github.com/jackobailey/antinode). See `plugins/nodal/docs/design.md`.
+
 ### campione
 Multi-zone sampler: each zone maps a WAV to a note range, pitch-shifts to the target pitch,
 fills gaps by nearest root, with per-zone ADSR, biquad filter (LP/BP/HP/notch), pan,
@@ -1355,7 +1365,7 @@ a note-on), so it does not follow other channels.
 - **Need an organ or keys:** wheelhouse (tonewheel organ), canticle, quartet. Add whirligig (rotary speaker) after an organ or guitar.
 - **Need to put a picture in the spectrogram:** fresco (load an image, feed it noise or a drone, watch an analyser).
 - **Need to clean up a vocal:** silken (rumble filter, plosive guard, gate, de-esser, leveller, EQ, drive), then chorale or a reverb for space.
-- **Need an unpitched sound:** drumkit, magneto, bubbles.
+- **Need an unpitched sound:** nodal (modelled drum kit), drumkit, magneto, bubbles.
 - **Need audio processing:** filter (ladder, skream), phase dispersion (spense), distortion (damiano, skream, chipper), amp/cab modelling (nam), granular (beards, grist), time/pitch (keyframe, spindown,
   primefold, quefrency), space (heavyverb, lightverb, loopdelay, orbit, treatment, ambo),
   rhythm/gating (e-mix, p-mix, orchid, rift), tone/dynamics (trio, octet, infra, glue, bassops, spliff,

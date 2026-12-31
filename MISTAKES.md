@@ -428,3 +428,18 @@ Format: what happened, root cause, prevention.
 - **What happened:** while testing 7/8, bar and beat from DPF's VST3 bridge ran at the wrong rate.
 - **Root cause:** `DistrhoPluginVST3.cpp` computes quarters per bar as an integer, so 7/8 becomes 3 quarters and 5/8 becomes 2.
 - **Prevention:** Loopdelay corrects it with `correctVst3Meter()`. Other plugins are not corrected; test them in 7/8 before claiming odd-meter support. A shared fix needs the user's approval.
+
+## nodal: a cymbal hit in its exact middle was silent forever (2026-12-31)
+- **What happened:** Spot 0 on a cymbal gave NaN. The test that compares sounds reported "no difference" instead of failing.
+- **Root cause:** the settled form of the Bessel function divides by zero at 0 for high orders, and `std::max` drops NaN, so the comparison hid it.
+- **Prevention:** `difference()` first checks that both sounds are finite. `testExtremesStayFinite` hits every piece in its exact middle and edge.
+
+## nodal: reopening a project played old hits (2026-12-31)
+- **What happened:** loading saved state into a running plugin played every piece that had been clicked. The first host test missed it, because Damp All was among the restored counts and it listened 0.8 s late.
+- **Root cause:** the same as GasPipe's Undo: DPF restores request counters as ordinary parameters.
+- **Prevention:** `testRestoringIntoARunningPluginPlaysNothing`, and a host test that listens from the moment of loading, against a build without the fix.
+
+## nodal: the sound depended on the host's buffer size (2026-12-31)
+- **What happened:** small buffers gave different rattle, and drums could miss quiet sounds from other pieces.
+- **Root cause:** two uses shared one random sequence, so splitting a block reordered the draws; and "is there anything to hear" was decided for each fragment.
+- **Prevention:** one random state for each use, decisions only in the fixed 32-sample tick, and a test at buffer sizes 1, 17, 64 and 1024.

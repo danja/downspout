@@ -112,6 +112,7 @@ plugins=(
   "tops:tops"
   "clatter:clatter"
   "gaspipe:gaspipe"
+  "nodal:nodal"
   "spense:spense"
   "heavyverb:heavyverb"
   "interleaver:interleaver"

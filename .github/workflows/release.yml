@@ -229,6 +229,7 @@ jobs:
             echo "- tops.vst3"
             echo "- clatter.vst3"
             echo "- gaspipe.vst3"
+            echo "- nodal.vst3"
             echo "- spense.vst3"
             echo "- heavyverb.vst3"
             echo "- interleaver.vst3"
