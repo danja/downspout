@@ -11,7 +11,8 @@ The core insight — that direction + three inter-crossing intervals (d₁ d₂ 
 **Mosaic** (implemented)
 Mosaic selects random slice regions from loaded WAV samples and plays them as one-shot grains. The randomly-chosen start frame is almost always mid-cycle, requiring a long attack envelope to mask the onset click. Applying a zero-crossing snap — preferring rising crossings, ±3 ms window around the chosen start — moves the onset to a phase-coherent point so voices begin cleanly. For reverse grains, a falling crossing is preferred instead. Implementation: `snapToZeroCrossing()` in `mosaic_core.cpp`, called from `trigger()`.
 
-**Loop Delay** (implemented)
+**Loop Delay** (implemented, then replaced on 31 December 2026)
+Trimming to a crossing made each pass up to 3 ms short, so a synchronized loop drifted: 26 ms after 31 one-bar passes at 121 BPM. Loopdelay now keeps the exact length and fades the last 5 ms towards the sound that preceded the loop (`joinTail()`). The original approach, for reference:
 The loop recorder had no boundary handling at the loop-wrap point; a direct buffer-index wraparound produced audible clicks whenever the audio level at loop-end and loop-start differed. After capture completes, `snapLoopEnd()` in `loopdelay_core.cpp` searches backward within ±3 ms of the captured end for the nearest zero-crossing and trims `loopLength` there. The loop is at most 3 ms shorter than requested, which is inaudible, but the wrap is now click-free for tonal material.
 
 **Orchid** (implemented)

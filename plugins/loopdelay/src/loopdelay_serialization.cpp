@@ -19,9 +19,9 @@ bool parseFloat(const std::string_view text, float& value)
 std::string serializeParameters(const Parameters& raw)
 {
     const Parameters parameters = clampParameters(raw);
-    std::string result = "version=2\n";
+    std::string result = "version=3\n";
     for (std::uint32_t index = 0; index < kParameterCount; ++index) {
-        if (kParameterSpecs[index].output || index == kClear || index == kResetMidi)
+        if (!isSavedParameter(index))
             continue;
         result += std::string(kParameterSpecs[index].symbol) + "="
             + std::to_string(parameters.values[index]) + "\n";
@@ -51,7 +51,7 @@ std::optional<Parameters> deserializeParameters(const std::string& text)
             return std::nullopt;
         bool found = false;
         for (std::uint32_t index = 0; index < kParameterCount; ++index) {
-            if (kParameterSpecs[index].output || index == kClear || index == kResetMidi)
+            if (!isSavedParameter(index))
                 continue;
             if (key == kParameterSpecs[index].symbol) {
                 parameters.values[index] = value;

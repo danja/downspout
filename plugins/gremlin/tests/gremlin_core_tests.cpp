@@ -4,6 +4,8 @@
 #include <cmath>
 #include <cstdlib>
 #include <iostream>
+#include <memory>
+#include <vector>
 
 namespace {
 
@@ -18,9 +20,7 @@ constexpr std::size_t kAnalysisStart = 1024;
 constexpr float kMagnitudeFloor = 1.0e-9f;
 
 // Minimum spectral distance required between any two modes, and between the
-// musical and extreme scenes. Measured worst-case separation at the shipping
-// defaults is ~0.117 for modes and ~0.150 for the scene pair, so this leaves
-// roughly a 2x margin rather than sitting inside the metric's own scatter.
+// musical and extreme scenes.
 constexpr float kModeSeparation = 0.06f;
 constexpr float kSceneSeparation = 0.06f;
 
@@ -244,6 +244,59 @@ void checkPitchBendIsPerChannel()
             "gremlin note-off on another channel should be ignored");
 }
 
+// Measure the sustained motor pulses separately from the note attack.
+void checkMechanicalMotion()
+{
+    using namespace downspout::gremlin;
+    auto processor = std::make_unique<Processor>();
+    processor->init(48000);
+    processor->setLiveParameter(LiveParamId::mode, 1.0f);
+    MidiMessage on {};
+    on.size = 3;
+    on.data[0] = 0x90;
+    on.data[1] = 60;
+    on.data[2] = 108;
+
+    for (const int rate : {44100, 48000, 96000, 192000})
+    {
+        processor->setSampleRate(rate);
+        const auto render = [&](int block) {
+            processor->activate();
+            require(processor->getLiveParameter(LiveParamId::mode) == 1.0f,
+                    "gremlin activation must keep Servo selected");
+            std::vector<float> audio(static_cast<std::size_t>(rate * 2));
+            std::vector<float> right(static_cast<std::size_t>(block));
+            for (int i = 0; i < rate * 2; i += block)
+            {
+                const auto n = static_cast<std::uint32_t>(std::min(block, rate * 2 - i));
+                processor->processBlock(audio.data() + i, right.data(), n, &on, i == 0 ? 1 : 0);
+            }
+            return audio;
+        };
+        const auto held = render(127);
+        const auto repeated = render(512);
+        require(held == repeated, "gremlin strikes must repeat independently of host block size");
+
+        double sum = 0, squares = 0;
+        const int window = rate / 50;
+        for (int i = 10; i < 100; ++i)
+        {
+            double power = 0;
+            for (int j = 0; j < window; ++j)
+            {
+                const float sample = held[static_cast<std::size_t>(i * window + j)];
+                require(std::isfinite(sample) && std::abs(sample) < 1, "invalid gremlin sample");
+                power += sample * sample;
+            }
+            const double level = 10 * std::log10(power / window);
+            sum += level;
+            squares += level * level;
+        }
+        const double variance = squares / 90 - (sum / 90) * (sum / 90);
+        require(variance > 0.35 * 0.35, "held Servo should have distinct mechanical accents");
+    }
+}
+
 }  // namespace
 
 int main()
@@ -402,6 +455,7 @@ int main()
     }
 
     checkPitchBendIsPerChannel();
+    checkMechanicalMotion();
 
     return 0;
 }

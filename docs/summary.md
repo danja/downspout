@@ -70,7 +70,8 @@ to Loopdelay and Lightverb. CC 19 owns/releases the producer bus.
 
 Stereo delay and capture looper designed for `T-Mix → Loopdelay → Guardian`.
 Time can run freely from 20–4000 ms or follow the host BBT from a quarter beat
-through four bars. Route controller MIDI to its track to drive time with fixed
+through four bars, straight, dotted or triplet. Synchronized loops stay on the
+song position and start recording on the next beat, bar or loop line. Route controller MIDI to its track to drive time with fixed
 CC 30 and feedback with CC 31; either CC temporarily takes over its saved panel
 value until **Release MIDI** is pressed.
 It supports optional CC 19 gating, per-chain MIDI channel filtering, and MIDI

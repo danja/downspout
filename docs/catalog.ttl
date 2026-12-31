@@ -46740,7 +46740,7 @@ dsp:loopdelay a trn:PluginProfile ;
             trn:symbol "reset_midi" ],
         [ rdfs:label "Engine state" ;
             lv2:index 13 ;
-            lv2:maximum 2 ;
+            lv2:maximum 3 ;
             lv2:minimum 0 ;
             lv2:portProperty lv2:integer ;
             trn:paramId 2095 ;
@@ -46748,7 +46748,7 @@ dsp:loopdelay a trn:PluginProfile ;
             trn:symbol "status_state" ],
         [ rdfs:label "Effective delay" ;
             lv2:index 14 ;
-            lv2:maximum 16000 ;
+            lv2:maximum 32000 ;
             lv2:minimum 0 ;
             trn:paramId 2096 ;
             trn:readonly true ;
@@ -46834,6 +46834,54 @@ dsp:loopdelay a trn:PluginProfile ;
             trn:paramId 2105 ;
             trn:readonly true ;
             trn:symbol "status_producer_active" ],
+        [ rdfs:label "Length feel" ;
+            lv2:index 24 ;
+            lv2:maximum 2 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:default 0 ;
+            trn:paramId 2106 ;
+            trn:symbol "feel" ],
+        [ rdfs:label "Loop capture start" ;
+            lv2:index 25 ;
+            lv2:maximum 3 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:default 2 ;
+            trn:paramId 2107 ;
+            trn:symbol "capture_start" ],
+        [ rdfs:label "On tempo change" ;
+            lv2:index 26 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:default 0 ;
+            trn:paramId 2108 ;
+            trn:symbol "tempo_change" ],
+        [ rdfs:label "On host stop" ;
+            lv2:index 27 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:default 0 ;
+            trn:paramId 2109 ;
+            trn:symbol "on_stop" ],
+        [ rdfs:label "Repeat low cut" ;
+            lv2:index 28 ;
+            lv2:maximum 1000 ;
+            lv2:minimum 20 ;
+            trn:default 20 ;
+            trn:paramId 2110 ;
+            trn:symbol "low_cut" ;
+            trn:unit "Hz" ],
+        [ rdfs:label "Duck repeats" ;
+            lv2:index 29 ;
+            lv2:maximum 1 ;
+            lv2:minimum 0 ;
+            trn:default 0 ;
+            trn:lowers trn:Space ;
+            trn:paramId 2111 ;
+            trn:symbol "duck" ],
         [ rdfs:label "Synchronized length" ;
             lv2:index 3 ;
             lv2:maximum 6 ;
@@ -46842,6 +46890,30 @@ dsp:loopdelay a trn:PluginProfile ;
             trn:default 2 ;
             trn:paramId 2085 ;
             trn:symbol "sync_length" ],
+        [ rdfs:label "Clear request count" ;
+            lv2:index 30 ;
+            lv2:maximum 1048576 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:default 0 ;
+            trn:paramId 2112 ;
+            trn:symbol "clear_count" ],
+        [ rdfs:label "Release MIDI request count" ;
+            lv2:index 31 ;
+            lv2:maximum 1048576 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:default 0 ;
+            trn:paramId 2113 ;
+            trn:symbol "release_count" ],
+        [ rdfs:label "Transport lock" ;
+            lv2:index 32 ;
+            lv2:maximum 2 ;
+            lv2:minimum 0 ;
+            lv2:portProperty lv2:integer ;
+            trn:paramId 2114 ;
+            trn:readonly true ;
+            trn:symbol "status_lock" ],
         [ rdfs:label "Feedback" ;
             lv2:index 4 ;
             lv2:maximum 1 ;
@@ -46896,7 +46968,7 @@ dsp:loopdelay a trn:PluginProfile ;
     trn:requires trn:HostTransport ;
     trn:role trn:AudioEffect ;
     trn:sidechainInputs 0 ;
-    trn:state [ trn:default """version=2
+    trn:state [ trn:default """version=3
 mode=0.000000
 time_mode=1.000000
 free_time_ms=375.000000
@@ -46910,10 +46982,10 @@ output_db=0.000000
 midi_enabled...""" ;
             trn:stateKey "parameters" ] ;
     trn:vendor "danja" ;
-    trn:version "0.1.0" ;
+    trn:version "0.2.0" ;
     trn:vstClassId "2046504473616C636C44704C70536E44" ;
     rdfs:comment "MIDI-through is transparent so downstream Lightverb or other processors remain reachable from the same producer send. See docs/producer-control-bus.md.",
-        "Stereo delay and capture looper. Time is freely settable (20–4000 ms) or host BBT-synced from a quarter beat to four bars. Delay mode provides filtered feedback and stereo or alternating ping-pong repeats; Loop mode captures one length, snaps the loop boundary to the nearest zero-crossing (within 3 ms), and applies feedback-controlled memory with live overdubbing." ;
+        "Stereo delay and capture looper. Time is freely settable (20–4000 ms) or host BBT-synced from a quarter beat to four bars, straight, dotted or triplet. Delay mode provides filtered feedback and stereo or alternating ping-pong repeats; Loop mode captures one length from the next beat, bar or loop line, plays it at the host song position without drift, and applies feedback-controlled memory with live overdubbing. Echoes and loops either follow tempo changes or renew at the new tempo." ;
     foaf:homepage <https://danja.github.io/downspout/plugins/loopdelay/> .
 
 dsp:canticle a trn:PluginProfile ;

@@ -418,3 +418,13 @@ Format: what happened, root cause, prevention.
 - **What happened:** the user heard glitches. Held notes that had died away cost up to nine times a sounding one, with single blocks at 70 % of their time limit. Mouth changes and Mono notes also clicked.
 - **Root cause:** filter states were flushed but the envelope was not, so everything it fed went denormal. The speed test timed only two seconds of loud notes and reported an average, so it missed both the decay and the worst block.
 - **Prevention:** `testDyingNotesStayCheap` and `testMouthChangesDoNotClick`. Time every factory patch over a long decay, and report the worst block as well as the average. Null-test each optimisation against the old audio: one that looked harmless changed the sound.
+
+## loopdelay: synchronized loops drifted from the song (2026-12-31)
+- **What happened:** a one-bar loop at 121 BPM was 26 ms early after 31 passes. Tempo changes and repeated CC 30 values wiped the loop, long echo times settled up to 30 samples short, and the panel's Clear and Release pulses could be merged away by a VST3 host.
+- **Root cause:** Sync matched only the length, never the song position, and a zero-crossing trim then shortened that length. The tests checked one pass. A one-pole smoother on a `float` frame count stalls once its step falls below the float's resolution.
+- **Prevention:** `testLoopNeverDriftsFromTheSong` and its neighbours measure against song position over 59 passes. Judge "synchronized" by position after many repeats, not by length. Use `double` for frame positions and `RequestCounter` for buttons.
+
+## All transport plugins: DPF misreports odd meters in VST3 (2026-12-31)
+- **What happened:** while testing 7/8, bar and beat from DPF's VST3 bridge ran at the wrong rate.
+- **Root cause:** `DistrhoPluginVST3.cpp` computes quarters per bar as an integer, so 7/8 becomes 3 quarters and 5/8 becomes 2.
+- **Prevention:** Loopdelay corrects it with `correctVst3Meter()`. Other plugins are not corrected; test them in 7/8 before claiming odd-meter support. A shared fix needs the user's approval.

@@ -954,7 +954,10 @@ swappable.
 
 ### loopdelay
 Stereo delay and capture looper. Time is free (20-4000 ms) or follows host BBT from a
-quarter beat to four bars. Fixed CC 30 time and CC 31 feedback temporarily override the
+quarter beat to four bars, straight, dotted or triplet (`feel`). In Sync, loops play at the
+host song position; `capture_start` sets the line recording waits for, `tempo_change` picks
+Follow or Renew, `on_stop` picks ring on or silence. `low_cut` and `duck` shape the repeats.
+Press Clear or Release by raising `clear_count` or `release_count`. Fixed CC 30 time and CC 31 feedback temporarily override the
 panel until **Release MIDI**; optional CC 19 gating, per-chain channel filter and MIDI
 through. Intended order `t-mix -> loopdelay -> lightverb -> guardian`.
 

@@ -13,6 +13,30 @@ exposes a custom performance UI instead of relying on the original X11 panel.
 - six sound modes: Shard, Servo, Spray, Collapse, Ring, and Vapor
 - no custom saved-state layer yet beyond normal host parameter persistence
 
+## Mechanical accents
+
+Hold a note to hear a repeating pattern of strikes. Each strike excites three
+[inharmonic](https://en.wikipedia.org/wiki/Inharmonicity) resonances. Their
+frequencies follow the note more slowly than the main oscillators. Harder
+notes bring out the upper resonances. Note-on and Burst restart the pattern.
+
+| Mode | Character |
+| --- | --- |
+| Shard | Short steel clacks with alternating heavy and light hits |
+| Servo | A low motor pulse with a faster gear rattle |
+| Spray | Rapid, uneven chatter |
+| Collapse | A heavy press with a delayed second thump |
+| Ring | Long, overlapping bell strikes |
+| Vapor | Slowly beating, closely spaced resonances |
+
+Damage sets the depth of the mechanical layer. At zero effective Damage the
+layer is silent. Chaos widens the variation in spacing and force. Damping
+shortens the ring and Noise adds grit to each strike. The host parameter
+Chaos Rate sets the repetition speed. Reseed changes the pattern.
+
+Existing patches keep their parameter and controller assignments. Patches
+with Damage above zero now include the mechanical accents.
+
 ## Practical test note
 
 `gremlin` is a note-driven instrument, not an audio insert effect. Silence with

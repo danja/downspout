@@ -7,7 +7,7 @@
 
 dsp:loopdelay a trn:PluginProfile ;
     rdfs:label "Loopdelay" ;
-    rdfs:comment "Stereo delay and capture looper. Time is freely settable (20–4000 ms) or host BBT-synced from a quarter beat to four bars. Delay mode provides filtered feedback and stereo or alternating ping-pong repeats; Loop mode captures one length, snaps the loop boundary to the nearest zero-crossing (within 3 ms), and applies feedback-controlled memory with live overdubbing." ;
+    rdfs:comment "Stereo delay and capture looper. Time is freely settable (20–4000 ms) or host BBT-synced from a quarter beat to four bars, straight, dotted or triplet. Delay mode provides filtered feedback and stereo or alternating ping-pong repeats; Loop mode captures one length from the next beat, bar or loop line, plays it at the host song position without drift, and applies feedback-controlled memory with live overdubbing. Echoes and loops either follow tempo changes or renew at the new tempo." ;
     trn:bundleName "loopdelay.vst3" ;
     trn:vendor "danja" ;
     foaf:homepage <https://danja.github.io/downspout/plugins/loopdelay/> ;
@@ -43,4 +43,5 @@ dsp:loopdelay a trn:PluginProfile ;
     ## Musical aspects (docs/catalog.md): what turning each parameter up does to the part.
     trn:parameter [ trn:symbol "feedback" ; trn:raises trn:Space ] ;
     trn:parameter [ trn:symbol "mix" ; trn:raises trn:Space ] ;
-    trn:parameter [ trn:symbol "tone" ; trn:raises trn:Brightness ] .
+    trn:parameter [ trn:symbol "tone" ; trn:raises trn:Brightness ] ;
+    trn:parameter [ trn:symbol "duck" ; trn:lowers trn:Space ] .

@@ -1,6 +1,8 @@
 #ifndef FLUES_GREMLIN_ENGINE_HPP
 #define FLUES_GREMLIN_ENGINE_HPP
 
+#include "GremlinMechanism.hpp"
+
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -102,6 +104,8 @@ public:
     void setFreezeDelay(bool enabled) { freezeDelay_ = enabled; }
 
     void triggerBurst(float amount = 1.0f) {
+        if (gate_)
+            mechanism_.trigger();
         const float clamped = std::clamp(amount, 0.0f, 1.0f);
         transient_ = std::max(transient_, 0.8f + clamped * 1.8f);
         glitchExcite_ = std::max(glitchExcite_, 0.35f + clamped * 0.75f);
@@ -109,6 +113,7 @@ public:
 
     void reseedChaos(uint32_t salt = 0) {
         rngState_ = rngState_ * 1664525u + 1013904223u + (salt ? salt : 0x9e3779b9u);
+        mechanism_.reseed(rngState_);
         const float a = std::fabs(whiteNoise());
         const float b = std::fabs(whiteNoise());
         const float c = whiteNoise();
@@ -154,6 +159,7 @@ public:
     float baseFrequency() const { return baseFrequency_; }
 
     void noteOn(uint8_t midiNote, float velocity) {
+        mechanism_.trigger();
         currentMidiNote_ = midiNote;
         gate_ = true;
         velocity_ = std::clamp(velocity, 0.0f, 1.0f);
@@ -304,7 +310,13 @@ public:
         const float driven = crushed * (1.0f + modeDamage * 3.5f + modeFold * 4.5f);
         const float folded = foldback(driven, std::max(0.14f, 1.0f - modeFold * 0.8f));
         const float shaped = std::tanh(folded * (1.0f + modeDamage * 1.7f));
-        const float toned = toneFilter_.process(shaped);
+        // Preserve the impact dynamics after the foldback stage.
+        const float metal = mechanism_.process(mode_, gate_, baseFrequency_, velocity_, chaosRate_,
+                                               chaos_, pitchSpread_, damping_, noise_ * heldNoise_);
+        const float depth = std::sqrt(damage_) * (0.55f + 0.45f * burst_);
+        const float struck = metal * env_ * velocity_ * (0.36f + sourceGain_ * 1.35f);
+        const float moving = shaped * (1.0f + depth * (0.95f * mechanism_.accent() - 0.43f));
+        const float toned = toneFilter_.process(moving + 1.35f * depth * struck);
 
         const StereoFrame delayed = processDelay(toned);
         const float outGain = 0.03f + output_ * 0.72f;
@@ -718,6 +730,7 @@ private:
     }
 
     float sampleRate_ = 48000.0f;
+    GremlinMechanism mechanism_{sampleRate_};
     int mode_ = SHARD;
 
     float damage_ = 0.55f;

@@ -1,6 +1,8 @@
 #include "DistrhoPlugin.hpp"
 #include "loopdelay_core.hpp"
 #include "loopdelay_serialization.hpp"
+#include "downspout/request_counter.hpp"
+#include "DistrhoPluginUtils.hpp"
 
 #include <algorithm>
 #include <array>
@@ -12,7 +14,7 @@ namespace {
 using namespace downspout::loopdelay;
 constexpr const char* kStateKey = "parameters";
 
-Transport toCoreTransport(const TimePosition& position)
+Transport toCoreTransport(const TimePosition& position, const bool vst3)
 {
     Transport transport;
     transport.valid = position.bbt.valid;
@@ -25,13 +27,15 @@ Transport toCoreTransport(const TimePosition& position)
         transport.beatType = position.bbt.beatType;
         transport.bpm = position.bbt.beatsPerMinute;
     }
-    return transport;
+    return vst3 ? correctVst3Meter(transport) : transport;
 }
 } // namespace
 
 class LoopdelayPlugin : public Plugin {
 public:
-    LoopdelayPlugin() : Plugin(kParameterCount, 0, 1) {}
+    LoopdelayPlugin()
+        : Plugin(kParameterCount, 0, 1),
+          vst3_(std::strcmp(getPluginFormatName(), "VST3") == 0) {}
 
 protected:
     const char* getLabel() const override { return "Loopdelay"; }
@@ -42,7 +46,7 @@ protected:
     const char* getMaker() const override { return "danja"; }
     const char* getHomePage() const override { return "https://danja.github.io/downspout/"; }
     const char* getLicense() const override { return "MIT"; }
-    std::uint32_t getVersion() const override { return d_version(0, 1, 0); }
+    std::uint32_t getVersion() const override { return d_version(0, 2, 0); }
     std::int64_t getUniqueId() const override { return d_cconst('L', 'p', 'D', 'l'); }
 
     void initAudioPort(const bool input, const std::uint32_t index, AudioPort& port) override
@@ -67,11 +71,15 @@ protected:
             || index == kStatusTimeMidi || index == kStatusFeedbackMidi
             || index == kRequireProducerGate || index == kStatusProducerActive)
             parameter.hints |= kParameterIsBoolean;
-        parameter.ranges = {spec.defaultValue, spec.minimum, spec.maximum};
+        parameter.ranges.def = spec.defaultValue;
+        parameter.ranges.min = spec.minimum;
+        parameter.ranges.max = spec.maximum;
         if (index == kFreeTimeMs || index == kStatusDelayMs)
             parameter.unit = "ms";
         else if (index == kOutputDb)
             parameter.unit = "dB";
+        else if (index == kLowCut)
+            parameter.unit = "Hz";
     }
 
     void initState(const std::uint32_t index, State& state) override
@@ -96,6 +104,9 @@ protected:
         case kStatusLoopProgress: return status_.loopProgress;
         case kStatusInputPeak: return status_.inputPeak;
         case kStatusOutputPeak: return status_.outputPeak;
+        case kStatusLock: return static_cast<float>(status_.lock);
+        case kClearCount: return clearRequests_.value();
+        case kReleaseCount: return releaseRequests_.value();
         case kStatusProducerActive: return status_.producerActive ? 1.0f : 0.0f;
         default: return parameters_.values[index];
         }
@@ -111,6 +122,14 @@ protected:
         }
         if (index == kResetMidi) {
             if (value >= 0.5f) releaseMidiTakeover(engine_);
+            return;
+        }
+        if (index == kClearCount) {
+            clearRequests_.set(value);
+            return;
+        }
+        if (index == kReleaseCount) {
+            releaseRequests_.set(value);
             return;
         }
         parameters_.values[index] = downspout::generative::clampParam(value, kParameterSpecs[index]);
@@ -135,6 +154,10 @@ protected:
     void run(const float** inputs, float** outputs, const std::uint32_t frames,
              const MidiEvent* midiEvents, const std::uint32_t midiEventCount) override
     {
+        if (clearRequests_.take())
+            requestClear(engine_);
+        if (releaseRequests_.take())
+            releaseMidiTakeover(engine_);
         std::array<MidiControlEvent, 512> controls {};
         const std::uint32_t count = std::min<std::uint32_t>(midiEventCount, controls.size());
         for (std::uint32_t index = 0; index < count; ++index) {
@@ -146,7 +169,7 @@ protected:
                 controls[index].data[byte] = source[byte];
         }
         const AudioBlock audio {inputs[0], inputs[1], outputs[0], outputs[1]};
-        status_ = process(engine_, parameters_, toCoreTransport(getTimePosition()), frames,
+        status_ = process(engine_, parameters_, toCoreTransport(getTimePosition(), vst3_), frames,
                           audio, controls.data(), count);
         for (std::uint32_t index = 0; index < midiEventCount; ++index)
             writeMidiEvent(midiEvents[index]);
@@ -156,6 +179,9 @@ private:
     Parameters parameters_ {};
     downspout::loopdelay::State engine_ {};
     OutputStatus status_ {};
+    downspout::RequestCounter clearRequests_ {};
+    downspout::RequestCounter releaseRequests_ {};
+    const bool vst3_;
     DISTRHO_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(LoopdelayPlugin)
 };
 
