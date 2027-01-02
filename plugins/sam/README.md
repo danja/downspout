@@ -85,14 +85,24 @@ speak them now, and move the parameters while the host plays. From a shell:
   thread (tens of ms); words started meanwhile are silent, and Speak waits. One voice costs a few
   percent of a core. See `docs/gecko.md`.
 
+## The Gecko library
+
+`cmake/Gecko.cmake` builds the Gecko voice as a static library of its own, `downspout_gecko`, without SAM and without DPF. Another project can include
+that file from a Downspout checkout, as [Valis](https://github.com/danja/valis) does. The library can also sing a whole lyric offline,
+with each syllable on its own note or notes (`include/gecko_sing.hpp`): Valis makes guide vocals with it. The plugin does not use
+that yet. See "Singing a tune" in `docs/gecko.md`.
+
 ## Build
 
 Part of the root build (`DOWNSPOUT_BUILD_SAM`, default ON):
 
 ```
 cmake --build build --target sam-vst3
+cmake --build build --target downspout_gecko    # the voice alone
 ctest --test-dir build -R sam
 ```
+
+`tests/gecko_sing_tests.cpp` checks that sung syllables start on their notes, in tune and at an even level, over the whole range.
 
 Run `scripts/capture-plugin-screenshots.sh sam` for the catalogue image.
 
