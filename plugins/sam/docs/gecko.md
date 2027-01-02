@@ -96,6 +96,21 @@ Geckospeach's own speaking voice is not touched. Before this, sung notes from ab
 
 Gecko has four voices of polyphony (SAM has eight); the oldest is stolen.
 
+## Singing a tune
+
+`include/gecko_sing.hpp` sings a whole lyric offline: words, each syllable with its own note or notes, into a buffer. The plugin does not
+use it yet; [Valis](https://github.com/danja/valis) does, for guide vocals.
+
+Each phrase is planned as Geckospeach speaks it. Then its tracks are stretched in time: the start of each vowel falls on its note, the consonants keep their
+length just before the next note (up to half of the time between the two), and the middle of the vowel fills the rest. The folds
+close at the pitch of the notes, with a short glide between them and a slight vibrato on long ones. A phrase ends at a punctuation mark or a rest of 0.4 s.
+
+Measured on a lyric of 217 words with a speech recogniser (faster-whisper, `base.en`), by how far the tune was moved: 9 % of words were wrong 7 and 4
+semitones down, 12 % as written, 10 % 3 up, 17 % 5 up and 31 % 8 up. Hence `kLowestSungKey` and `kHighestSungKey`. The
+recogniser is not a listener: the figures compare keys, and do not say how it sounds.
+
+`cmake/Gecko.cmake` builds the voice, with this, as the library `downspout_gecko`, which needs neither SAM nor DPF.
+
 ## The port
 
 Each JavaScript function has a C++ counterpart with the same name and its comments. Where it matters for the result,
@@ -141,5 +156,7 @@ read once, by the first score. The audio thread does not allocate (tested).
 | `src/gecko_plan.cpp` | part 4: the mouth plan |
 | `src/gecko_tracks.cpp` | part 5 and the score: network, tracks, filters, `speak()` |
 | `include/gecko_voices.hpp`, `src/gecko_voices.cpp` | Sam's side: the worker, the clips, singing |
+| `include/gecko_sing.hpp`, `src/gecko_sing.cpp` | singing words on notes, offline |
+| `cmake/Gecko.cmake` | the library `downspout_gecko` |
 | `cmake/EmbedFile.cmake` | builds the data files into the plugin |
 | `tools/gecko-reference.mjs`, `tools/gecko-golden.py` | the reference and the golden values |

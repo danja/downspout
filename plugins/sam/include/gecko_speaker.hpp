@@ -52,6 +52,9 @@ struct Phrase {
 // The sounds of one English word from the dictionary, or by the rules for its letters; empty if it has no sounds.
 [[nodiscard]] std::string soundsOf(const std::string& lowerCaseWord);
 
+// Whether the dictionary has the word, itself or with an ending ("cats"); otherwise soundsOf() guesses from its letters.
+[[nodiscard]] bool inDictionary(const std::string& lowerCaseWord);
+
 struct Segment {
     std::string p;
     double t0 = 0.0;

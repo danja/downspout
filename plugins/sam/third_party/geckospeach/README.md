@@ -17,12 +17,13 @@ Source: <https://github.com/danbri/glitchcan-minigam>, directory `geckopeach/`, 
 ## Licence
 
 The source repository has no licence file. Downspout's maintainer confirmed that its use here is fine, and that it is
-credited to Dan Brickley (danbri.org) wherever Sam's Gecko voice is described. These files are unchanged copies: the
+credited to Dan Brickley (danbri.org) wherever Sam's Gecko voice is described. On 2 January 2027 the maintainer also reported
+that Dan Brickley is fine with its use in [Valis](https://github.com/danja/valis), for guide vocals. These files are unchanged copies: the
 plugin does not run the JavaScript.
 
 ## How it is used
 
-`plugins/sam/src/gecko_*.cpp` is a C++ port of both JavaScript files, and the three data files are built into the
+`plugins/sam/src/gecko_*.cpp` (but for `gecko_voices.cpp` and `gecko_sing.cpp`, which are Downspout's own) is a C++ port of both JavaScript files, and the three data files are built into the
 plugin (`plugins/sam/cmake/EmbedFile.cmake`). The JavaScript is the reference for the port:
 `plugins/sam/tools/gecko-reference.mjs` runs it on a text under Node, and `plugins/sam/tools/gecko-golden.py` writes
 the expected values that `plugins/sam/tests/gecko_tests.cpp` checks the port against. See `plugins/sam/docs/gecko.md`.

@@ -846,6 +846,8 @@ std::string soundsOf(const std::string& word)
     return known.empty() ? byLetters(word) : known;
 }
 
+bool inDictionary(const std::string& word) { return !dictionarySounds(word).empty(); }
+
 std::string spokenToken(const std::string& token, const std::string& previous, const std::string& next, const bool last)
 {
     std::string t = token;
